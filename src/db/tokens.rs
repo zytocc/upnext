@@ -6,7 +6,6 @@ use super::{Db, PlayerId, now};
 use anyhow::{Result, bail};
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 /// Every token starts with this, so people and secret scanners know it.
 pub const TOKEN_PREFIX: &str = "upnext_";
@@ -87,7 +86,7 @@ pub fn clean_name(name: &str) -> String {
 
 /// The stored form of a token: its SHA-256, in hex.
 pub fn token_hash(token: &str) -> String {
-    Sha256::digest(token.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    crate::hashes::sha256_hex(token.as_bytes())
 }
 
 /// A new random token: the prefix and 40 letters and digits.

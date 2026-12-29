@@ -12,6 +12,7 @@ mod build_id;
 pub mod cli;
 mod computers;
 mod config;
+mod dates;
 mod db;
 mod decide;
 #[cfg(feature = "desktop")]
@@ -28,6 +29,7 @@ mod gog;
 #[cfg(feature = "desktop")]
 mod gog_window;
 mod gogmeta;
+mod hashes;
 mod heroic;
 mod hltb;
 mod http;
@@ -73,6 +75,7 @@ mod verdicts;
 mod wikidata;
 mod wishlist;
 mod xbox;
+mod xml;
 
 pub use config::Config;
 pub use db::{GameFilter, Status};

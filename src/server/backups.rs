@@ -8,6 +8,7 @@
 //! computer.
 
 use super::access::Caller;
+use super::errors::blocking;
 use super::jobs::start_job;
 use super::{ApiError, ApiResult, AppState};
 use crate::backups::{self, Refused};
@@ -60,10 +61,6 @@ fn refused(e: anyhow::Error) -> ApiError {
 
 fn not_found(r: Refused) -> ApiError {
     ApiError::not_found(r.0)
-}
-
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> anyhow::Result<T> {
-    tokio::task::spawn_blocking(f).await.map_err(anyhow::Error::from)?
 }
 
 /// The backups folder and what's in it.
@@ -280,7 +277,7 @@ async fn export_db(State(state): State<AppState>) -> Result<Response, ApiError> 
     let path = std::env::temp_dir().join(format!("upnext-export-{}.db", uuid::Uuid::new_v4().simple()));
     let db = state.db.clone();
     let p = path.clone();
-    let made = tokio::task::spawn_blocking(move || db.export_to(&p)).await.map_err(anyhow::Error::from)?;
+    let made = blocking(move || db.export_to(&p)).await;
     let bytes = made.and_then(|()| Ok(std::fs::read(&path)?));
     let _ = std::fs::remove_file(&path);
     Ok((

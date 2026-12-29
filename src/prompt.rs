@@ -306,16 +306,40 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
     let chosen: Vec<&GameView> = ranked.iter().take(input.max_candidates).map(|(g, _)| *g).collect();
     let considered = chosen.iter().filter(|g| !off_limits(g)).count();
 
+    let prefix = candidate_prefix(input, &chosen, pool.len());
+    let wished = wishlist_listed(input);
+    let user = request_part(input, &ranking, &chosen, &wished);
+    let system = system_prompt(input, !wished.is_empty());
+
+    let candidates: HashMap<i64, GameView> = chosen.into_iter().filter(|g| !off_limits(g)).map(|g| (g.id, g.clone())).collect();
+    let schema = schema_with_wishlist(input.count, input.spares, input.wishlist.is_some(), !wished.is_empty());
+    let wishlisted = wished.into_iter().map(|w| (w.id, w.clone())).collect();
+    BuiltPrompt {
+        system,
+        prefix,
+        user,
+        schema,
+        candidates,
+        considered,
+        eligible,
+        second_chances: input.second_chances(),
+        wishlisted,
+        suggests: input.wishlist.is_some(),
+    }
+}
+
+/// The part of the prompt that stays the same between calls, so it can be
+/// cached: About me, or the most-played games, then the candidates.
+fn candidate_prefix(input: &PromptInput, chosen: &[&GameView], pool_size: usize) -> String {
     // A series is named on a line only when another candidate shares it.
     let mut shared: HashMap<&str, usize> = HashMap::new();
-    for g in &chosen {
+    for g in chosen {
         for s in input.series.get(&g.id).into_iter().flatten() {
             *shared.entry(s.as_str()).or_default() += 1;
         }
     }
     let series_of = |g: &GameView| input.series.get(&g.id).into_iter().flatten().find(|s| shared.get(s.as_str()).is_some_and(|n| *n > 1));
 
-    // ---- cacheable prefix: About me (or the most-played games) + candidates
     let mut prefix = match input.profile {
         Some(p) => p.about_me(input.games, input.now),
         None => most_played(input.games),
@@ -327,7 +351,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
          main-story hours (?h = unknown) | played so far | my history with it | \
          review % positive/count (or rating out of 5) | year | {}installed | {}{}says: what players say{}\n\n",
         chosen.len(),
-        pool.len(),
+        pool_size,
         match mode {
             Some(Mode::NewToYou) => "owned games in a genre I rarely play or with a mechanic I haven't tried, easy to get into and short",
             Some(Mode::Gems) => "hidden gems: owned games I haven't played, rated very highly by players, a session or two long",
@@ -352,7 +376,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
             None => "",
         }
     ));
-    for g in &chosen {
+    for g in chosen {
         prefix.push_str(&candidate_line(
             g,
             input.sampled_minutes,
@@ -368,14 +392,18 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
         }
         prefix.push('\n');
     }
+    prefix
+}
 
-    // ---- per-call part ------------------------------------------------------
+/// What is asked for, in words: the mode's own sentence, the request, or a stand-in for none.
+fn request_text(input: &PromptInput) -> String {
     let request = input.request.trim();
     let profile = input.profile.is_some();
+    let mode = input.lens.map(|l| l.mode);
     // A mode is already a change of pace.
     let pace = mode.is_none() && input.profile.is_some_and(|p| p.wants_change_of_pace(request, input.count));
     let pace_note = if pace { ", with one change of pace" } else { "" };
-    let request_text = if let Some(m) = mode {
+    if let Some(m) = mode {
         let asked = match m {
             Mode::NewToYou => {
                 "New to me: games in a genre I rarely play or with a mechanic I haven't tried, easy to get into and short, \
@@ -396,10 +424,14 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
         format!("{request}\n(A vague request: lean on About me{pace_note}.)")
     } else {
         request.to_string()
-    };
+    }
+}
+
+/// The part of the prompt that changes with every call.
+fn request_part(input: &PromptInput, ranking: &Ranking, chosen: &[&GameView], wished: &[&crate::db::WishGame]) -> String {
     let mut user = String::new();
     user.push_str("## My request\n");
-    user.push_str(&request_text);
+    user.push_str(&request_text(input));
     user.push('\n');
     if ranking.controller_asked() {
         // The routine's "This session" says it in the same words when the
@@ -425,7 +457,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
             for a in &avoid {
                 user.push_str(&format!("- {a}\n"));
             }
-            user.push_str(if profile {
+            user.push_str(if input.profile.is_some() {
                 "Steer away from games like that; these reasons outweigh About me.\n"
             } else {
                 "Steer away from games like that; these reasons outweigh my taste list.\n"
@@ -439,7 +471,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
     }
     let said: Vec<String> = chosen
         .iter()
-        .filter(|g| !off_limits(g))
+        .filter(|g| !input.off_limits(g))
         .filter_map(|g| {
             let t = g.too.as_ref()?;
             Some(format!("- #{} {}: too {}", g.id, crate::llm::name_line(&g.name), crate::llm::one_line(&t.word, crate::lineup::MAX_WORD)))
@@ -460,20 +492,23 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
         user.push_str(&landed.join("\n"));
         user.push('\n');
     }
-    let recent_names: Vec<String> =
-        input.games.iter().filter(|g| input.recent_ids.contains(&g.id) && !off_limits(g)).map(|g| crate::llm::name_line(&g.name)).collect();
+    let recent_names: Vec<String> = input
+        .games
+        .iter()
+        .filter(|g| input.recent_ids.contains(&g.id) && !input.off_limits(g))
+        .map(|g| crate::llm::name_line(&g.name))
+        .collect();
     if !recent_names.is_empty() {
         user.push_str("\n## Recently recommended (avoid unless clearly the best fit)\n");
         user.push_str(&recent_names.join(", "));
         user.push('\n');
     }
-    let wished = wishlist_listed(input);
     if !wished.is_empty() {
         user.push_str(
             "\n## On my wishlist (games I don't own)\n\
              Format: w<id> name | genres & tags | main-story hours (?h = unknown) | review % positive/count | year | says: the store's blurb\n",
         );
-        for w in &wished {
+        for w in wished {
             user.push_str(&wish_line(w));
             user.push('\n');
         }
@@ -489,9 +524,11 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
     if input.wishlist.is_some() {
         user.push_str(" Add a \"suggestion\" only for a game I don't own that fits unusually well.");
     }
+    user
+}
 
-    let second_chances = input.second_chances();
-    let system = format!(
+fn system_prompt(input: &PromptInput, wishlist_shown: bool) -> String {
+    format!(
         "You pick games from one person's library. Most candidates are games they own and haven't really played; \
          some have a history with them, shown on their line. Choose exactly {count} that best fit the request and their taste, \
          then exactly {spares} spares ranked after them: a spare takes the place of a pick they turn down, so rank the spares as carefully.\n\
@@ -530,7 +567,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
             ""
         },
         verdicts_rule = if input.verdicts { format!("- {BV_RULE}\n") } else { String::new() },
-        taste_rule = if profile {
+        taste_rule = if input.profile.is_some() {
             "- About me is a signal, not a template: when the request asks for something different, follow the request. \
                Hard nos always hold: never pick a game that is one, whatever the request.\n\
              - A vague request (\"anything\", \"surprise me\", \"something good\", or none at all) leans on About me: \
@@ -549,7 +586,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
         } else {
             ""
         },
-        mode_rule = match mode {
+        mode_rule = match input.lens.map(|l| l.mode) {
             Some(Mode::NewToYou) => {
                 "- New to you: every candidate is a way into a genre they rarely play or a mechanic they haven't tried, named \
                    after \"new to you:\", and is easy to get into and short. Make each pick a way into a different one of those, \
@@ -564,12 +601,12 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
             }
             Some(Mode::Random) | None => "",
         },
-        second_chance_rule = if second_chances > 1 {
+        second_chance_rule = if input.second_chances() > 1 {
             "They asked for games they put down: second chances are welcome where they fit."
         } else {
             "At most one second chance among the picks and spares together, and only when it fits the request."
         },
-        wishlist_rule = if wished.is_empty() {
+        wishlist_rule = if !wishlist_shown {
             ""
         } else {
             "- \"On my wishlist\" lists games they want but don't own. At most one of them may join the lineup, as \"wishlisted\", \
@@ -591,23 +628,7 @@ pub fn build(input: &PromptInput) -> BuiltPrompt {
         } else {
             ""
         }
-    );
-
-    let candidates: HashMap<i64, GameView> = chosen.into_iter().filter(|g| !off_limits(g)).map(|g| (g.id, g.clone())).collect();
-    let schema = schema_with_wishlist(input.count, input.spares, input.wishlist.is_some(), !wished.is_empty());
-    let wishlisted = wished.into_iter().map(|w| (w.id, w.clone())).collect();
-    BuiltPrompt {
-        system,
-        prefix,
-        user,
-        schema,
-        candidates,
-        considered,
-        eligible,
-        second_chances,
-        wishlisted,
-        suggests: input.wishlist.is_some(),
-    }
+    )
 }
 
 #[cfg(test)]

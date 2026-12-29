@@ -22,8 +22,9 @@
 //! a stopped run is carried on by running the same command again.
 
 use super::verbatim::{COPIED_WORDS, longest_copied};
-use super::{Entry, Manifest, is_date, manifest, read, write};
+use super::{Entry, Manifest, manifest, read, write};
 use crate::config::Config;
+use crate::dates::{day_of, is_date, today};
 use crate::db::PlayerId;
 use crate::db::{Db, GameView, ImportedGame};
 use crate::enrich::{self, Clients, EnrichOptions, Progress, ProgressSink};
@@ -51,15 +52,6 @@ word. Never copy a run of words from a review, not even a short phrase: say ever
 /// SteamSpy's pages, the GOG ids, and the titles asked again.
 pub fn work_dir(cfg: &Config) -> PathBuf {
     cfg.db_dir().join("seed-build")
-}
-
-fn today() -> String {
-    chrono::Utc::now().format("%Y-%m-%d").to_string()
-}
-
-/// A day from Unix seconds, YYYY-MM-DD.
-fn ymd(at: i64) -> Option<String> {
-    chrono::DateTime::from_timestamp(at, 0).map(|d| d.format("%Y-%m-%d").to_string())
 }
 
 /// Check that the database is a build of the shared data and never a
@@ -642,8 +634,8 @@ fn entries(db: &Db, cfg: &Config) -> Result<(Vec<Entry>, usize, usize)> {
             tags: g.review_tags.clone().unwrap_or_default(),
             prompt_version: g.digest_version.unwrap_or(1),
             model: if model.is_empty() { "unknown".into() } else { model.clone() },
-            written: ymd(*at).ok_or_else(|| anyhow!("{}'s summary has no date", g.name))?,
-            reviews_until: g.review_texts.iter().filter_map(|r| r.posted).max().and_then(ymd),
+            written: day_of(*at).ok_or_else(|| anyhow!("{}'s summary has no date", g.name))?,
+            reviews_until: g.review_texts.iter().filter_map(|r| r.posted).max().and_then(day_of),
         });
     }
     out.sort_by_key(|e| e.steam_appid);

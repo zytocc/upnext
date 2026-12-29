@@ -152,13 +152,11 @@ impl Installer {
 /// an https address, as the shared-data downloader does (`seed::client`), so
 /// an https release site can't send the binary's download to plain http.
 fn client() -> Result<reqwest::Client> {
-    let https_only =
-        reqwest::redirect::Policy::custom(|a| if a.previous().len() < 5 && a.url().scheme() == "https" { a.follow() } else { a.stop() });
     Ok(reqwest::Client::builder()
         .user_agent(crate::http::USER_AGENT)
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(60))
-        .redirect(https_only)
+        .redirect(crate::http::https_only())
         .build()?)
 }
 
@@ -222,7 +220,7 @@ async fn download(http: &reqwest::Client, url: &str, file: &Path) -> Result<Stri
         out.write_all(&chunk).await.with_context(|| format!("writing {}", file.display()))?;
     }
     out.flush().await?;
-    Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    Ok(crate::hashes::hex(&hash.finalize()))
 }
 
 #[cfg(unix)]

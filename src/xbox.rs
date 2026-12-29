@@ -104,28 +104,14 @@ fn attr(attrs: &str, name: &str) -> Option<String> {
     let re = Regex::new(&format!(r#"(?:^|\s){name}\s*=\s*(?:"([^"]*)"|'([^']*)')"#)).expect("valid regex");
     let c = re.captures(attrs)?;
     let v = c.get(1).or_else(|| c.get(2))?.as_str();
-    Some(unescape(v.trim())).filter(|v| !v.is_empty())
+    Some(crate::xml::unescape(v.trim(), |_| String::new())).filter(|v| !v.is_empty())
 }
 
 /// The text of the first `<tag>…</tag>` in `xml`.
 fn text(xml: &str, tag: &str) -> Option<String> {
     let re = Regex::new(&format!(r"(?s)<{tag}>([^<]*)</{tag}>")).expect("valid regex");
     let v = re.captures(xml)?.get(1)?.as_str();
-    Some(unescape(v.trim())).filter(|v| !v.is_empty())
-}
-
-/// XML's escapes, for names such as `Ori &amp; the Will of the Wisps`.
-fn unescape(s: &str) -> String {
-    static NUMERIC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"&#(x[0-9A-Fa-f]+|[0-9]+);").expect("valid regex"));
-    let s = NUMERIC.replace_all(s, |c: &regex::Captures| {
-        let n = &c[1];
-        let code = match n.strip_prefix('x') {
-            Some(hex) => u32::from_str_radix(hex, 16).ok(),
-            None => n.parse().ok(),
-        };
-        code.and_then(char::from_u32).map(String::from).unwrap_or_default()
-    });
-    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+    Some(crate::xml::unescape(v.trim(), |_| String::new())).filter(|v| !v.is_empty())
 }
 
 /// A display name a person can read: the packages that localise theirs give

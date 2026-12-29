@@ -96,16 +96,8 @@ impl crate::llm::LlmBackend for ScriptedLlm {
         let answer = self.answers.lock().unwrap().pop_front().expect("the script has no answer left for this call");
         self.asked.lock().unwrap().push(req.clone());
         let json = answer(&req)?;
-        Ok(crate::llm::LlmResponse {
-            json,
-            model: Some("scripted".into()),
-            usage: Some(crate::llm::Usage { input_tokens: 100, output_tokens: 10, ..Default::default() }),
-            cost_usd: None,
-            api_usd: None,
-            would_cost_usd: None,
-            duration_ms: 5,
-            flex: false,
-        })
+        let usage = Some(crate::llm::Usage { input_tokens: 100, output_tokens: 10, ..Default::default() });
+        Ok(crate::llm::LlmResponse { duration_ms: 5, ..crate::llm::LlmResponse::new(json, Some("scripted".into()), usage) })
     }
 }
 

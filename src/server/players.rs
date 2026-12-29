@@ -23,6 +23,7 @@
 use super::access::{Caller, Https};
 use super::{ApiError, ApiResult, AppState};
 use crate::db::{HiddenTitle, HideScope, PlayerId};
+use crate::hashes::hex;
 use axum::extract::{FromRequestParts, Path, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -203,10 +204,6 @@ fn hmac(key: &[u8], msg: &[u8]) -> [u8; 32] {
     }
     let inner = Sha256::new().chain_update(k.map(|b| b ^ 0x36)).chain_update(msg).finalize();
     Sha256::new().chain_update(k.map(|b| b ^ 0x5c)).chain_update(inner).finalize().into()
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The cookie's signing key, made the first time it's needed.

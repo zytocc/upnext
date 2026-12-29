@@ -16,6 +16,7 @@ use super::consent::{self, CONSENT_VERSION};
 use super::draft::{self, Draft};
 use super::verdict::{REPORT_REASONS, Verdict};
 use crate::config::Config;
+use crate::dates::today;
 use crate::db::{Db, MyVerdict, PlayerId, VerdictState, now};
 use anyhow::Result;
 use reqwest::Client;
@@ -242,10 +243,6 @@ pub struct VerdictsRefreshed {
     pub changed: usize,
     /// Verdicts about games not in this library.
     pub unmatched: usize,
-}
-
-fn today() -> String {
-    chrono::Utc::now().format("%Y-%m-%d").to_string()
 }
 
 /// The consent as this player sees it.

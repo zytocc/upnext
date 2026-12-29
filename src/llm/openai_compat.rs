@@ -239,17 +239,8 @@ fn reply(resp: &Value, requested: String) -> Result<LlmResponse, LlmError> {
     let content = choice.pointer("/message/content").and_then(Value::as_str).unwrap_or_default();
     let json = extract_json(content)
         .ok_or_else(|| LlmError::BadOutput(format!("reply is not JSON: {}", content.chars().take(400).collect::<String>()), usage))?;
-    Ok(LlmResponse {
-        json,
-        model: resp.get("model").and_then(Value::as_str).map(str::to_string).or(Some(requested)),
-        usage,
-        // Hosted providers charge: `ai_usage::call` prices the call when it can.
-        cost_usd: None,
-        api_usd: None,
-        would_cost_usd: None,
-        duration_ms: 0,
-        flex: false,
-    })
+    // Hosted providers charge: `ai_usage::call` prices the call when it can.
+    Ok(LlmResponse::new(json, resp.get("model").and_then(Value::as_str).map(str::to_string).or(Some(requested)), usage))
 }
 
 #[cfg(test)]

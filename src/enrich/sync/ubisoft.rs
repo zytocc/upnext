@@ -4,7 +4,7 @@
 //! player 1's Ubisoft Connect connection, since this computer's
 //! installs are theirs as the other machine defaults are.
 
-use super::{Library, SyncRun, with_uninstalled};
+use super::{Library, SyncRun, installs_ready, sync_installed};
 use crate::config::Config;
 use crate::db::SyncSummary;
 use crate::enrich::{Clients, Progress};
@@ -33,30 +33,11 @@ impl Library for UbisoftConnect {
     fn blocked(&self, _cfg: &Config, _clients: &Clients) -> Option<&'static str> {
         found().is_empty().then_some("no Ubisoft Connect games installed here")
     }
-    /// It also runs with nothing installed when it brought games in before,
-    /// so the ones uninstalled since are marked so.
     fn ready(&self, run: &SyncRun<'_>) -> bool {
-        self.blocked(run.cfg, run.clients).is_none()
-            || run
-                .db
-                .sync_connections(ubisoft::SOURCE)
-                .is_ok_and(|c| run.db.launcher_copies(c[0].owner, ubisoft::SOURCE, ubisoft::SOURCE).is_ok_and(|c| !c.is_empty()))
+        installs_ready(self, run, ubisoft::SOURCE)
     }
 
     async fn sync(&self, run: &SyncRun<'_>, _progress: &mut Progress) -> Result<Vec<SyncSummary>> {
-        let mut conn = run.db.sync_connections(ubisoft::SOURCE)?.remove(0);
-        let whose = run.whose(&conn);
-        let found = found();
-        run.sink.log(format!("Ubisoft Connect{whose}: {} installed", found.len()));
-        let games = with_uninstalled(run.db, conn.owner, ubisoft::SOURCE, ubisoft::SOURCE, found.iter().map(ubisoft::copy).collect())?;
-        let s = run.db.sync_into(&mut conn, ubisoft::SOURCE, &games)?;
-        run.sink.log(format!(
-            "Ubisoft Connect{whose}: {} ({} new, {} updated, {} removed)",
-            crate::enrich::plural(s.total, "game", "games"),
-            s.added,
-            s.updated,
-            s.removed
-        ));
-        Ok(vec![s])
+        sync_installed(run, self.label(), ubisoft::SOURCE, found().iter().map(ubisoft::copy).collect())
     }
 }

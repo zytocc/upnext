@@ -299,16 +299,8 @@ fn reply(resp: &Value, model: &str, schema: &Value) -> Result<LlmResponse, LlmEr
         LlmError::BadOutput(format!("the reply is not JSON ({e}): {}", content.chars().take(400).collect::<String>()), usage)
     })?;
     drop_added_nulls(&mut json, schema);
-    Ok(LlmResponse {
-        json,
-        model: Some(model.to_string()),
-        usage,
-        cost_usd: None,
-        api_usd: None,
-        would_cost_usd: None,
-        duration_ms: 0,
-        flex: resp.get("service_tier").and_then(Value::as_str) == Some("flex"),
-    })
+    let flex = resp.get("service_tier").and_then(Value::as_str) == Some("flex");
+    Ok(LlmResponse { flex, ..LlmResponse::new(json, Some(model.to_string()), usage) })
 }
 
 /// How long OpenAI asks to wait before trying again, at most a minute (as

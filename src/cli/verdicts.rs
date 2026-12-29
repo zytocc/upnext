@@ -228,7 +228,7 @@ fn state_words(s: crate::db::VerdictState) -> &'static str {
 }
 
 fn day(t: i64) -> String {
-    chrono::DateTime::from_timestamp(t, 0).map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default()
+    crate::dates::day_of(t).unwrap_or_default()
 }
 
 /// The service's refusal or what went wrong, said once.

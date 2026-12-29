@@ -57,6 +57,16 @@ impl ApiError {
     }
 }
 
+/// Run slow file or database work off the async threads.
+pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> anyhow::Result<T> {
+    tokio::task::spawn_blocking(f).await.map_err(anyhow::Error::from)?
+}
+
+/// The reasons for stopping a game sent with a change, checked, or a 400.
+pub(super) fn checked_reasons(codes: &[String], note: Option<&str>) -> Result<Option<crate::lifecycle::CheckedReasons>, ApiError> {
+    crate::lifecycle::check_reasons(codes, note).map_err(|e| ApiError::bad(e.to_string()))
+}
+
 /// The game `id` as player `me` sees it, or a 404 when there is none or it
 /// is hidden from them.
 pub(super) fn game_or_404(state: &super::AppState, me: crate::db::PlayerId, id: i64) -> Result<crate::db::GameView, ApiError> {

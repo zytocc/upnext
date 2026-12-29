@@ -218,16 +218,7 @@ fn reply(resp: &Value, requested: String) -> Result<LlmResponse, LlmError> {
         .map_err(|e| LlmError::BadOutput(format!("reply is not JSON ({e}): {}", text.chars().take(400).collect::<String>()), usage))?;
 
     let used_model = resp.get("model").and_then(Value::as_str).map(str::to_string).unwrap_or(requested);
-    Ok(LlmResponse {
-        json,
-        model: Some(used_model),
-        usage,
-        cost_usd: None,
-        api_usd: None,
-        would_cost_usd: None,
-        duration_ms: 0,
-        flex: false,
-    })
+    Ok(LlmResponse::new(json, Some(used_model), usage))
 }
 
 #[cfg(test)]

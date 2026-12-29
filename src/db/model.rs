@@ -927,6 +927,7 @@ impl PickBatch {
     }
 
     /// Every game in the batch: on screen, spare or taken off.
+    #[cfg(test)]
     pub fn all_ids(&self) -> Vec<i64> {
         self.picks.iter().chain(&self.spares).chain(&self.removed).map(|p| p.id).collect()
     }
@@ -1004,4 +1005,12 @@ pub struct SyncSummary {
     pub removed: usize,
     pub skipped: usize,
     pub merged_titles: usize,
+}
+
+impl SyncSummary {
+    /// "12 games (3 new, 4 updated, 0 removed)"
+    pub fn changes(&self) -> String {
+        let games = crate::enrich::plural(self.total, "game", "games");
+        format!("{games} ({} new, {} updated, {} removed)", self.added, self.updated, self.removed)
+    }
 }

@@ -32,11 +32,6 @@ pub(crate) enum Probe {
     Nobody,
 }
 
-/// Straight to loopback, whatever proxy the environment names.
-fn loopback_client() -> reqwest::Result<reqwest::Client> {
-    reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(2)).build()
-}
-
 /// Ask 127.0.0.1:`port` what it is. Only `/api/health` answering
 /// `{"app": "upnext"}` counts as UpNext.
 pub(crate) async fn probe(port: u16) -> Probe {
@@ -50,7 +45,7 @@ pub(crate) async fn probe(port: u16) -> Probe {
         Ok(Err(_)) | Err(_) => return Probe::Nobody,
         Ok(Ok(_)) => {}
     }
-    let Ok(http) = loopback_client() else {
+    let Ok(http) = crate::http::direct(Duration::from_secs(2)) else {
         return Probe::Nobody;
     };
     let health = async { http.get(format!("http://127.0.0.1:{port}/api/health")).send().await?.error_for_status()?.json::<Value>().await };
@@ -192,7 +187,11 @@ impl Started {
             println!("UpNext is already running; nothing to start");
             return Ok(());
         }
-        let server = Server { http: loopback_client()?, settings: self.url.join("api/settings")?, rt: self.rt.handle().clone() };
+        let server = Server {
+            http: crate::http::direct(Duration::from_secs(2))?,
+            settings: self.url.join("api/settings")?,
+            rt: self.rt.handle().clone(),
+        };
         let first = self.rt.block_on(server.fetch());
         let remembered = remembered(&server, &first);
         // The tray is for a server of the app's own: another one (`upnext
@@ -621,7 +620,7 @@ mod tests {
         ));
 
         let settings = Server {
-            http: loopback_client().unwrap(),
+            http: crate::http::direct(Duration::from_secs(2)).unwrap(),
             settings: format!("http://{addr}/api/settings").parse().unwrap(),
             rt: tokio::runtime::Handle::current(),
         };

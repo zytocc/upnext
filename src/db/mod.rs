@@ -269,9 +269,7 @@ impl Db {
         if let Some(k) = self.meta_get(key)?.filter(|k| k.len() == 64) {
             return Ok(k);
         }
-        let mut b = [0u8; 32];
-        getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("no randomness for {what}: {e}"))?;
-        let k: String = b.iter().map(|b| format!("{b:02x}")).collect();
+        let k = crate::hashes::random_hex::<32>(what)?;
         self.with(|c| {
             // Two first asks at once agree on one key: the first one written.
             c.execute("DELETE FROM meta WHERE key=?1 AND length(value) <> 64", params![key])?;

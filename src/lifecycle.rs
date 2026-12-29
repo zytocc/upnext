@@ -358,9 +358,12 @@ pub struct StopReasons {
     pub at: i64,
 }
 
+/// Why a game was stopped: reason codes and a note.
+pub type CheckedReasons = (Vec<String>, Option<String>);
+
 /// Check reason codes and a note as typed: known codes only, each once, in
 /// the menu's order; a blank note is none. Returns None when both are empty.
-pub fn check_reasons(codes: &[String], note: Option<&str>) -> Result<Option<(Vec<String>, Option<String>)>> {
+pub fn check_reasons(codes: &[String], note: Option<&str>) -> Result<Option<CheckedReasons>> {
     if let Some(bad) = codes.iter().find(|c| !REASONS.iter().any(|r| r.code == c.as_str())) {
         let known: Vec<&str> = REASONS.iter().map(|r| r.code).collect();
         bail!("unknown reason {bad:?}; known: {}", known.join(", "));

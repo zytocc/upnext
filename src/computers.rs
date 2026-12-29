@@ -56,7 +56,7 @@ pub enum Reach {
 #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
 pub async fn reach(c: &Computer) -> Reach {
     let health = async {
-        let http = reqwest::Client::builder().no_proxy().timeout(std::time::Duration::from_secs(3)).build()?;
+        let http = crate::http::direct(std::time::Duration::from_secs(3))?;
         http.get(format!("{}/api/health", c.address)).send().await?.error_for_status()?.json::<serde_json::Value>().await
     };
     match health.await {

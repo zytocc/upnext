@@ -73,25 +73,14 @@ fn installer_data(xml: &str) -> InstallerData {
     static LOCALE_TITLE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r#"(?s)<localeInfo\b([^>]*)>.*?<title>\s*([^<]+?)\s*</title>"#).unwrap());
     static CONTENT_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<contentID>\s*([^<\s]+)\s*</contentID>").unwrap());
-    let titles: Vec<(bool, String)> =
-        GAME_TITLE.captures_iter(xml).chain(LOCALE_TITLE.captures_iter(xml)).map(|c| (c[1].contains("en_US"), unescape(&c[2]))).collect();
+    let titles: Vec<(bool, String)> = GAME_TITLE
+        .captures_iter(xml)
+        .chain(LOCALE_TITLE.captures_iter(xml))
+        .map(|c| (c[1].contains("en_US"), crate::xml::unescape(&c[2], str::to_string)))
+        .collect();
     let title = titles.iter().find(|(en, _)| *en).or(titles.first()).map(|(_, t)| t.clone());
     let content_id = CONTENT_ID.captures(xml).map(|c| c[1].to_string());
     InstallerData { title, content_id }
-}
-
-/// XML's escapes, numeric ones (`&#8482;`, ™) included; `&amp;` goes last
-/// so an escaped escape stays as written.
-fn unescape(s: &str) -> String {
-    static NUMERIC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"&#(x[0-9a-fA-F]+|[0-9]+);").unwrap());
-    let s = NUMERIC.replace_all(s, |c: &regex::Captures| {
-        let n = match c[1].strip_prefix('x') {
-            Some(hex) => u32::from_str_radix(hex, 16).ok(),
-            None => c[1].parse().ok(),
-        };
-        n.and_then(char::from_u32).map(String::from).unwrap_or_else(|| c[0].to_string())
-    });
-    s.replace("&apos;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 }
 
 /// The library copy for an installed EA game. EA's launch links take offer

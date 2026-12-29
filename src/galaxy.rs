@@ -157,124 +157,105 @@ fn parse_played_at(v: &rusqlite::types::Value) -> Option<i64> {
     .filter(|&n| n > 0)
 }
 
-fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary> {
-    let has_table = |name: &str| -> Result<bool> {
-        Ok(conn
-            .query_row("SELECT name FROM sqlite_master WHERE type='table' AND name=?1", params![name], |r| r.get::<_, String>(0))
-            .optional()?
-            .is_some())
-    };
-    let has_column = |table: &str, column: &str| -> Result<bool> {
-        Ok(conn.query_row("SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2", params![table, column], |_| Ok(())).optional()?.is_some())
-    };
-    for t in ["LibraryReleases", "GamePieces", "GamePieceTypes"] {
-        if !has_table(t)? {
-            bail!("{} does not look like a Galaxy 2.0 database (missing table {t})", path.display());
-        }
-    }
+fn has_table(conn: &Connection, name: &str) -> Result<bool> {
+    Ok(conn.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1", params![name], |_| Ok(())).optional()?.is_some())
+}
 
-    // Piece type ids by name.
-    let mut types: HashMap<String, i64> = HashMap::new();
-    {
-        let mut stmt = conn.prepare("SELECT id, type FROM GamePieceTypes")?;
-        for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
-            let (id, ty) = row?;
-            types.insert(ty, id);
-        }
-    }
-    let type_id = |name: &str| types.get(name).copied();
+fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool> {
+    Ok(conn.query_row("SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2", params![table, column], |_| Ok(())).optional()?.is_some())
+}
 
-    // Release keys in the library, excluding DLC and hidden entries when the
-    // property tables exist.
-    let mut keys: Vec<String> = vec![];
-    {
-        let sql = if has_table("ReleaseProperties")? {
+/// The strings in a query's first column.
+fn strings<C: FromIterator<String>>(conn: &Connection, sql: &str) -> Result<C> {
+    Ok(conn.prepare(sql)?.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Release keys in the library, without DLC and hidden entries when Galaxy
+/// has the table that marks them.
+fn release_keys(conn: &Connection) -> Result<Vec<String>> {
+    strings(
+        conn,
+        if has_table(conn, "ReleaseProperties")? {
             "SELECT DISTINCT lr.releaseKey FROM LibraryReleases lr
              LEFT JOIN ReleaseProperties rp ON rp.releaseKey = lr.releaseKey
              WHERE COALESCE(rp.isDlc, 0) = 0 AND COALESCE(rp.isVisibleInLibrary, 1) = 1"
         } else {
             "SELECT DISTINCT releaseKey FROM LibraryReleases"
-        };
-        let mut stmt = conn.prepare(sql)?;
-        for k in stmt.query_map([], |r| r.get::<_, String>(0))? {
-            keys.push(k?);
-        }
+        },
+    )
+}
+
+/// Release keys the player hid in Galaxy.
+fn hidden_keys(conn: &Connection) -> Result<HashSet<String>> {
+    if !has_table(conn, "UserReleaseProperties")? {
+        return Ok(HashSet::new());
     }
-    let hidden: HashSet<String> = if has_table("UserReleaseProperties")? {
-        let mut stmt = conn.prepare("SELECT releaseKey FROM UserReleaseProperties WHERE isHidden = 1")?;
-        stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<std::result::Result<_, _>>()?
-    } else {
-        Default::default()
-    };
-    // Licences Galaxy says aren't owned: Steam Family Sharing's games, which
-    // `SubscriptionReleases` lists beside the owned ones it shares.
-    let not_owned: HashSet<String> = if has_table("LicensedReleases")? {
-        let mut stmt = conn.prepare(
-            "SELECT lr.releaseKey FROM LicensedReleases li JOIN LibraryReleases lr ON lr.id = li.libraryId
-             GROUP BY lr.releaseKey HAVING MAX(COALESCE(li.isOwned, 1)) = 0",
-        )?;
-        stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<std::result::Result<_, _>>()?
-    } else {
-        Default::default()
-    };
-    // Each integration's state; Galaxy writes "Connected" and "Disconnected".
-    let connected: Option<HashMap<String, bool>> = if has_table("PlatformConnections")? {
-        let mut stmt = conn.prepare("SELECT platform, connectionState FROM PlatformConnections")?;
-        let mut states: HashMap<String, bool> = HashMap::new();
-        for row in stmt.query_map([], |r| Ok((r.get::<_, rusqlite::types::Value>(0)?, r.get::<_, Option<String>>(1)?)))? {
-            let (platform, state) = row?;
-            let platform = match platform {
-                rusqlite::types::Value::Text(t) => t,
-                // Not seen, but a number would be a `Platforms` id.
-                rusqlite::types::Value::Integer(id) => {
-                    match conn.query_row("SELECT name FROM Platforms WHERE id=?1", params![id], |r| r.get::<_, String>(0)).optional()? {
-                        Some(name) => name,
-                        None => continue,
-                    }
+    strings(conn, "SELECT releaseKey FROM UserReleaseProperties WHERE isHidden = 1")
+}
+
+/// Releases Galaxy lists but the player doesn't own: Steam Family Sharing's games.
+fn not_owned_keys(conn: &Connection) -> Result<HashSet<String>> {
+    if !has_table(conn, "LicensedReleases")? {
+        return Ok(HashSet::new());
+    }
+    strings(
+        conn,
+        "SELECT lr.releaseKey FROM LicensedReleases li JOIN LibraryReleases lr ON lr.id = li.libraryId
+         GROUP BY lr.releaseKey HAVING MAX(COALESCE(li.isOwned, 1)) = 0",
+    )
+}
+
+/// Whether each integration is connected, when Galaxy keeps it.
+fn connections(conn: &Connection) -> Result<Option<HashMap<String, bool>>> {
+    if !has_table(conn, "PlatformConnections")? {
+        return Ok(None);
+    }
+    let mut stmt = conn.prepare("SELECT platform, connectionState FROM PlatformConnections")?;
+    let mut states: HashMap<String, bool> = HashMap::new();
+    for row in stmt.query_map([], |r| Ok((r.get::<_, rusqlite::types::Value>(0)?, r.get::<_, Option<String>>(1)?)))? {
+        let (platform, state) = row?;
+        let platform = match platform {
+            rusqlite::types::Value::Text(t) => t,
+            // Not seen, but a number would be a `Platforms` id.
+            rusqlite::types::Value::Integer(id) => {
+                match conn.query_row("SELECT name FROM Platforms WHERE id=?1", params![id], |r| r.get::<_, String>(0)).optional()? {
+                    Some(name) => name,
+                    None => continue,
                 }
-                _ => continue,
-            };
-            let on = state.is_some_and(|s| s.trim().eq_ignore_ascii_case("connected"));
-            *states.entry(platform).or_default() |= on;
-        }
-        Some(states)
-    } else {
-        None
-    };
-    // When Galaxy last added a game, by integration.
-    let mut last_added: HashMap<String, String> = HashMap::new();
-    if has_table("ProductPurchaseDates")? && has_column("ProductPurchaseDates", "addedDate")? {
-        let mut stmt = conn.prepare("SELECT gameReleaseKey, addedDate FROM ProductPurchaseDates WHERE addedDate IS NOT NULL")?;
-        for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
-            let (key, added) = row?;
-            let (Some((prefix, _)), Some(day)) = (key.split_once('_'), added.get(..10)) else { continue };
-            let e = last_added.entry(prefix.to_string()).or_default();
-            if day > e.as_str() {
-                *e = day.to_string();
             }
+            _ => continue,
+        };
+        let on = state.is_some_and(|s| s.trim().eq_ignore_ascii_case("connected"));
+        *states.entry(platform).or_default() |= on;
+    }
+    Ok(Some(states))
+}
+
+/// When Galaxy last added a game, by integration.
+fn last_added(conn: &Connection) -> Result<HashMap<String, String>> {
+    let mut last_added: HashMap<String, String> = HashMap::new();
+    if !has_table(conn, "ProductPurchaseDates")? || !has_column(conn, "ProductPurchaseDates", "addedDate")? {
+        return Ok(last_added);
+    }
+    let mut stmt = conn.prepare("SELECT gameReleaseKey, addedDate FROM ProductPurchaseDates WHERE addedDate IS NOT NULL")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (key, added) = row?;
+        let (Some((prefix, _)), Some(day)) = (key.split_once('_'), added.get(..10)) else { continue };
+        let e = last_added.entry(prefix.to_string()).or_default();
+        if day > e.as_str() {
+            *e = day.to_string();
         }
     }
-    // GOG's own games are Galaxy's and can't be left out.
-    let left_out = |platform: &str| platform != "gog" && skip.iter().any(|s| s == platform);
+    Ok(last_added)
+}
 
-    let piece = |key: &str, ty: &str| -> Result<Option<Value>> {
-        let Some(tid) = type_id(ty) else { return Ok(None) };
-        let v: Option<String> = conn
-            .query_row(
-                "SELECT value FROM GamePieces WHERE releaseKey=?1 AND gamePieceTypeId=?2 ORDER BY userId DESC LIMIT 1",
-                params![key, tid],
-                |r| r.get(0),
-            )
-            .optional()?;
-        Ok(v.and_then(|s| serde_json::from_str(&s).ok()))
-    };
-
-    // Minutes played, per release. A few versions also keep the end of the
-    // last session here; others only in `LastPlayedDates`.
+/// Minutes played and the last session's end, by release. A few versions of
+/// Galaxy keep the last session in `GameTimes`, others only in `LastPlayedDates`.
+fn play_times(conn: &Connection) -> Result<(HashMap<String, i64>, HashMap<String, i64>)> {
     let mut times: HashMap<String, i64> = HashMap::new();
     let mut last_played: HashMap<String, i64> = HashMap::new();
-    if has_table("GameTimes")? {
-        let last = if has_column("GameTimes", "lastSessionEnd")? { "lastSessionEnd" } else { "NULL" };
+    if has_table(conn, "GameTimes")? {
+        let last = if has_column(conn, "GameTimes", "lastSessionEnd")? { "lastSessionEnd" } else { "NULL" };
         let mut stmt = conn.prepare(&format!("SELECT releaseKey, minutesInGame, {last} FROM GameTimes"))?;
         for row in
             stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, Option<i64>>(2)?)))?
@@ -288,7 +269,7 @@ fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary
             }
         }
     }
-    if has_table("LastPlayedDates")? {
+    if has_table(conn, "LastPlayedDates")? {
         let mut stmt = conn.prepare("SELECT gameReleaseKey, lastPlayedDate FROM LastPlayedDates")?;
         for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, rusqlite::types::Value>(1)?)))? {
             let (k, at) = row?;
@@ -298,14 +279,18 @@ fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary
             }
         }
     }
-    let mut installed: std::collections::HashSet<String> = Default::default();
-    if has_table("InstalledBaseProducts")? {
+    Ok((times, last_played))
+}
+
+fn installed_keys(conn: &Connection) -> Result<HashSet<String>> {
+    let mut installed = HashSet::new();
+    if has_table(conn, "InstalledBaseProducts")? {
         let mut stmt = conn.prepare("SELECT productId FROM InstalledBaseProducts")?;
         for id in stmt.query_map([], |r| r.get::<_, i64>(0))? {
             installed.insert(format!("gog_{}", id?));
         }
     }
-    if has_table("InstalledExternalProducts")? && has_table("Platforms")? {
+    if has_table(conn, "InstalledExternalProducts")? && has_table(conn, "Platforms")? {
         let mut stmt =
             conn.prepare("SELECT p.name, iep.productId FROM InstalledExternalProducts iep JOIN Platforms p ON p.id = iep.platformId")?;
         for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
@@ -313,10 +298,62 @@ fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary
             installed.insert(format!("{platform}_{pid}"));
         }
     }
+    Ok(installed)
+}
+
+/// Galaxy's JSON details of a release, by kind ("title", "meta").
+struct Pieces<'a> {
+    conn: &'a Connection,
+    types: HashMap<String, i64>,
+}
+
+impl<'a> Pieces<'a> {
+    fn new(conn: &'a Connection) -> Result<Self> {
+        let types = conn
+            .prepare("SELECT type, id FROM GamePieceTypes")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(Self { conn, types })
+    }
+
+    /// The first of `kinds` the release has.
+    fn first(&self, key: &str, kinds: &[&str]) -> Result<Option<Value>> {
+        for id in kinds.iter().filter_map(|k| self.types.get(*k)) {
+            let v: Option<String> = self
+                .conn
+                .query_row(
+                    "SELECT value FROM GamePieces WHERE releaseKey=?1 AND gamePieceTypeId=?2 ORDER BY userId DESC LIMIT 1",
+                    params![key, id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if let Some(v) = v.and_then(|s| serde_json::from_str(&s).ok()) {
+                return Ok(Some(v));
+            }
+        }
+        Ok(None)
+    }
+}
+
+fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary> {
+    for t in ["LibraryReleases", "GamePieces", "GamePieceTypes"] {
+        if !has_table(conn, t)? {
+            bail!("{} does not look like a Galaxy 2.0 database (missing table {t})", path.display());
+        }
+    }
+    let pieces = Pieces::new(conn)?;
+    let hidden = hidden_keys(conn)?;
+    let not_owned = not_owned_keys(conn)?;
+    let connected = connections(conn)?;
+    let last_added = last_added(conn)?;
+    let (times, last_played) = play_times(conn)?;
+    let installed = installed_keys(conn)?;
+    // GOG's own games are Galaxy's and can't be left out.
+    let left_out = |platform: &str| platform != "gog" && skip.iter().any(|s| s == platform);
 
     let mut lib = GalaxyLibrary::default();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-    for key in keys {
+    for key in release_keys(conn)? {
         if hidden.contains(&key) {
             continue;
         }
@@ -325,8 +362,8 @@ fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary
             lib.not_owned += 1;
             continue;
         }
-        let title = piece(&key, "title")?
-            .or(piece(&key, "originalTitle")?)
+        let title = pieces
+            .first(&key, &["title", "originalTitle"])?
             .and_then(|v| v.get("title").and_then(Value::as_str).map(str::to_string))
             .unwrap_or_default();
         if title.trim().is_empty() {
@@ -341,19 +378,15 @@ fn read(conn: &Connection, path: &Path, skip: &[String]) -> Result<GalaxyLibrary
         if left_out(prefix) {
             continue;
         }
-        let meta = piece(&key, "meta")?.or(piece(&key, "originalMeta")?).unwrap_or(Value::Null);
+        let meta = pieces.first(&key, &["meta", "originalMeta"])?.unwrap_or(Value::Null);
         // Cover art is in "images" (or "originalImages"); "media" holds it in
         // older shapes.
-        let images = piece(&key, "images")?.or(piece(&key, "originalImages")?).or(piece(&key, "media")?).unwrap_or(Value::Null);
-        let summary = piece(&key, "summary")?.and_then(|v| v.get("summary").and_then(Value::as_str).map(str::to_string));
+        let images = pieces.first(&key, &["images", "originalImages", "media"])?.unwrap_or(Value::Null);
+        let summary = pieces.first(&key, &["summary"])?.and_then(|v| v.get("summary").and_then(Value::as_str).map(str::to_string));
         let strs = |v: &Value, k: &str| -> Vec<String> {
             v.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
         };
-        let release_date = meta
-            .get("releaseDate")
-            .and_then(Value::as_i64)
-            .and_then(|ts| chrono::DateTime::from_timestamp(ts, 0))
-            .map(|d| d.format("%Y-%m-%d").to_string());
+        let release_date = meta.get("releaseDate").and_then(Value::as_i64).and_then(crate::dates::day_of);
         // No GameTimes row means Galaxy doesn't know, not zero minutes.
         let minutes = times.get(&key).copied();
         let last = last_played.get(&key).copied().unwrap_or(0);

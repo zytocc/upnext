@@ -282,6 +282,7 @@ impl Db {
 
     /// Calls since `since`, added up per local day, kind, backend and model,
     /// oldest day first.
+    #[cfg(test)]
     pub fn ai_usage_rows(&self, since: i64) -> Result<Vec<AiUsageRow>> {
         self.usage_rows(since, None)
     }

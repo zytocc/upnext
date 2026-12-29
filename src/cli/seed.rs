@@ -213,7 +213,7 @@ pub async fn generate(cfg: &Config, limit: Option<usize>) -> Result<()> {
 
 pub fn export(cfg: &Config, out: &std::path::Path, date: Option<&str>) -> Result<()> {
     let (db, cfg) = open_db(cfg)?;
-    let date = date.map_or_else(|| chrono::Utc::now().format("%Y-%m-%d").to_string(), str::to_string);
+    let date = date.map_or_else(crate::dates::today, str::to_string);
     let e = build::export(&db, &cfg, out, &date)?;
     println!(
         "{} {}, {}: {} and {}",

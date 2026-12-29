@@ -39,7 +39,7 @@ pub async fn embedded_ui(uri: Uri, headers: HeaderMap) -> Response {
     let Some((file, path)) = found.or_else(|| Assets::get("index.html").map(|f| (f, "index.html"))) else {
         return missing_ui().await;
     };
-    let etag = format!("\"{}\"", file.metadata.sha256_hash().iter().map(|b| format!("{b:02x}")).collect::<String>());
+    let etag = format!("\"{}\"", crate::hashes::hex(&file.metadata.sha256_hash()));
     // Vite puts a hash in every name under assets/, so those never change.
     let cache = if path.starts_with("assets/") { "public, max-age=31536000, immutable" } else { "no-cache" };
     if headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) == Some(etag.as_str()) {

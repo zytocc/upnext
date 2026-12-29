@@ -3,7 +3,7 @@
 //! Optional: only runs when a client id/secret is configured.
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow};
 use reqwest::Client;
 use serde_json::Value;
 use std::time::Duration;
@@ -95,8 +95,19 @@ impl IgdbClient {
         self.token().await.map(|_| ())
     }
 
-    /// YouTube trailer id (preferring a video named like a trailer) and first
-    /// release year for IGDB game ids, up to 500 per call.
+    async fn games(&self, token: &str, body: String) -> Result<Value> {
+        let resp = send_with_backoff(&self.limiter, &Backoff { attempts: 3, ..Default::default() }, || {
+            self.http
+                .post(format!("{}/v4/games", self.api))
+                .header("Client-ID", &self.client_id)
+                .bearer_auth(token)
+                .header("Accept", "application/json")
+                .body(body.clone())
+        })
+        .await?;
+        resp.json().await.context("IGDB returned non-JSON")
+    }
+
     /// Cover art URLs by IGDB slug (up to 500 slugs per call).
     pub async fn covers_by_slug(&self, slugs: &[String]) -> Result<std::collections::HashMap<String, String>> {
         if slugs.is_empty() {
@@ -105,19 +116,12 @@ impl IgdbClient {
         let token = self.token().await?;
         let list: Vec<String> = slugs.iter().map(|s| format!("\"{}\"", s.replace('"', ""))).collect();
         let body = format!("fields slug,cover.image_id; where slug = ({}); limit 500;", list.join(","));
-        let resp = send_with_backoff(&self.limiter, &Backoff { attempts: 3, ..Default::default() }, || {
-            self.http
-                .post(format!("{}/v4/games", self.api))
-                .header("Client-ID", &self.client_id)
-                .bearer_auth(&token)
-                .header("Accept", "application/json")
-                .body(body.clone())
-        })
-        .await?;
-        let v: Value = resp.json().await.context("IGDB returned non-JSON")?;
+        let v = self.games(&token, body).await?;
         Ok(parse_covers(&v))
     }
 
+    /// YouTube trailer id (preferring a video named like a trailer) and first
+    /// release year for IGDB game ids, up to 500 per call.
     pub async fn trailers(&self, ids: &[i64]) -> Result<std::collections::HashMap<i64, Trailer>> {
         if ids.is_empty() {
             return Ok(Default::default());
@@ -128,20 +132,7 @@ impl IgdbClient {
             "fields id,videos.video_id,videos.name,first_release_date,screenshots.image_id; where id = ({}); limit 500;",
             list.join(",")
         );
-        let resp = send_with_backoff(&self.limiter, &Backoff { attempts: 3, ..Default::default() }, || {
-            self.http
-                .post(format!("{}/v4/games", self.api))
-                .header("Client-ID", &self.client_id)
-                .bearer_auth(&token)
-                .header("Accept", "application/json")
-                .body(body.clone())
-        })
-        .await?;
-        let status = resp.status();
-        let v: Value = resp.json().await.context("IGDB returned non-JSON")?;
-        if !status.is_success() {
-            bail!("IGDB HTTP {status}: {}", v.to_string().chars().take(200).collect::<String>());
-        }
+        let v = self.games(&token, body).await?;
         Ok(parse_trailers(&v))
     }
 
@@ -155,20 +146,7 @@ impl IgdbClient {
         let body = format!(
             "search \"{clean}\"; fields name,genres.name,themes.name,keywords.name,player_perspectives.name,game_modes.name,summary,total_rating,total_rating_count,category,version_parent; limit 8;"
         );
-        let resp = send_with_backoff(&self.limiter, &Backoff { attempts: 3, ..Default::default() }, || {
-            self.http
-                .post(format!("{}/v4/games", self.api))
-                .header("Client-ID", &self.client_id)
-                .bearer_auth(&token)
-                .header("Accept", "application/json")
-                .body(body.clone())
-        })
-        .await?;
-        let status = resp.status();
-        let v: Value = resp.json().await.context("IGDB returned non-JSON")?;
-        if !status.is_success() {
-            bail!("IGDB HTTP {status}: {}", v.to_string().chars().take(200).collect::<String>());
-        }
+        let v = self.games(&token, body).await?;
         Ok(best_match(name, &v, min_similarity))
     }
 }

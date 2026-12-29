@@ -31,6 +31,16 @@ pub fn client() -> Result<Client> {
         .build()?)
 }
 
+/// Follow at most five redirects, and only to https addresses.
+pub fn https_only() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|a| if a.previous().len() < 5 && a.url().scheme() == "https" { a.follow() } else { a.stop() })
+}
+
+/// For this computer or one on its network: no proxy, whatever the environment names.
+pub fn direct(timeout: Duration) -> reqwest::Result<Client> {
+    Client::builder().no_proxy().timeout(timeout).build()
+}
+
 /// Whether a redirect from `from` to `to` drops https: an https address,
 /// such as the verdicts service whose snapshot only the connection
 /// authenticates, mustn't be answered over plain http.

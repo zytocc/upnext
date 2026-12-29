@@ -30,6 +30,7 @@ use super::access::{self, Edge, Https};
 use super::pairing;
 use super::{ApiError, AppState};
 use crate::db::{PlayerId, Scope, now};
+use crate::hashes::random_hex;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -195,12 +196,6 @@ impl Requests {
     }
 }
 
-fn random_hex(bytes: usize) -> anyhow::Result<String> {
-    let mut b = vec![0u8; bytes];
-    getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("no randomness for a pairing request: {e}"))?;
-    Ok(b.iter().map(|x| format!("{x:02x}")).collect())
-}
-
 /// Four digits no other waiting request shows.
 fn match_code(taken: &[String]) -> anyhow::Result<String> {
     loop {
@@ -344,8 +339,8 @@ async fn ask(State(state): State<AppState>, edge: Option<Extension<Edge>>, heade
         let taken: Vec<String> = inner.requests.iter().map(|r| r.match_code.clone()).collect();
         let made = (|| -> anyhow::Result<Request> {
             Ok(Request {
-                id: random_hex(8)?,
-                secret: random_hex(24)?,
+                id: random_hex::<8>("a pairing request")?,
+                secret: random_hex::<24>("a pairing request")?,
                 match_code: match_code(&taken)?,
                 name,
                 kind,

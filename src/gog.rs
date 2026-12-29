@@ -481,7 +481,7 @@ fn release_date(r: &Value) -> Option<String> {
         return d.get(..10).filter(|s| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()).map(str::to_string);
     }
     let ts = r.as_i64().or_else(|| r.as_str().and_then(|s| s.parse().ok()))?;
-    chrono::DateTime::from_timestamp(ts, 0).map(|d| d.format("%Y-%m-%d").to_string())
+    crate::dates::day_of(ts)
 }
 
 /// `(minutes played, last session end)` from a sessions response.

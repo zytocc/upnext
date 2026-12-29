@@ -223,9 +223,7 @@ pub fn host_name() -> String {
 
 /// A new install id: 16 hex digits from the system's randomness.
 pub fn new_id() -> Result<String> {
-    let mut b = [0u8; 8];
-    getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("no randomness for an install id: {e}"))?;
-    Ok(b.iter().map(|x| format!("{x:02x}")).collect())
+    crate::hashes::random_hex::<8>("an install id")
 }
 
 #[cfg(test)]

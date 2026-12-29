@@ -2,6 +2,7 @@
 //! page with its status, ending and series, Play later, and the Second
 //! Chance page.
 
+use super::errors::checked_reasons;
 use super::jobs::task_json;
 use super::players::{self, Me};
 use super::{ApiError, ApiResult, AppState, game_or_404};
@@ -272,7 +273,7 @@ async fn set_override(
         Some(s) => Some(Override::parse(s).ok_or_else(|| ApiError::bad(format!("invalid status {s:?}")))?),
     };
     let reasons = match &body.reasons {
-        Some(r) => crate::lifecycle::check_reasons(&r.codes, r.note.as_deref()).map_err(|e| ApiError::bad(e.to_string()))?,
+        Some(r) => checked_reasons(&r.codes, r.note.as_deref())?,
         None => None,
     };
     if reasons.is_some() && !status.is_some_and(|s| s.asks_why()) {
@@ -394,7 +395,7 @@ async fn second_chance_post(
         return Err(ApiError::bad("give an answer or undo, not both"));
     }
     let reasons = match &body.reasons {
-        Some(r) => Some(crate::lifecycle::check_reasons(&r.codes, r.note.as_deref()).map_err(|e| ApiError::bad(e.to_string()))?),
+        Some(r) => Some(checked_reasons(&r.codes, r.note.as_deref())?),
         None => None,
     };
     if answer.is_none() && !body.undo && reasons.is_none() {

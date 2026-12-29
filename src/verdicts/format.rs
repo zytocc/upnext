@@ -18,10 +18,11 @@
 use super::consent::LICENCE;
 use super::verdict::{STOP_NOTE_MAX, TEXT_MAX, is_gog_id, text_refusal};
 use super::vocab::{self, VOCAB};
+use crate::dates::is_date;
+use crate::hashes::sha256_hex;
 use crate::seed::Refused;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 
@@ -229,14 +230,6 @@ pub struct AllVerdicts {
 
 fn refuse<T>(why: impl Into<String>) -> Result<T, Refused> {
     Err(Refused(why.into()))
-}
-
-fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
-}
-
-fn is_date(s: &str) -> bool {
-    s.len() == 10 && chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()
 }
 
 fn is_month(s: &str) -> bool {

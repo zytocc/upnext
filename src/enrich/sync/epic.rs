@@ -126,12 +126,6 @@ async fn sync_connection(
         None => with_uninstalled(db, conn.owner, "epic", "epic", installed.iter().map(epic::installed_copy).collect())?,
     };
     let s = db.sync_into(conn, "epic", &games)?;
-    sink.log(format!(
-        "Epic{whose}: {} ({} new, {} updated, {} removed)",
-        crate::enrich::plural(s.total, "game", "games"),
-        s.added,
-        s.updated,
-        s.removed
-    ));
+    sink.log(format!("Epic{whose}: {}", s.changes()));
     Ok(vec![s])
 }

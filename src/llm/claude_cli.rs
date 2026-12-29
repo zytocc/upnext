@@ -3,11 +3,10 @@
 //! account's own token (`claude setup-token`) is passed to the CLI it starts.
 
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Pricing, Usage, strip_fences, truncate};
-use crate::process::{FeedError, Launch, RunError};
+use crate::process::{Launch, RunError};
 use async_trait::async_trait;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::{Duration, Instant};
 use tokio::process::Command;
 
@@ -41,11 +40,7 @@ impl ClaudeCliBackend {
     }
 
     fn command(&self) -> Command {
-        let mut cmd = command(&Launch::of(&self.bin), self.workdir.as_deref());
-        if let Some(t) = &self.token {
-            cmd.env("CLAUDE_CODE_OAUTH_TOKEN", t);
-        }
-        cmd
+        signed_in(&Launch::of(&self.bin), self.workdir.as_deref(), self.token.as_deref())
     }
 
     fn signed_out(&self) -> bool {
@@ -58,6 +53,15 @@ impl ClaudeCliBackend {
 /// window.
 fn command(launch: &Launch, workdir: Option<&Path>) -> Command {
     command_in(launch, workdir, crate::flatpak::get())
+}
+
+/// [`command`] with an AI account's own `token`, when it has one.
+fn signed_in(launch: &Launch, workdir: Option<&Path>, token: Option<&str>) -> Command {
+    let mut cmd = command(launch, workdir);
+    if let Some(t) = token {
+        cmd.env("CLAUDE_CODE_OAUTH_TOKEN", t);
+    }
+    cmd
 }
 
 /// [`command`], in `sandbox` when UpNext runs in a Flatpak: there Claude Code
@@ -144,10 +148,7 @@ fn cannot_run(bin: &str, e: &std::io::Error) -> String {
 /// Run `claude` with `args` and return what it printed, or why it couldn't;
 /// signed in with an AI account's own `token` when it has one.
 async fn run(bin: &str, workdir: Option<&Path>, token: Option<&str>, args: &[&str]) -> Result<String, String> {
-    let mut cmd = command(&Launch::of(bin), workdir);
-    if let Some(t) = token {
-        cmd.env("CLAUDE_CODE_OAUTH_TOKEN", t);
-    }
+    let mut cmd = signed_in(&Launch::of(bin), workdir, token);
     cmd.args(args);
     let out = match crate::process::output(cmd, READ_TIMEOUT).await {
         Ok(o) => o,
@@ -253,21 +254,11 @@ impl LlmBackend for ClaudeCliBackend {
             ),
             false => None,
         };
-        let mut cmd = command(&launch, self.workdir.as_deref());
-        if let Some(t) = &self.token {
-            cmd.env("CLAUDE_CODE_OAUTH_TOKEN", t);
-        }
+        let mut cmd = signed_in(&launch, self.workdir.as_deref(), self.token.as_deref());
         cmd.args(cli_args(&req, system_file.as_ref().map(|f| f.0.as_path())));
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
 
         let started = Instant::now();
-        let child = cmd.spawn().map_err(|e| LlmError::NotAvailable(cannot_run(&self.bin, &e)))?;
-        let output = match crate::process::feed(child, req.full_prompt().as_bytes(), self.timeout).await {
-            Ok(o) => o,
-            Err(FeedError::Write(e)) => return Err(LlmError::Failed(format!("writing prompt: {e}"))),
-            Err(FeedError::Wait(e)) => return Err(LlmError::Failed(format!("waiting for claude: {e}"))),
-            Err(FeedError::TimedOut) => return Err(LlmError::Failed(format!("claude timed out after {}s", self.timeout.as_secs()))),
-        };
+        let output = super::run_cli(cmd, &req.full_prompt(), self.timeout, "claude", |e| cannot_run(&self.bin, e)).await?;
         let duration_ms = started.elapsed().as_millis() as u64;
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -313,18 +304,10 @@ fn success(envelope: &Value, requested: Option<&str>) -> Result<LlmResponse, Llm
         .and_then(Value::as_object)
         .and_then(|m| answered_by(m, requested))
         .or_else(|| requested.map(str::to_string));
-    Ok(LlmResponse {
-        json,
-        model,
-        usage,
-        // Subscription use is not charged per call. The envelope's
-        // `total_cost_usd` is what the call would cost on the API.
-        cost_usd: None,
-        api_usd: None,
-        would_cost_usd: envelope.get("total_cost_usd").and_then(Value::as_f64),
-        duration_ms: 0,
-        flex: false,
-    })
+    // Subscription use isn't charged per call. The envelope's
+    // `total_cost_usd` is what the call would cost on the API.
+    let would_cost_usd = envelope.get("total_cost_usd").and_then(Value::as_f64);
+    Ok(LlmResponse { would_cost_usd, ..LlmResponse::new(json, model, usage) })
 }
 
 /// The model that answered, from the envelope's `modelUsage`. The CLI can

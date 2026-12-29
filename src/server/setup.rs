@@ -8,6 +8,7 @@
 //! the desktop app and a browser on the same server share it. Each player's
 //! own short setup and their tour are theirs, in `player_settings`.
 
+use super::errors::blocking;
 use super::players::{Me, Who};
 use super::{ApiError, ApiResult, AppState, access};
 use crate::config::Config;
@@ -722,7 +723,7 @@ async fn reset(
     let note = format!("Before restarting setup, which cleared {}", cleared.join(", "));
     let backup = {
         let cfg = cfg.clone();
-        tokio::task::spawn_blocking(move || crate::jobs::backup::manual(&cfg, Some(&note))).await.map_err(anyhow::Error::from)??
+        blocking(move || crate::jobs::backup::manual(&cfg, Some(&note))).await?
     };
     // With other players here, the keys that are everyone's (Steam's Web
     // API key, IGDB's and RAWG's) stay: the asker clears only their own

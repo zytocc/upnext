@@ -61,13 +61,7 @@ fn sync_folder(run: &SyncRun<'_>, conn: &mut SyncConnection, dir: &Path) -> Resu
     let mut summaries = vec![];
     for (source, games) in libs.stores {
         let s = run.db.sync_into(conn, &source, &games)?;
-        run.sink.log(format!(
-            "Heroic{whose}/{source}: {} ({} new, {} updated, {} removed)",
-            crate::enrich::plural(s.total, "game", "games"),
-            s.added,
-            s.updated,
-            s.removed
-        ));
+        run.sink.log(format!("Heroic{whose}/{source}: {}", s.changes()));
         summaries.push(s);
     }
     Ok(summaries)

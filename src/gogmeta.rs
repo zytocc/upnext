@@ -2,8 +2,10 @@
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result};
+use regex::Regex;
 use reqwest::Client;
 use serde_json::Value;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Default)]
@@ -44,8 +46,8 @@ fn names(v: Option<&Value>) -> Vec<String> {
 }
 
 fn strip_html(s: &str) -> String {
-    let re = regex::Regex::new(r"<[^>]+>").unwrap();
-    let t = re.replace_all(s, " ");
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").expect("valid regex"));
+    let t = TAG.replace_all(s, " ");
     crate::steam::html_unescape(&t).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 

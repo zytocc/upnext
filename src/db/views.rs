@@ -149,45 +149,7 @@ impl Db {
         let art_cover = first(&|e| e.art_cover.clone());
         let art_square = first(&|e| e.art_square.clone());
 
-        let steam_tags: Vec<String> = meta
-            .tags_raw
-            .as_deref()
-            .and_then(|s| serde_json::from_str::<Vec<(String, i64)>>(s).ok())
-            .map(|v| v.into_iter().take(15).map(|(n, _)| n).collect())
-            .unwrap_or_default();
-        let gog_tags: Vec<String> = {
-            let mut v: Vec<String> = vec![];
-            for (_, e) in &copies {
-                for t in e.gog_properties.iter().chain(e.gog_tags.iter()) {
-                    if !v.iter().any(|x| x.eq_ignore_ascii_case(t)) {
-                        v.push(t.clone());
-                    }
-                }
-            }
-            v
-        };
-        // Rows stored before the import filtered catalogue keywords still have them.
-        let igdb_tags: Vec<String> = meta
-            .igdb_keywords
-            .iter()
-            .filter(|k| !crate::igdb::is_catalogue_keyword(k))
-            .chain(meta.igdb_themes.iter())
-            .chain(meta.igdb_genres.iter())
-            .cloned()
-            .collect();
-        let mut tags_by_source: HashMap<String, Vec<String>> = HashMap::new();
-        if !steam_tags.is_empty() {
-            tags_by_source.insert("steam".into(), steam_tags);
-        }
-        if let Some(labels) = meta.review_tags.as_ref().map(ReviewTags::labels).filter(|l| !l.is_empty()) {
-            tags_by_source.insert("reviews".into(), labels);
-        }
-        if !gog_tags.is_empty() {
-            tags_by_source.insert("gog".into(), gog_tags);
-        }
-        if !igdb_tags.is_empty() {
-            tags_by_source.insert("igdb".into(), igdb_tags);
-        }
+        let tags_by_source = tags_by_source(&meta, &copies);
         let tags = merge_tags(&tags_by_source);
         let mut categories = meta.categories.clone();
         for (_, e) in &copies {
@@ -471,163 +433,19 @@ impl Db {
             return Ok(());
         }
         let one = if views.len() == 1 { Some(views[0].id) } else { None };
-        let filter = |col: &str| one.map(|id| format!(" WHERE {col} = {id}")).unwrap_or_default();
-
-        let mut xref: HashMap<i64, (i64, crate::wikidata::Xref)> = HashMap::new();
-        let mut st = c.prepare(&format!(
-            "SELECT title_id, success, qid, pcgw_page, rawg_slug, hltb_id, igdb_slug, epic_slug FROM xref{}",
-            filter("title_id")
-        ))?;
-        for r in st.query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                r.get::<_, i64>(1)?,
-                crate::wikidata::Xref {
-                    qid: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
-                    pcgw_page: r.get(3)?,
-                    rawg_slug: r.get(4)?,
-                    hltb_id: r.get(5)?,
-                    igdb_slug: r.get(6)?,
-                    epic_slug: r.get(7)?,
-                },
-            ))
-        })? {
-            let (id, ok, x) = r?;
-            xref.insert(id, (ok, x));
-        }
-
-        struct Rawg {
-            ok: i64,
-            slug: Option<String>,
-            genres: Vec<String>,
-            tags: Vec<String>,
-            rating: Option<f64>,
-            count: Option<i64>,
-            metacritic: Option<i64>,
-            developers: Vec<String>,
-        }
-        let mut rawg: HashMap<i64, Rawg> = HashMap::new();
-        let mut st = c.prepare(&format!(
-            "SELECT title_id, success, slug, genres, tags, rating, ratings_count, metacritic, developers FROM rawg_meta{}",
-            filter("title_id")
-        ))?;
-        for r in st.query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                Rawg {
-                    ok: r.get(1)?,
-                    slug: r.get(2)?,
-                    genres: json_vec(r.get(3)?),
-                    tags: json_vec(r.get(4)?),
-                    rating: r.get(5)?,
-                    count: r.get(6)?,
-                    metacritic: r.get(7)?,
-                    developers: json_vec(r.get(8)?),
-                },
-            ))
-        })? {
-            let (id, v) = r?;
-            rawg.insert(id, v);
-        }
-
-        struct Pcgw {
-            ok: i64,
-            page: Option<String>,
-            genres: Vec<String>,
-            themes: Vec<String>,
-            perspectives: Vec<String>,
-            pacing: Vec<String>,
-            modes: Vec<String>,
-            art: Vec<String>,
-            series: Vec<String>,
-        }
-        let mut pcgw: HashMap<i64, Pcgw> = HashMap::new();
-        let mut st = c.prepare(&format!(
-            "SELECT title_id, success, page, genres, themes, perspectives, pacing, modes, art_styles, series FROM pcgw_meta{}",
-            filter("title_id")
-        ))?;
-        for r in st.query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                Pcgw {
-                    ok: r.get(1)?,
-                    page: r.get(2)?,
-                    genres: json_vec(r.get(3)?),
-                    themes: json_vec(r.get(4)?),
-                    perspectives: json_vec(r.get(5)?),
-                    pacing: json_vec(r.get(6)?),
-                    modes: json_vec(r.get(7)?),
-                    art: json_vec(r.get(8)?),
-                    series: json_vec(r.get(9)?),
-                },
-            ))
-        })? {
-            let (id, v) = r?;
-            pcgw.insert(id, v);
-        }
-
-        type SeriesRow = (Vec<String>, Option<i32>, HashMap<String, String>);
-        let mut tseries: HashMap<i64, SeriesRow> = HashMap::new();
-        let mut st = c.prepare(&format!("SELECT title_id, series, first_year, series_qids FROM title_series{}", filter("title_id")))?;
-        for r in st.query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                json_vec(r.get(1)?),
-                r.get::<_, Option<i32>>(2)?,
-                r.get::<_, Option<String>>(3)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
-            ))
-        })? {
-            let (id, labels, year, qids) = r?;
-            tseries.insert(id, (labels, year, qids));
-        }
-
-        let mut trailers: HashMap<i64, (Option<String>, Option<i32>)> = HashMap::new();
-        let mut igdb_shots: HashMap<i64, Vec<String>> = HashMap::new();
-        let mut st = c.prepare(&format!("SELECT title_id, youtube_id, first_year, screenshots FROM trailers{}", filter("title_id")))?;
-        for r in st.query_map([], |r| {
-            Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<i32>>(2)?, json_vec(r.get(3)?)))
-        })? {
-            let (id, yt, year, shots) = r?;
-            trailers.insert(id, (yt, year));
-            igdb_shots.insert(id, shots);
-        }
-
-        // appid -> (portrait, hero, screenshots)
-        let mut steam_art: HashMap<u32, SteamArt> = HashMap::new();
-        let mut st = c.prepare("SELECT appid, portrait, hero, screenshots FROM steam_art")?;
-        for r in st.query_map([], |r| {
-            Ok((r.get::<_, u32>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?, json_vec(r.get(3)?)))
-        })? {
-            let (a, p, h, s) = r?;
-            steam_art.insert(a, (p, h, s));
-        }
-
-        // GOG store pages (the launcher caches only give a search link).
-        let mut gog_pages: HashMap<String, String> = HashMap::new();
-        let mut st = c.prepare("SELECT gog_id, store_url FROM gog_meta WHERE store_url IS NOT NULL")?;
-        for r in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
-            let (id, url) = r?;
-            gog_pages.insert(id, url);
-        }
-
-        let appid_filter = one.and_then(|_| views[0].appid).map(|a| format!(" WHERE appid = {a}"));
-        // appid -> (success, tier, trending_tier, total)
-        let mut proton: HashMap<u32, ProtonRow> = HashMap::new();
-        let mut platforms: HashMap<u32, Vec<String>> = HashMap::new();
-        if one.is_none() || appid_filter.is_some() {
-            let f = appid_filter.clone().unwrap_or_default();
-            let mut st = c.prepare(&format!("SELECT appid, success, tier, trending_tier, total FROM protondb{f}"))?;
-            for r in st.query_map([], |r| Ok((r.get::<_, u32>(0)?, (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))))? {
-                let (a, v) = r?;
-                proton.insert(a, v);
-            }
-            let f = appid_filter.map(|w| format!("{w} AND success = 1")).unwrap_or_else(|| " WHERE success = 1".into());
-            let mut st = c.prepare(&format!("SELECT appid, platforms FROM details{f}"))?;
-            for r in st.query_map([], |r| Ok((r.get::<_, u32>(0)?, json_vec(r.get(1)?))))? {
-                let (a, v) = r?;
-                platforms.insert(a, v);
-            }
-        }
+        let mut xref = load_xref(c, one)?;
+        let mut rawg = load_rawg(c, one)?;
+        let mut pcgw = load_pcgw(c, one)?;
+        let mut tseries = load_title_series(c, one)?;
+        let mut trailers = load_trailers(c, one)?;
+        let steam_art = load_steam_art(c)?;
+        let gog_pages = load_gog_pages(c)?;
+        // One title without an appid has no rows by appid.
+        let appid = one.and(views[0].appid);
+        let (proton, platforms) = match one {
+            Some(_) if appid.is_none() => Default::default(),
+            _ => (load_protondb(c, appid)?, load_platforms(c, appid)?),
+        };
 
         for g in views.iter_mut() {
             if let Some((ok, x)) = xref.remove(&g.id) {
@@ -638,88 +456,27 @@ impl Db {
                 }
             }
             if let Some(r) = rawg.remove(&g.id) {
-                g.has_rawg = true;
-                if r.ok == 1 {
-                    g.rawg_rating = r.rating;
-                    g.rawg_ratings_count = r.count;
-                    g.rawg_url = r.slug.map(|s| format!("https://rawg.io/games/{s}"));
-                    g.metacritic = g.metacritic.or(r.metacritic);
-                    if g.genres.is_empty() {
-                        g.genres = r.genres.clone();
-                    }
-                    if g.developers.is_empty() {
-                        g.developers = r.developers;
-                    }
-                    let mut t: Vec<String> = r.tags;
-                    for x in r.genres {
-                        if !t.iter().any(|y| y.eq_ignore_ascii_case(&x)) {
-                            t.push(x);
-                        }
-                    }
-                    if !t.is_empty() {
-                        g.tags_by_source.insert("rawg".into(), t);
-                    }
-                }
+                apply_rawg(g, r);
             }
             if let Some(p) = pcgw.remove(&g.id) {
-                g.has_pcgw = true;
-                if p.ok == 1 {
-                    g.pcgw_url = p.page.map(|pg| {
-                        format!("https://www.pcgamingwiki.com/wiki/{}", pg.replace('%', "%25").replace('?', "%3F").replace(' ', "_"))
-                    });
-                    if g.genres.is_empty() {
-                        g.genres = p.genres.clone();
-                    }
-                    for t in p.themes.iter().chain(p.perspectives.iter()).chain(p.pacing.iter()).chain(p.modes.iter()).chain(p.art.iter()) {
-                        if !g.themes.iter().any(|x| x.eq_ignore_ascii_case(t)) {
-                            g.themes.push(t.clone());
-                        }
-                    }
-                    g.series = p.series;
-                    let t: Vec<String> = p.genres.into_iter().chain(p.themes).chain(p.art).collect();
-                    if !t.is_empty() {
-                        g.tags_by_source.insert("pcgw".into(), t);
-                    }
-                }
+                apply_pcgw(g, p);
             }
-            for cp in g.copies.iter_mut().filter(|c| c.source == "gog") {
-                if let Some(url) = gog_pages.get(&cp.source_id)
-                    && (cp.store_url.is_empty() || cp.store_url.contains("/games?query="))
-                {
-                    cp.store_url = url.clone();
-                }
-            }
-            if g.source == "gog"
-                && (g.store_url.is_empty() || g.store_url.contains("/games?query="))
-                && let Some(url) = gog_pages.get(&g.source_id)
-            {
-                g.store_url = url.clone();
-            }
+            apply_gog_pages(g, &gog_pages);
             if let Some((p, h, shots)) = g.appid.and_then(|a| steam_art.get(&a)) {
                 g.portrait_url = p.clone();
                 g.hero_url = h.clone();
                 g.screenshots = shots.iter().map(|f| Screenshot::steam(f)).collect();
             }
-            if g.screenshots.is_empty()
-                && let Some(ids) = igdb_shots.get(&g.id)
-            {
-                g.screenshots = ids.iter().map(|i| Screenshot::igdb(i)).collect();
+            let (yt, igdb_year, shots) = trailers.remove(&g.id).inspect(|_| g.has_trailer_lookup = true).unwrap_or_default();
+            if g.screenshots.is_empty() {
+                g.screenshots = shots.iter().map(|i| Screenshot::igdb(i)).collect();
             }
-            let (yt, igdb_year) = trailers.remove(&g.id).inspect(|_| g.has_trailer_lookup = true).unwrap_or_default();
             g.trailer_url = Some(match yt {
                 Some(id) => format!("https://www.youtube.com/watch?v={id}"),
                 None => format!("https://www.youtube.com/results?search_query={}", url_query(&format!("{} trailer", g.name))),
             });
-            if let Some((labels, year, qids)) = tseries.remove(&g.id) {
-                g.has_title_series = true;
-                g.first_year = year;
-                g.series_qids = qids;
-                for l in labels {
-                    let key = crate::series::series_key(&l);
-                    if !g.series.iter().any(|x| crate::series::series_key(x) == key) {
-                        g.series.push(l);
-                    }
-                }
+            if let Some(row) = tseries.remove(&g.id) {
+                apply_series(g, row);
             }
             if let Some(appid) = g.appid {
                 if let Some(pl) = platforms.get(&appid) {
@@ -1211,6 +968,305 @@ fn pick_signals(c: &Connection, p: PlayerId) -> Result<HashMap<i64, PickSignals>
         }
     }
     Ok(out)
+}
+
+/// The WHERE for one title's row, or none for every title's.
+fn one_title(one: Option<i64>) -> String {
+    one.map(|id| format!(" WHERE title_id = {id}")).unwrap_or_default()
+}
+
+/// Each title's ids on other sites, and whether Wikidata had them.
+fn load_xref(c: &Connection, one: Option<i64>) -> Result<HashMap<i64, (i64, crate::wikidata::Xref)>> {
+    let mut xref: HashMap<i64, (i64, crate::wikidata::Xref)> = HashMap::new();
+    let mut st = c.prepare(&format!(
+        "SELECT title_id, success, qid, pcgw_page, rawg_slug, hltb_id, igdb_slug, epic_slug FROM xref{}",
+        one_title(one)
+    ))?;
+    for r in st.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, i64>(1)?,
+            crate::wikidata::Xref {
+                qid: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                pcgw_page: r.get(3)?,
+                rawg_slug: r.get(4)?,
+                hltb_id: r.get(5)?,
+                igdb_slug: r.get(6)?,
+                epic_slug: r.get(7)?,
+            },
+        ))
+    })? {
+        let (id, ok, x) = r?;
+        xref.insert(id, (ok, x));
+    }
+    Ok(xref)
+}
+
+struct Rawg {
+    ok: i64,
+    slug: Option<String>,
+    genres: Vec<String>,
+    tags: Vec<String>,
+    rating: Option<f64>,
+    count: Option<i64>,
+    metacritic: Option<i64>,
+    developers: Vec<String>,
+}
+
+/// RAWG's page for each title.
+fn load_rawg(c: &Connection, one: Option<i64>) -> Result<HashMap<i64, Rawg>> {
+    let mut rawg: HashMap<i64, Rawg> = HashMap::new();
+    let mut st = c.prepare(&format!(
+        "SELECT title_id, success, slug, genres, tags, rating, ratings_count, metacritic, developers FROM rawg_meta{}",
+        one_title(one)
+    ))?;
+    for r in st.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            Rawg {
+                ok: r.get(1)?,
+                slug: r.get(2)?,
+                genres: json_vec(r.get(3)?),
+                tags: json_vec(r.get(4)?),
+                rating: r.get(5)?,
+                count: r.get(6)?,
+                metacritic: r.get(7)?,
+                developers: json_vec(r.get(8)?),
+            },
+        ))
+    })? {
+        let (id, v) = r?;
+        rawg.insert(id, v);
+    }
+    Ok(rawg)
+}
+
+fn apply_rawg(g: &mut GameView, r: Rawg) {
+    g.has_rawg = true;
+    if r.ok == 1 {
+        g.rawg_rating = r.rating;
+        g.rawg_ratings_count = r.count;
+        g.rawg_url = r.slug.map(|s| format!("https://rawg.io/games/{s}"));
+        g.metacritic = g.metacritic.or(r.metacritic);
+        if g.genres.is_empty() {
+            g.genres = r.genres.clone();
+        }
+        if g.developers.is_empty() {
+            g.developers = r.developers;
+        }
+        let mut t: Vec<String> = r.tags;
+        for x in r.genres {
+            if !t.iter().any(|y| y.eq_ignore_ascii_case(&x)) {
+                t.push(x);
+            }
+        }
+        if !t.is_empty() {
+            g.tags_by_source.insert("rawg".into(), t);
+        }
+    }
+}
+
+struct Pcgw {
+    ok: i64,
+    page: Option<String>,
+    genres: Vec<String>,
+    themes: Vec<String>,
+    perspectives: Vec<String>,
+    pacing: Vec<String>,
+    modes: Vec<String>,
+    art: Vec<String>,
+    series: Vec<String>,
+}
+
+/// PCGamingWiki's page for each title.
+fn load_pcgw(c: &Connection, one: Option<i64>) -> Result<HashMap<i64, Pcgw>> {
+    let mut pcgw: HashMap<i64, Pcgw> = HashMap::new();
+    let mut st = c.prepare(&format!(
+        "SELECT title_id, success, page, genres, themes, perspectives, pacing, modes, art_styles, series FROM pcgw_meta{}",
+        one_title(one)
+    ))?;
+    for r in st.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            Pcgw {
+                ok: r.get(1)?,
+                page: r.get(2)?,
+                genres: json_vec(r.get(3)?),
+                themes: json_vec(r.get(4)?),
+                perspectives: json_vec(r.get(5)?),
+                pacing: json_vec(r.get(6)?),
+                modes: json_vec(r.get(7)?),
+                art: json_vec(r.get(8)?),
+                series: json_vec(r.get(9)?),
+            },
+        ))
+    })? {
+        let (id, v) = r?;
+        pcgw.insert(id, v);
+    }
+    Ok(pcgw)
+}
+
+fn apply_pcgw(g: &mut GameView, p: Pcgw) {
+    g.has_pcgw = true;
+    if p.ok == 1 {
+        g.pcgw_url =
+            p.page.map(|pg| format!("https://www.pcgamingwiki.com/wiki/{}", pg.replace('%', "%25").replace('?', "%3F").replace(' ', "_")));
+        if g.genres.is_empty() {
+            g.genres = p.genres.clone();
+        }
+        for t in p.themes.iter().chain(p.perspectives.iter()).chain(p.pacing.iter()).chain(p.modes.iter()).chain(p.art.iter()) {
+            if !g.themes.iter().any(|x| x.eq_ignore_ascii_case(t)) {
+                g.themes.push(t.clone());
+            }
+        }
+        g.series = p.series;
+        let t: Vec<String> = p.genres.into_iter().chain(p.themes).chain(p.art).collect();
+        if !t.is_empty() {
+            g.tags_by_source.insert("pcgw".into(), t);
+        }
+    }
+}
+
+/// Series names, the first release's year, and the series' Wikidata ids.
+type SeriesRow = (Vec<String>, Option<i32>, HashMap<String, String>);
+
+/// Each title's series.
+fn load_title_series(c: &Connection, one: Option<i64>) -> Result<HashMap<i64, SeriesRow>> {
+    let mut tseries: HashMap<i64, SeriesRow> = HashMap::new();
+    let mut st = c.prepare(&format!("SELECT title_id, series, first_year, series_qids FROM title_series{}", one_title(one)))?;
+    for r in st.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            json_vec(r.get(1)?),
+            r.get::<_, Option<i32>>(2)?,
+            r.get::<_, Option<String>>(3)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
+        ))
+    })? {
+        let (id, labels, year, qids) = r?;
+        tseries.insert(id, (labels, year, qids));
+    }
+    Ok(tseries)
+}
+
+fn apply_series(g: &mut GameView, (labels, year, qids): SeriesRow) {
+    g.has_title_series = true;
+    g.first_year = year;
+    g.series_qids = qids;
+    for l in labels {
+        let key = crate::series::series_key(&l);
+        if !g.series.iter().any(|x| crate::series::series_key(x) == key) {
+            g.series.push(l);
+        }
+    }
+}
+
+/// A YouTube id, the first release's year, and IGDB's screenshots.
+type TrailerRow = (Option<String>, Option<i32>, Vec<String>);
+
+fn load_trailers(c: &Connection, one: Option<i64>) -> Result<HashMap<i64, TrailerRow>> {
+    let mut st = c.prepare(&format!("SELECT title_id, youtube_id, first_year, screenshots FROM trailers{}", one_title(one)))?;
+    let rows = st.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, json_vec(r.get(3)?)))))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Steam's portrait, hero and screenshots by appid.
+fn load_steam_art(c: &Connection) -> Result<HashMap<u32, SteamArt>> {
+    let mut steam_art: HashMap<u32, SteamArt> = HashMap::new();
+    let mut st = c.prepare("SELECT appid, portrait, hero, screenshots FROM steam_art")?;
+    for r in st
+        .query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?, json_vec(r.get(3)?))))?
+    {
+        let (a, p, h, s) = r?;
+        steam_art.insert(a, (p, h, s));
+    }
+    Ok(steam_art)
+}
+
+/// GOG's store pages by GOG id. The launchers' caches give only a search link.
+fn load_gog_pages(c: &Connection) -> Result<HashMap<String, String>> {
+    let mut gog_pages: HashMap<String, String> = HashMap::new();
+    let mut st = c.prepare("SELECT gog_id, store_url FROM gog_meta WHERE store_url IS NOT NULL")?;
+    for r in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (id, url) = r?;
+        gog_pages.insert(id, url);
+    }
+    Ok(gog_pages)
+}
+
+fn apply_gog_pages(g: &mut GameView, gog_pages: &HashMap<String, String>) {
+    for cp in g.copies.iter_mut().filter(|c| c.source == "gog") {
+        if let Some(url) = gog_pages.get(&cp.source_id)
+            && (cp.store_url.is_empty() || cp.store_url.contains("/games?query="))
+        {
+            cp.store_url = url.clone();
+        }
+    }
+    if g.source == "gog"
+        && (g.store_url.is_empty() || g.store_url.contains("/games?query="))
+        && let Some(url) = gog_pages.get(&g.source_id)
+    {
+        g.store_url = url.clone();
+    }
+}
+
+fn load_protondb(c: &Connection, appid: Option<u32>) -> Result<HashMap<u32, ProtonRow>> {
+    let filter = appid.map(|a| format!(" WHERE appid = {a}")).unwrap_or_default();
+    let mut st = c.prepare(&format!("SELECT appid, success, tier, trending_tier, total FROM protondb{filter}"))?;
+    let rows = st.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// The platforms Steam lists, by appid.
+fn load_platforms(c: &Connection, appid: Option<u32>) -> Result<HashMap<u32, Vec<String>>> {
+    let filter = appid.map(|a| format!(" AND appid = {a}")).unwrap_or_default();
+    let mut st = c.prepare(&format!("SELECT appid, platforms FROM details WHERE success = 1{filter}"))?;
+    let rows = st.query_map([], |r| Ok((r.get(0)?, json_vec(r.get(1)?))))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Each source's tags for a title.
+fn tags_by_source(meta: &TitleMeta, copies: &[(Copy, CopyExtras)]) -> HashMap<String, Vec<String>> {
+    let steam_tags: Vec<String> = meta
+        .tags_raw
+        .as_deref()
+        .and_then(|s| serde_json::from_str::<Vec<(String, i64)>>(s).ok())
+        .map(|v| v.into_iter().take(15).map(|(n, _)| n).collect())
+        .unwrap_or_default();
+    let gog_tags: Vec<String> = {
+        let mut v: Vec<String> = vec![];
+        for (_, e) in copies {
+            for t in e.gog_properties.iter().chain(e.gog_tags.iter()) {
+                if !v.iter().any(|x| x.eq_ignore_ascii_case(t)) {
+                    v.push(t.clone());
+                }
+            }
+        }
+        v
+    };
+    // Rows stored before the import filtered catalogue keywords still have them.
+    let igdb_tags: Vec<String> = meta
+        .igdb_keywords
+        .iter()
+        .filter(|k| !crate::igdb::is_catalogue_keyword(k))
+        .chain(meta.igdb_themes.iter())
+        .chain(meta.igdb_genres.iter())
+        .cloned()
+        .collect();
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    if !steam_tags.is_empty() {
+        out.insert("steam".into(), steam_tags);
+    }
+    if let Some(labels) = meta.review_tags.as_ref().map(ReviewTags::labels).filter(|l| !l.is_empty()) {
+        out.insert("reviews".into(), labels);
+    }
+    if !gog_tags.is_empty() {
+        out.insert("gog".into(), gog_tags);
+    }
+    if !igdb_tags.is_empty() {
+        out.insert("igdb".into(), igdb_tags);
+    }
+    out
 }
 
 #[cfg(test)]

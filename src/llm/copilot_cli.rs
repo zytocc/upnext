@@ -18,12 +18,12 @@
 //! The CLI's search index of past sessions (`session-store.db`) still lists
 //! them; UpNext doesn't write to Copilot's database.
 
+use super::TempDir;
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Usage, truncate};
-use crate::process::{FeedError, Launch, RunError};
+use crate::process::{Launch, RunError};
 use async_trait::async_trait;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::{Duration, Instant};
 use tokio::process::Command;
 
@@ -129,32 +129,20 @@ fn prompt(req: &LlmRequest, again: bool) -> String {
 /// Copilot's home: the AI account's own, else `COPILOT_HOME`, else
 /// `~/.copilot`.
 fn copilot_home(home: Option<&Path>) -> Option<PathBuf> {
-    if let Some(h) = home {
-        return Some(h.to_path_buf());
-    }
-    if let Some(h) = std::env::var_os("COPILOT_HOME").filter(|h| !h.is_empty()) {
-        return Some(PathBuf::from(h));
-    }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".copilot"))
+    home.map(Path::to_path_buf).or_else(|| super::cli_home("COPILOT_HOME", ".copilot"))
 }
 
 /// A private folder for one call: its working directory and usage file,
 /// removed when dropped together with the session Copilot kept for it.
 struct CallDir {
-    path: PathBuf,
+    path: TempDir,
     /// `session-state/<id>` in Copilot's home.
     session: Option<PathBuf>,
 }
 
 impl CallDir {
     fn new(session_id: &str, home: Option<&Path>) -> std::io::Result<Self> {
-        let path = std::env::temp_dir().join(format!("upnext-copilot-{}", uuid::Uuid::new_v4().simple()));
-        #[cfg_attr(not(unix), allow(unused_mut))]
-        let mut b = std::fs::DirBuilder::new();
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
-        b.create(&path)?;
+        let path = TempDir::new("copilot")?;
         let session = copilot_home(home).map(|h| h.join("session-state").join(session_id));
         Ok(Self { path, session })
     }
@@ -162,7 +150,6 @@ impl CallDir {
 
 impl Drop for CallDir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
         if let Some(s) = &self.session {
             let _ = std::fs::remove_dir_all(s);
         }
@@ -369,17 +356,7 @@ impl LlmBackend for CopilotCliBackend {
             }
             other => other?,
         };
-        Ok(LlmResponse {
-            json,
-            model: answered_by.or(Some(model)),
-            usage,
-            // A Copilot plan isn't charged per call.
-            cost_usd: None,
-            api_usd: None,
-            would_cost_usd: None,
-            duration_ms: started.elapsed().as_millis() as u64,
-            flex: false,
-        })
+        Ok(LlmResponse { duration_ms: started.elapsed().as_millis() as u64, ..LlmResponse::new(json, answered_by.or(Some(model)), usage) })
     }
 }
 
@@ -400,17 +377,10 @@ impl CopilotCliBackend {
         let session = uuid::Uuid::new_v4().to_string();
         let dir =
             CallDir::new(&session, self.home.as_deref()).map_err(|e| LlmError::Failed(format!("making a folder for the call: {e}")))?;
-        let usage_file = dir.path.join("usage.json");
+        let usage_file = dir.path.0.join("usage.json");
         let mut cmd = command(&self.bin, self.home.as_deref());
-        cmd.current_dir(&dir.path).args(cli_args(model, &session, &usage_file));
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        let child = cmd.spawn().map_err(|e| LlmError::NotAvailable(cannot_run(&self.bin, &e)))?;
-        let output = match crate::process::feed(child, prompt(req, again).as_bytes(), self.timeout).await {
-            Ok(o) => o,
-            Err(FeedError::Write(e)) => return Err(LlmError::Failed(format!("writing prompt: {e}"))),
-            Err(FeedError::Wait(e)) => return Err(LlmError::Failed(format!("waiting for copilot: {e}"))),
-            Err(FeedError::TimedOut) => return Err(LlmError::Failed(format!("copilot timed out after {}s", self.timeout.as_secs()))),
-        };
+        cmd.current_dir(&dir.path.0).args(cli_args(model, &session, &usage_file));
+        let output = super::run_cli(cmd, &prompt(req, again), self.timeout, "copilot", |e| cannot_run(&self.bin, e)).await?;
         let usage = std::fs::read_to_string(&usage_file).ok().and_then(|t| serde_json::from_str(&t).ok()).as_ref().and_then(read_usage);
         let ev = read_events(&String::from_utf8_lossy(&output.stdout));
         let answered_by = ev.model.clone();
@@ -538,7 +508,7 @@ mod tests {
         assert_eq!(copilot_home(Some(home)), Some(home.to_path_buf()));
         let dir = CallDir::new("abc", Some(home)).unwrap();
         assert_eq!(dir.session, Some(home.join("session-state").join("abc")));
-        let path = dir.path.clone();
+        let path = dir.path.0.clone();
         assert!(path.is_dir());
         drop(dir);
         assert!(!path.exists());

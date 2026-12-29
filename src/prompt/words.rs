@@ -3,14 +3,21 @@
 //! and how its words match a game's tags, review tags and text.
 
 use crate::db::GameView;
+use regex::Regex;
+use std::sync::LazyLock;
+
+// Whole words only: "yeah" holds "ah" and "stamina" holds "amin".
+static BUDGET: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(\d+(?:\.\d+)?|an?|half an?|a couple of|couple)\s*(hours?|hrs?|h|minutes?|mins?)\b").expect("valid regex")
+});
+// One word between: "a quiet hour", "a free hour", "a half hour".
+static ONE_HOUR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\ban?\s+(\w+)\s+hour\b").expect("valid regex"));
 
 /// Parse a time budget like "2 hours", "45 min", "an hour", "a quiet hour"
 /// from the request.
 pub(super) fn time_budget_hours(request: &str) -> Option<f64> {
     let lower = request.to_lowercase();
-    // Whole words only: "yeah" holds "ah" and "stamina" holds "amin".
-    let re = regex::Regex::new(r"\b(\d+(?:\.\d+)?|an?|half an?|a couple of|couple)\s*(hours?|hrs?|h|minutes?|mins?)\b").ok()?;
-    if let Some(c) = re.captures(&lower) {
+    if let Some(c) = BUDGET.captures(&lower) {
         let n = match &c[1] {
             "a" | "an" => 1.0,
             "half a" | "half an" => 0.5,
@@ -20,9 +27,7 @@ pub(super) fn time_budget_hours(request: &str) -> Option<f64> {
         let unit = &c[2];
         return Some(if unit.starts_with('m') { n / 60.0 } else { n });
     }
-    // One word between: "a quiet hour", "a free hour", "a half hour".
-    let one = regex::Regex::new(r"\ban?\s+(\w+)\s+hour\b").ok()?;
-    one.captures(&lower).map(|c| if &c[1] == "half" { 0.5 } else { 1.0 })
+    ONE_HOUR.captures(&lower).map(|c| if &c[1] == "half" { 0.5 } else { 1.0 })
 }
 
 /// Whether a word of `hay` starts with `stem`: "story" is in "Story Rich"

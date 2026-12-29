@@ -19,6 +19,9 @@ pub mod openai_key;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::path::PathBuf;
+use std::process::Stdio;
+use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct LlmRequest {
@@ -60,6 +63,13 @@ pub struct LlmResponse {
     pub duration_ms: u64,
     /// It ran at OpenAI's Flex tier, so it's priced at the Flex rates.
     pub flex: bool,
+}
+
+impl LlmResponse {
+    /// An answer not priced or timed yet.
+    pub fn new(json: Value, model: Option<String>, usage: Option<Usage>) -> Self {
+        Self { json, model, usage, cost_usd: None, api_usd: None, would_cost_usd: None, duration_ms: 0, flex: false }
+    }
 }
 
 /// The tokens one call used, as its backend reported them. `input_tokens` is
@@ -367,6 +377,56 @@ pub fn one_line(text: &str, max: usize) -> String {
     cut.truncate(cut.trim_end().len());
     cut.push('…');
     cut
+}
+
+/// Start a CLI backend's program, give it `input` and return what it printed.
+async fn run_cli(
+    mut cmd: tokio::process::Command,
+    input: &str,
+    timeout: Duration,
+    name: &str,
+    cannot_run: impl FnOnce(&std::io::Error) -> String,
+) -> Result<std::process::Output, LlmError> {
+    use crate::process::FeedError;
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let child = cmd.spawn().map_err(|e| LlmError::NotAvailable(cannot_run(&e)))?;
+    crate::process::feed(child, input.as_bytes(), timeout).await.map_err(|e| {
+        LlmError::Failed(match e {
+            FeedError::Write(e) => format!("writing prompt: {e}"),
+            FeedError::Wait(e) => format!("waiting for {name}: {e}"),
+            FeedError::TimedOut => format!("{name} timed out after {}s", timeout.as_secs()),
+        })
+    })
+}
+
+/// A private temporary folder, removed when dropped.
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new(name: &str) -> std::io::Result<Self> {
+        let path = std::env::temp_dir().join(format!("upnext-{name}-{}", uuid::Uuid::new_v4().simple()));
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut b = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+        b.create(&path)?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A CLI's home folder: what `var` names, else `folder` in the user's home.
+fn cli_home(var: &str, folder: &str) -> Option<PathBuf> {
+    let set = |name| std::env::var_os(name).filter(|v| !v.is_empty());
+    set(var).map(PathBuf::from).or_else(|| {
+        let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+        Some(PathBuf::from(home).join(folder))
+    })
 }
 
 /// `s` cut to its first `n` characters, with `…` when it was longer: for

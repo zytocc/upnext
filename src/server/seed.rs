@@ -2,6 +2,7 @@
 //! what is applied, applying it from a URL or an uploaded file, removing it,
 //! and the game page's player reviews fetched when they're asked for.
 
+use super::errors::blocking;
 use super::players::Me;
 use super::{ApiError, ApiResult, AppState, game_or_404};
 use crate::db::GameView;
@@ -34,10 +35,6 @@ fn failed(e: anyhow::Error) -> ApiError {
 /// up to 256 MB unpacked, so several at once could run the server out of
 /// memory. A second waits for the first.
 static APPLYING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> anyhow::Result<T> {
-    tokio::task::spawn_blocking(f).await.map_err(anyhow::Error::from)?
-}
 
 /// Apply checked data, keep it for games added later, and record it.
 async fn apply_loaded(state: &AppState, loaded: seed::Loaded, source: String) -> anyhow::Result<Applied> {

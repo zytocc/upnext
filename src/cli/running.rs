@@ -13,7 +13,7 @@ use std::time::Duration;
 /// The server on this computer's loopback, straight there whatever proxy
 /// the environment names.
 fn local(port: u16) -> Result<(reqwest::Client, String)> {
-    let http = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(5)).build()?;
+    let http = crate::http::direct(Duration::from_secs(5))?;
     Ok((http, format!("http://127.0.0.1:{port}")))
 }
 

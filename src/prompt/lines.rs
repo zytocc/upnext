@@ -5,6 +5,8 @@
 
 use crate::db::{GameView, Status};
 use crate::lifecycle::{Kind, Offer};
+use regex::Regex;
+use std::sync::LazyLock;
 
 pub(crate) fn hours(mins: i64) -> String {
     if mins < 60 { format!("{mins}m") } else { format!("{:.1}h", mins as f64 / 60.0) }
@@ -226,9 +228,8 @@ pub fn wish_line(w: &crate::db::WishGame) -> String {
     if let (Some(p), Some(t)) = (w.review_pct, w.review_total) {
         parts.push(format!("{p}%/{}", short_count(t)));
     }
-    if let Some(y) =
-        w.release_date.as_deref().and_then(|d| regex::Regex::new(r"\b(19|20)\d\d\b").ok()?.find(d).map(|m| m.as_str().to_string()))
-    {
+    static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(19|20)\d\d\b").expect("valid regex"));
+    if let Some(y) = w.release_date.as_deref().and_then(|d| YEAR.find(d)).map(|m| m.as_str().to_string()) {
         parts.push(y);
     }
     if let Some(d) = w.short_description.as_deref().filter(|d| !d.trim().is_empty()) {

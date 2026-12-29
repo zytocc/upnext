@@ -1,6 +1,7 @@
 //! Picks: making a lineup, its cards' actions, past lineups, and Versus'
 //! Help me decide, with the statuses their errors answer with.
 
+use super::errors::checked_reasons;
 use super::games::ReasonsBody;
 use super::players::Me;
 use super::{ApiError, ApiResult, AppState};
@@ -130,7 +131,7 @@ async fn pick_feedback(
     let action =
         crate::db::FeedbackAction::parse(&body.action).ok_or_else(|| ApiError::bad(format!("unknown action {:?}", body.action)))?;
     let reasons = match &body.reasons {
-        Some(r) => crate::lifecycle::check_reasons(&r.codes, r.note.as_deref()).map_err(|e| ApiError::bad(e.to_string()))?,
+        Some(r) => checked_reasons(&r.codes, r.note.as_deref())?,
         None => None,
     };
     let f = lineup::Feedback { title_id: body.title_id, action, text: body.text, reasons };

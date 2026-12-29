@@ -205,6 +205,7 @@ impl Db {
         Ok(self.load_batches(p, "WHERE id = ?1 AND player_id = ?2", params![batch_id, p])?.into_iter().next())
     }
 
+    #[cfg(test)]
     pub fn pick_history(&self, p: PlayerId, limit: usize) -> Result<Vec<PickBatch>> {
         self.find_history(p, &HistoryFind { limit, ..Default::default() })
     }

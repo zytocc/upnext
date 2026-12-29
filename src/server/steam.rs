@@ -7,8 +7,12 @@ use crate::db::PlayerId;
 use axum::extract::{Query, State};
 use axum::response::IntoResponse;
 use axum::{Json, Router};
+use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::sync::LazyLock;
+
+static CLAIMED_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/openid/id/(\d{17})$").expect("valid regex"));
 
 pub fn routes() -> Router<AppState> {
     use axum::routing::{get, post};
@@ -227,7 +231,7 @@ async fn steam_sign_in_back(
         return fail("the sign-in reply wasn't for this app");
     }
     let claimed = q.get("openid.claimed_id").cloned().unwrap_or_default();
-    let Some(id) = regex::Regex::new(r"/openid/id/(\d{17})$").ok().and_then(|re| re.captures(&claimed).map(|c| c[1].to_string())) else {
+    let Some(id) = CLAIMED_ID.captures(&claimed).map(|c| c[1].to_string()) else {
         return fail("Steam did not return a SteamID");
     };
     let mut form: Vec<(String, String)> = q.iter().filter(|(k, _)| k.starts_with("openid.")).map(|(k, v)| (k.clone(), v.clone())).collect();

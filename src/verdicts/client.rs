@@ -163,9 +163,7 @@ struct WithdrawnReply {
 
 /// A new key: [`KEY_PREFIX`] and 32 random bytes in lowercase hex.
 pub fn new_key() -> Result<String> {
-    let mut b = [0u8; 32];
-    getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("no randomness for a verdicts key: {e}"))?;
-    Ok(format!("{KEY_PREFIX}{}", b.iter().map(|x| format!("{x:02x}")).collect::<String>()))
+    Ok(format!("{KEY_PREFIX}{}", crate::hashes::random_hex::<32>("a verdicts key")?))
 }
 
 /// The service at one address, called with one player's key.

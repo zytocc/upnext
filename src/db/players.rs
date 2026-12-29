@@ -815,6 +815,7 @@ impl Db {
     }
 
     /// The player's own account for `store`, when they have one.
+    #[cfg(test)]
     pub fn own_store_account(&self, p: PlayerId, store: &str) -> Result<Option<i64>> {
         self.with(|c| {
             Ok(c.query_row(
@@ -838,6 +839,7 @@ impl Db {
     /// Another player's part in an account: whether it is offered to them
     /// (for chosen sharing), whether they use it, and whether its playtime
     /// counts for them.
+    #[cfg(test)]
     pub fn set_account_player(&self, account: i64, p: PlayerId, offered: bool, uses: bool, plays_on: bool) -> Result<()> {
         self.with(|c| {
             c.execute(

@@ -68,86 +68,114 @@ fn claude_models(backend: &str) -> Value {
 
 fn settings_json(state: &AppState, me: PlayerId) -> Result<Value, ApiError> {
     let cfg = state.cfg_for(me);
+    let mut v = library_settings(state, me, &cfg)?;
+    // Apart, since one `json!` this long passes the macro's recursion limit.
+    let parts =
+        [ai_settings(&cfg), pick_settings(&cfg), device_settings(state, &cfg), sign_in_settings(state, &cfg), window_settings(&cfg)];
+    for part in parts {
+        let (Value::Object(all), Value::Object(part)) = (&mut v, part) else { unreachable!("each part is an object") };
+        all.extend(part);
+    }
+    // The player's own settings. The rest are everyone's.
+    let own: Vec<&str> =
+        crate::config::SETTINGS.iter().filter(|s| s.in_app && !crate::db::household_setting(s.key)).map(|s| s.key).collect();
+    v["player_keys"] = json!(own);
+    Ok(v)
+}
+
+/// The stores and what each is read with.
+fn library_settings(state: &AppState, me: PlayerId, cfg: &Config) -> Result<Value, ApiError> {
     let profile = state.db.profile(me, cfg.steam_id.as_deref())?;
-    let galaxy_exists = cfg.galaxy_db.as_ref().is_some_and(|p| p.is_file());
-    let mut v = json!({
+    Ok(json!({
         "steam_api_key_set": cfg.steam_api_key.is_some(),
         "steam_api_key_source": if cfg.steam_api_key.is_some() { Some(cfg.source("steam_api_key")) } else { None },
         "steam_id": cfg.steam_id,
         "steam_id_source": if cfg.steam_id.is_some() { Some(cfg.source("steam_id")) } else { None },
         "steam_persona": profile.persona_name,
         "steam_avatar": profile.avatar,
-        "model": shown_model(&cfg, &cfg.llm_backend, "model", cfg.model.clone()),
-        "model_source": cfg.source("model"),
-        "digest_model": shown_model(&cfg, cfg.summary_backend(), "digest_model", cfg.digest_model.clone()),
-        "openai_digest_model": cfg.openai_digest_model,
+        "steam_include_hidden": cfg.steam_include_hidden,
+        "steam_local_dir": crate::steam_local::find_steam_dir(cfg.steam_dir.as_deref()),
         "igdb_client_id": cfg.igdb_client_id,
         "igdb_secret_set": cfg.igdb_client_secret.is_some(),
-        "models": claude_models(&cfg.llm_backend),
-        "llm_backend": cfg.llm_backend,
-        "llm_backends": crate::config::LLM_BACKENDS,
         "rawg_api_key_set": cfg.rawg_api_key.is_some(),
-        "openai_base_url": cfg.openai_base_url,
-        "openai_model": cfg.openai_model,
-        "openai_api_key_set": cfg.openai_api_key.is_some(),
-        "theme": cfg.theme,
-        "themes": crate::config::THEMES,
-        "theme_follow_system": cfg.theme_follow_system,
-        "auto_sync": cfg.auto_sync,
-        "last_sync": state.db.meta_get("last_sync").ok().flatten().and_then(|v| v.parse::<i64>().ok()),
-        "linux_mode": cfg.linux_mode,
-        "linux_modes": crate::config::LINUX_MODES,
-        "linux_detected": crate::config::running_on_linux(),
-        "linux_active": cfg.linux(),
-        "anthropic_api_key_set": cfg.anthropic_api_key.is_some(),
-        "anthropic_api_key_source": if cfg.anthropic_api_key.is_some() { Some(cfg.source("anthropic_api_key")) } else { None },
-        "sampled_minutes": cfg.sampled_minutes,
-        "max_candidates": cfg.max_candidates,
         "galaxy_db": cfg.galaxy_db,
-        "galaxy_db_exists": galaxy_exists,
+        "galaxy_db_exists": cfg.galaxy_db.as_ref().is_some_and(|p| p.is_file()),
+        "galaxy_skip": crate::galaxy::skip_list(cfg.galaxy_skip.as_deref()),
+        "galaxy_integrations": crate::enrich::sync::galaxy::seen_integrations(&state.db),
         "heroic_dir": crate::heroic::find_config_dir(cfg.heroic_dir.as_deref()),
-        "steam_local_dir": crate::steam_local::find_steam_dir(cfg.steam_dir.as_deref()),
         "gog": state.gog_for(me).status(),
         "epic": state.epic_for(me).status(),
         "epic_launcher_dir": crate::epic::find_manifests_dir(cfg.epic_manifests.as_deref()),
+        "auto_sync": cfg.auto_sync,
+        "last_sync": state.db.meta_get("last_sync").ok().flatten().and_then(|v| v.parse::<i64>().ok()),
         "env_file": std::path::Path::new(".env").is_file(),
-    });
-    // Apart, since one json! this long passes the macro's recursion limit.
-    v["codex_model"] = json!(cfg.codex_model);
-    // "linux", "windows" or "macos": which folders and launchers the hints name.
-    v["os"] = json!(std::env::consts::OS);
-    v["codex_digest_model"] = json!(cfg.codex_digest_model);
-    // Summaries on a backend of their own: "same", or one of `llm_backends`.
-    v["digest_backend"] = json!(cfg.digest_backend);
-    v["digest_backends"] = json!(crate::config::DIGEST_BACKENDS);
-    v["digest_models"] = claude_models(cfg.summary_backend());
-    v["codex_effort"] = json!(cfg.codex_effort);
-    v["codex_efforts"] = json!(crate::config::CODEX_EFFORTS);
-    v["copilot_model"] = json!(cfg.copilot_model);
-    v["copilot_digest_model"] = json!(cfg.copilot_digest_model);
-    v["shelve_after_days"] = json!(cfg.shelve_after_days);
-    v["abandon_after_days"] = json!(cfg.abandon_after_days);
-    v["staple_hours"] = json!(cfg.staple_hours);
-    v["burnout_days"] = json!(cfg.burnout_days);
-    v["pattern_half_life_days"] = json!(cfg.pattern_half_life_days);
-    v["pattern_min_games"] = json!(cfg.pattern_min_games);
-    v["play_diary"] = json!(cfg.play_diary);
-    v["wishlist"] = json!(cfg.wishlist);
-    v["steam_include_hidden"] = json!(cfg.steam_include_hidden);
-    v["openai_thinking"] = json!(cfg.openai_thinking);
-    v["galaxy_skip"] = json!(crate::galaxy::skip_list(cfg.galaxy_skip.as_deref()));
-    v["galaxy_integrations"] = json!(crate::enrich::sync::galaxy::seen_integrations(&state.db));
-    v["openai_key_set"] = json!(cfg.openai_key.is_some());
-    v["openai_key_source"] = json!(cfg.openai_key.as_ref().map(|_| cfg.source("openai_key")));
-    v["openai_key_model"] = json!(cfg.openai_key_model);
-    v["openai_key_digest_model"] = json!(cfg.openai_key_digest_model);
-    v["openai_key_effort"] = json!(cfg.openai_key_effort);
-    v["openai_key_efforts"] = json!(crate::config::OPENAI_EFFORTS);
-    // Devices and API.
-    v["public_url"] = json!(cfg.public_url);
-    v["public_url_source"] = json!(cfg.public_url.as_ref().map(|_| cfg.source("public_url")));
-    let listening = state.remote.listen.now(&cfg);
-    v["listen"] = json!({
+    }))
+}
+
+/// Each AI backend and its models.
+fn ai_settings(cfg: &Config) -> Value {
+    json!({
+        "llm_backend": cfg.llm_backend,
+        "llm_backends": crate::config::LLM_BACKENDS,
+        "model": shown_model(cfg, &cfg.llm_backend, "model", cfg.model.clone()),
+        "model_source": cfg.source("model"),
+        "models": claude_models(&cfg.llm_backend),
+        // "same", or one of `llm_backends`.
+        "digest_backend": cfg.digest_backend,
+        "digest_backends": crate::config::DIGEST_BACKENDS,
+        "digest_model": shown_model(cfg, cfg.summary_backend(), "digest_model", cfg.digest_model.clone()),
+        "digest_models": claude_models(cfg.summary_backend()),
+        "anthropic_api_key_set": cfg.anthropic_api_key.is_some(),
+        "anthropic_api_key_source": if cfg.anthropic_api_key.is_some() { Some(cfg.source("anthropic_api_key")) } else { None },
+        "codex_model": cfg.codex_model,
+        "codex_digest_model": cfg.codex_digest_model,
+        "codex_effort": cfg.codex_effort,
+        "codex_efforts": crate::config::CODEX_EFFORTS,
+        "copilot_model": cfg.copilot_model,
+        "copilot_digest_model": cfg.copilot_digest_model,
+        "openai_base_url": cfg.openai_base_url,
+        "openai_model": cfg.openai_model,
+        "openai_digest_model": cfg.openai_digest_model,
+        "openai_api_key_set": cfg.openai_api_key.is_some(),
+        "openai_thinking": cfg.openai_thinking,
+        "openai_key_set": cfg.openai_key.is_some(),
+        "openai_key_source": cfg.openai_key.as_ref().map(|_| cfg.source("openai_key")),
+        "openai_key_model": cfg.openai_key_model,
+        "openai_key_digest_model": cfg.openai_key_digest_model,
+        "openai_key_effort": cfg.openai_key_effort,
+        "openai_key_efforts": crate::config::OPENAI_EFFORTS,
+    })
+}
+
+/// What picks weigh, and backlog verdicts.
+fn pick_settings(cfg: &Config) -> Value {
+    json!({
+        "sampled_minutes": cfg.sampled_minutes,
+        "max_candidates": cfg.max_candidates,
+        "shelve_after_days": cfg.shelve_after_days,
+        "abandon_after_days": cfg.abandon_after_days,
+        "staple_hours": cfg.staple_hours,
+        "burnout_days": cfg.burnout_days,
+        "pattern_half_life_days": cfg.pattern_half_life_days,
+        "pattern_min_games": cfg.pattern_min_games,
+        "play_diary": cfg.play_diary,
+        "wishlist": cfg.wishlist,
+        "verdicts_url": cfg.verdicts_url,
+        "verdicts_url_source": cfg.verdicts_url.as_ref().map(|_| cfg.source("verdicts_url")),
+        "verdicts_ask": cfg.verdicts_ask,
+        "verdicts_receive": cfg.verdicts_receive,
+        "verdicts_receive_source": cfg.source("verdicts_receive"),
+        "verdicts_prompt": cfg.verdicts_prompt,
+    })
+}
+
+/// The address and network name other devices use.
+fn device_settings(state: &AppState, cfg: &Config) -> Value {
+    let listening = state.remote.listen.now(cfg);
+    json!({
+        "public_url": cfg.public_url,
+        "public_url_source": cfg.public_url.as_ref().map(|_| cfg.source("public_url")),
+        "listen": {
         "host": listening.host,
         "port": listening.port,
         "other_devices": listening.beyond_loopback(),
@@ -159,55 +187,55 @@ fn settings_json(state: &AppState, me: PlayerId) -> Result<Value, ApiError> {
         // UpNext's container image: codes and tokens come from
         // `docker exec upnext upnext pair` and `token create`.
         "container": state.base_cfg.container,
+    },
+        "allow_other_devices": cfg.allow_other_devices,
+        "announce": cfg.announce,
+        "network_name": cfg.network_name,
+        // The host name when no name is set.
+        "network_name_shown": network::network_name(cfg),
+        "tls_cert": cfg.tls_cert,
+        "tls_key": cfg.tls_key,
+    })
+}
+
+/// The identity provider and trusted proxies, each with where it came from.
+fn sign_in_settings(state: &AppState, cfg: &Config) -> Value {
+    let mut v = json!({
+        "oidc_issuer": cfg.oidc_issuer,
+        "oidc_client_id": cfg.oidc_client_id,
+        "oidc_client_secret_set": cfg.oidc_client_secret.is_some(),
+        "oidc_name": cfg.oidc_name,
+        "oidc_auto_provision": cfg.oidc_auto_provision,
+        "oidc_allowed_groups": cfg.oidc_allowed_groups,
+        "oidc_redirect_uri": access::public_url(state).map(|p| format!("{}{}", p.origin(), oidc::CALLBACK)),
+        "trusted_proxies": cfg.trusted_proxies,
+        "trusted_proxy_login": cfg.trusted_proxy_login,
     });
-    v["allow_other_devices"] = json!(cfg.allow_other_devices);
-    // Signing in with an identity provider and trusted proxies:
-    // set only on this computer or in the environment, each
-    // with where it came from. The client secret only as set or not.
-    v["oidc_issuer"] = json!(cfg.oidc_issuer);
-    v["oidc_client_id"] = json!(cfg.oidc_client_id);
-    v["oidc_client_secret_set"] = json!(cfg.oidc_client_secret.is_some());
-    v["oidc_name"] = json!(cfg.oidc_name);
-    v["oidc_auto_provision"] = json!(cfg.oidc_auto_provision);
-    v["oidc_allowed_groups"] = json!(cfg.oidc_allowed_groups);
-    v["oidc_redirect_uri"] = json!(access::public_url(state).map(|p| format!("{}{}", p.origin(), oidc::CALLBACK)));
-    v["trusted_proxies"] = json!(cfg.trusted_proxies);
-    v["trusted_proxy_login"] = json!(cfg.trusted_proxy_login);
     for key in crate::config::SIGN_IN_KEYS {
         v[format!("{key}_source")] = json!(cfg.source(key));
     }
-    // Found on the network: whether UpNext announces itself, and
-    // the name it uses (`network_name` unset is the host name, shown as
-    // `network_name_shown`).
-    v["announce"] = json!(cfg.announce);
-    v["network_name"] = json!(cfg.network_name);
-    v["network_name_shown"] = json!(network::network_name(&cfg));
-    v["tls_cert"] = json!(cfg.tls_cert);
-    v["tls_key"] = json!(cfg.tls_key);
-    // The app window's own: it reads them when it opens and saves them when it closes.
-    v["window_size"] = json!(cfg.window_size);
-    v["window_maximized"] = json!(cfg.window_maximized);
-    v["window_zoom"] = json!(cfg.window_zoom);
-    // Windows only: what closing the window does, and the Run key.
-    v["keep_running"] = json!(cfg.keep_running);
-    v["start_with_windows"] = json!(cfg.start_with_windows);
-    // Backlog verdicts: the service's address (none until one is
-    // set) and whether to offer a verdict after a mark.
-    v["verdicts_url"] = json!(cfg.verdicts_url);
-    v["verdicts_url_source"] = json!(cfg.verdicts_url.as_ref().map(|_| cfg.source("verdicts_url")));
-    v["verdicts_ask"] = json!(cfg.verdicts_ask);
-    // Which of these are the player's own: their preferences,
-    // their connections' and their AI account's. The rest are everyone's.
-    let own: Vec<&str> =
-        crate::config::SETTINGS.iter().filter(|s| s.in_app && !crate::db::household_setting(s.key)).map(|s| s.key).collect();
-    v["player_keys"] = json!(own);
-    // Other players' verdicts: whether they're
-    // downloaded and shown ("app" once someone chose, else "default"), and
-    // whether picks' prompt gets their lines.
-    v["verdicts_receive"] = json!(cfg.verdicts_receive);
-    v["verdicts_receive_source"] = json!(cfg.source("verdicts_receive"));
-    v["verdicts_prompt"] = json!(cfg.verdicts_prompt);
-    Ok(v)
+    v
+}
+
+/// The look, the app window, and the system it runs on.
+fn window_settings(cfg: &Config) -> Value {
+    json!({
+        // "linux", "windows" or "macos".
+        "os": std::env::consts::OS,
+        "theme": cfg.theme,
+        "themes": crate::config::THEMES,
+        "theme_follow_system": cfg.theme_follow_system,
+        "linux_mode": cfg.linux_mode,
+        "linux_modes": crate::config::LINUX_MODES,
+        "linux_detected": crate::config::running_on_linux(),
+        "linux_active": cfg.linux(),
+        "window_size": cfg.window_size,
+        "window_maximized": cfg.window_maximized,
+        "window_zoom": cfg.window_zoom,
+        // Windows only, as is `start_with_windows`.
+        "keep_running": cfg.keep_running,
+        "start_with_windows": cfg.start_with_windows,
+    })
 }
 
 #[utoipa::path(get, path = "/settings", tag = "settings",

@@ -18,13 +18,14 @@
 //! AI-written texts and how and when they were written, nothing else.
 
 use crate::config::Config;
+use crate::dates::is_date;
 use crate::db::PlayerId;
 use crate::db::{Db, GameView, SeedApply, SeededDigest, Status, now};
 use crate::digest::{DIGEST_MAX_CHARS, VIBES_MAX_CHARS};
+use crate::hashes::sha256_hex;
 use crate::review_tags::{MOOD, Reply, ReviewTags, SKILLS, Verdict};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -125,14 +126,6 @@ fn refuse<T>(why: impl Into<String>) -> Result<T, Refused> {
 pub struct Seed {
     pub header: Header,
     pub entries: Vec<Entry>,
-}
-
-fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
-}
-
-fn is_date(s: &str) -> bool {
-    s.len() == 10 && chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()
 }
 
 /// Read a data file (`upnext-seed-<date>.jsonl.gz`) and check it whole: the
@@ -370,13 +363,11 @@ pub fn apply_and_record(db: &Db, seed: &Seed, source: &str) -> Result<Applied> {
 /// a full token or this computer, in a POST, which another website can't
 /// send with an image or a link (`access`).
 pub fn client() -> Result<reqwest::Client> {
-    let https_only =
-        reqwest::redirect::Policy::custom(|a| if a.previous().len() < 5 && a.url().scheme() == "https" { a.follow() } else { a.stop() });
     Ok(reqwest::Client::builder()
         .user_agent(crate::http::USER_AGENT)
         .timeout(std::time::Duration::from_secs(300))
         .connect_timeout(std::time::Duration::from_secs(15))
-        .redirect(https_only)
+        .redirect(crate::http::https_only())
         .build()?)
 }
 

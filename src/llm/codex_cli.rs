@@ -12,9 +12,10 @@
 //! codex-cli 0.159.2) comes with every call. A global `AGENTS.md` in the
 //! Codex home is sent too; the instructions say it doesn't apply.
 
+use super::TempDir;
 use super::families::{ModelId, newest};
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Pricing, Usage, strip_fences, truncate};
-use crate::process::{FeedError, RunError};
+use crate::process::RunError;
 use async_trait::async_trait;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -166,11 +167,7 @@ fn codex_home() -> Option<PathBuf> {
     if let Ok(h) = ACCOUNT_HOME.try_with(PathBuf::clone) {
         return Some(h);
     }
-    if let Some(h) = std::env::var_os("CODEX_HOME").filter(|h| !h.is_empty()) {
-        return Some(PathBuf::from(h));
-    }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".codex"))
+    super::cli_home("CODEX_HOME", ".codex")
 }
 
 /// The `cli_auth_credentials_store` line of the user's `config.toml`, when
@@ -193,27 +190,6 @@ fn credentials_store(config_toml: &str) -> Option<String> {
 
 fn user_credentials_store() -> Option<String> {
     credentials_store(&std::fs::read_to_string(codex_home()?.join("config.toml")).ok()?)
-}
-
-/// A private folder for one call's files, removed when dropped.
-struct CallDir(PathBuf);
-
-impl CallDir {
-    fn new() -> std::io::Result<Self> {
-        let path = std::env::temp_dir().join(format!("upnext-codex-{}", uuid::Uuid::new_v4().simple()));
-        #[cfg_attr(not(unix), allow(unused_mut))]
-        let mut b = std::fs::DirBuilder::new();
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
-        b.create(&path)?;
-        Ok(Self(path))
-    }
-}
-
-impl Drop for CallDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
 }
 
 /// Codex's structured outputs are strict: on top of what the Anthropic API
@@ -461,7 +437,7 @@ pub async fn version(bin: &str) -> Option<String> {
 /// it exits without answering when stdin closes before the reply.
 pub async fn rate_limits(bin: &str) -> Result<Value, String> {
     use tokio::io::{AsyncBufReadExt, BufReader};
-    let dir = CallDir::new().map_err(|e| format!("making a folder for `codex app-server`: {e}"))?;
+    let dir = TempDir::new("codex").map_err(|e| format!("making a folder for `codex app-server`: {e}"))?;
     let mut cmd = command(bin);
     cmd.arg("app-server").current_dir(&dir.0).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = cmd.spawn().map_err(|e| cannot_run(bin, &e))?;
@@ -643,7 +619,7 @@ impl CodexCliBackend {
     async fn complete_here(&self, req: LlmRequest) -> Result<LlmResponse, LlmError> {
         // Signed out, `codex exec` retries for half a minute before it fails.
         self.available().await?;
-        let dir = CallDir::new().map_err(|e| LlmError::Failed(format!("making a folder for the call: {e}")))?;
+        let dir = TempDir::new("codex").map_err(|e| LlmError::Failed(format!("making a folder for the call: {e}")))?;
         let write = |name: &str, body: String| {
             std::fs::write(dir.0.join(name), body).map_err(|e| LlmError::Failed(format!("writing the call's {name}: {e}")))
         };
@@ -655,22 +631,15 @@ impl CodexCliBackend {
 
         let mut cmd = command(&self.bin);
         cmd.current_dir(&dir.0).args(cli_args(&dir.0, &model, self.effort.as_deref(), store.as_deref()));
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let started = Instant::now();
-        let child = cmd.spawn().map_err(|e| LlmError::NotAvailable(cannot_run(&self.bin, &e)))?;
-        let output = match crate::process::feed(child, req.full_prompt().as_bytes(), self.timeout).await {
-            Ok(o) => o,
-            Err(FeedError::Write(e)) => return Err(LlmError::Failed(format!("writing prompt: {e}"))),
-            Err(FeedError::Wait(e)) => return Err(LlmError::Failed(format!("waiting for codex: {e}"))),
-            Err(FeedError::TimedOut) => return Err(LlmError::Failed(format!("codex timed out after {}s", self.timeout.as_secs()))),
-        };
+        let output = super::run_cli(cmd, &req.full_prompt(), self.timeout, "codex", |e| cannot_run(&self.bin, e)).await?;
         let duration_ms = started.elapsed().as_millis() as u64;
         let ev = read_events(&String::from_utf8_lossy(&output.stdout));
         let usage = ev.usage;
         let mut json = outcome(ev, output.status.success(), &String::from_utf8_lossy(&output.stderr))?;
         drop_added_nulls(&mut json, &req.schema);
         // No event names the model, so it's the one asked for.
-        Ok(LlmResponse { json, model: Some(model), usage, cost_usd: None, api_usd: None, would_cost_usd: None, duration_ms, flex: false })
+        Ok(LlmResponse { duration_ms, ..LlmResponse::new(json, Some(model), usage) })
     }
 }
 

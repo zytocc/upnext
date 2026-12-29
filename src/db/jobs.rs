@@ -652,6 +652,7 @@ impl Db {
     /// player `p` in a job's log lines and failures ("Hiding
     /// games"). [`Db::hidden_names`] says which games, and masks the rest
     /// of what a job says too.
+    #[cfg(test)]
     pub fn mask_hidden(&self, p: PlayerId, lines: &mut [LoggedLine], failures: &mut [Failure]) -> Result<()> {
         let names = self.hidden_names(p)?;
         names.lines(lines);

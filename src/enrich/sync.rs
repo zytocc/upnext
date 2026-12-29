@@ -207,6 +207,24 @@ pub(crate) fn with_uninstalled(
     Ok(installed)
 }
 
+/// Whether a launcher read only from its installs has anything to sync: a
+/// game installed now, or one from before to mark as uninstalled.
+fn installs_ready(library: &dyn Library, run: &SyncRun<'_>, source: &str) -> bool {
+    library.blocked(run.cfg, run.clients).is_none()
+        || run.db.sync_connections(source).is_ok_and(|c| run.db.launcher_copies(c[0].owner, source, source).is_ok_and(|c| !c.is_empty()))
+}
+
+/// Sync a launcher UpNext reads only from what is installed here.
+fn sync_installed(run: &SyncRun<'_>, label: &str, source: &str, installed: Vec<ImportedGame>) -> Result<Vec<SyncSummary>> {
+    let mut conn = run.db.sync_connections(source)?.remove(0);
+    let whose = run.whose(&conn);
+    run.sink.log(format!("{label}{whose}: {} installed", installed.len()));
+    let games = with_uninstalled(run.db, conn.owner, source, source, installed)?;
+    let s = run.db.sync_into(&mut conn, source, &games)?;
+    run.sink.log(format!("{label}{whose}: {}", s.changes()));
+    Ok(vec![s])
+}
+
 #[tracing::instrument(target = "upnext::timing", name = "sync", skip_all)]
 pub async fn run_sync(db: &Db, cfg: &Config, clients: &Clients, opts: &SyncOptions, sink: &dyn ProgressSink) -> Result<SyncReport> {
     let players = db.players()?;
