@@ -1,15 +1,12 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, api } from '../../api'
+import { api } from '../../api'
 import type { SeedApplied } from '../../types'
 import { absoluteTime, monthYear, plural, relativeTime } from '../../lib/format'
 import { appliedToast } from '../../lib/seed'
 import { useToast } from '../useToast'
 import { Row } from './parts'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** UpNext's shared game data: People say, Vibes and tags for popular
  *  games, applied without fetching reviews or asking the AI. Apply it from the
@@ -31,21 +28,21 @@ export function SharedDataRow() {
     setUrl('')
     toast.success(...appliedToast(r))
   }
-  const apply = useMutation({ mutationFn: (to?: string) => api.applySeed(to), onSuccess: applied, onError: (e) => toast.error("Couldn't apply it", errText(e)) })
-  const upload = useMutation({ mutationFn: api.uploadSeed, onSuccess: applied, onError: (e) => toast.error("Couldn't apply that file", errText(e)) })
+  const apply = useMutation({ mutationFn: (to?: string) => api.applySeed(to), onSuccess: applied, onError: (e) => toast.error("Couldn't apply it", errorText(e)) })
+  const upload = useMutation({ mutationFn: api.uploadSeed, onSuccess: applied, onError: (e) => toast.error("Couldn't apply that file", errorText(e)) })
   const remove = useMutation({
     mutationFn: api.removeSeed,
     onSuccess: (r) => {
       changed()
       toast.success('Stopped using shared data', `${plural(r.removed, 'summary', 'summaries')} removed; your AI writes its own on the next summaries run.`)
     },
-    onError: (e) => toast.error("Couldn't remove it", errText(e)),
+    onError: (e) => toast.error("Couldn't remove it", errorText(e)),
   })
   const busy = apply.isPending || upload.isPending || remove.isPending
 
   const summary = !s ? undefined : s.seeded > 0 ? (
     <span className="text-[13.5px] font-normal text-dim">
-      · {s.seeded.toLocaleString()} {s.seeded === 1 ? 'game' : 'games'} from {monthYear(s.seed_date)}
+      · {plural(s.seeded, 'game')} from {monthYear(s.seed_date)}
     </span>
   ) : (
     <span className="text-[13.5px] font-normal text-dim">· not used</span>

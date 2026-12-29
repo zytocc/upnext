@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { setBigScreen } from '../../lib/bigscreen'
 import { possessive, useChoosePlayer, usePlayers } from '../../lib/players'
 import type { Player } from '../../types'
@@ -10,10 +10,7 @@ import { PlayerDisc } from '../players/PlayerDisc'
 import { BigSheet, type MenuOption } from './BigMenu'
 import { Hint } from './Glyph'
 import { keys, useSetupState } from '../../lib/queries'
-
-function message(e: unknown): string {
-  return e instanceof ApiError || e instanceof Error ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** Big screen's top bar with two or more players: who's playing,
  *  opening the switcher. Nothing with one player. */
@@ -64,7 +61,7 @@ export function BigPlayers({ onClose }: { onClose: () => void }) {
         <PinPad
           label={`${possessive(asking.name)} PIN`}
           busy={choose.isPending}
-          error={choose.error ? message(choose.error) : null}
+          error={choose.error ? errorText(choose.error) : null}
           submitLabel="Play"
           onSubmit={(pin) => choose.mutate({ id: asking.id, pin })}
         />
@@ -120,7 +117,7 @@ export function BigPlayers({ onClose }: { onClose: () => void }) {
       </ul>
       {error && (
         <p role="alert" className="m-0 text-[1rem] text-bad">
-          {message(error)}
+          {errorText(error)}
         </p>
       )}
       <div className="flex justify-end">

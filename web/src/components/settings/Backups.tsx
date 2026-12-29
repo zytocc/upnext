@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
-import type { BackupKind, Job, JobsResponse } from '../../types'
+import { api } from '../../api'
+import type { BackupKind, Job } from '../../types'
 import { useToast } from '../useToast'
 import { absoluteTime, cx, relativeTime, upperFirst } from '../../lib/format'
 import { isPast } from '../../lib/jobs'
 import { Section, TextButton } from './parts'
 import { restoreProblem } from './backupText'
-import { keys, useJobs } from '../../lib/queries'
+import { useJobs, setRunningJob } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 /** What a backup's kind says when UpNext gave no reason of its own. */
 const KIND: Record<BackupKind, string> = {
@@ -16,10 +17,6 @@ const KIND: Record<BackupKind, string> = {
   upgrade: 'Before an upgrade',
   restore: 'Before a restore',
   import: 'Before an import',
-}
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
 }
 
 /** "39 MB", "1.2 MB" */
@@ -45,7 +42,7 @@ export function BackupsSection() {
   const busy = running ? 'Another job is running' : undefined
 
   const onStarted = (j: Job) => {
-    qc.setQueryData<JobsResponse>(keys.jobs, (old) => ({ current: j, recent: old?.recent ?? [] }))
+    setRunningJob(qc, j)
     setOpen(null)
     setFile(null)
   }
@@ -56,17 +53,17 @@ export function BackupsSection() {
       qc.invalidateQueries({ queryKey: ['backups'] })
       toast.success('Backed up', b.name)
     },
-    onError: (e) => toast.error("Couldn't back up", errText(e)),
+    onError: (e) => toast.error("Couldn't back up", errorText(e)),
   })
   const restore = useMutation({
     mutationFn: api.restoreBackup,
     onSuccess: onStarted,
-    onError: (e) => toast.error("Couldn't restore that", errText(e)),
+    onError: (e) => toast.error("Couldn't restore that", errorText(e)),
   })
   const importDb = useMutation({
     mutationFn: api.importDatabase,
     onSuccess: onStarted,
-    onError: (e) => toast.error("Couldn't import that", errText(e)),
+    onError: (e) => toast.error("Couldn't import that", errorText(e)),
   })
   const remove = useMutation({
     mutationFn: api.deleteBackup,
@@ -74,7 +71,7 @@ export function BackupsSection() {
       setOpen(null)
       qc.invalidateQueries({ queryKey: ['backups'] })
     },
-    onError: (e) => toast.error("Couldn't delete it", errText(e)),
+    onError: (e) => toast.error("Couldn't delete it", errorText(e)),
   })
 
   const data = backups.data
@@ -147,7 +144,7 @@ export function BackupsSection() {
         )}
       </div>
 
-      {backups.isError && <p className="py-3 text-sm text-bad">Couldn't load the backups: {errText(backups.error)}</p>}
+      {backups.isError && <p className="py-3 text-sm text-bad">Couldn't load the backups: {errorText(backups.error)}</p>}
       {data && list.length === 0 && <p className="m-0 border-b border-line py-3 text-sm text-dim">No backups yet.</p>}
       {list.length > 0 && (
         <ul className="m-0 list-none p-0">

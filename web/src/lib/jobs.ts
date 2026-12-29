@@ -158,7 +158,7 @@ export function jobName(job: Job, labels: Partial<Record<TaskId, string>>): stri
   if (job.kind === 'import') return 'Import'
   if (job.kind === 'taste') return 'Update your profile'
   const titles = Array.isArray(job.options?.titles) ? (job.options.titles as unknown[]).length : 0
-  if (titles) return `Game details, ${titles.toLocaleString()} ${titles === 1 ? 'title' : 'titles'}`
+  if (titles) return `Game details, ${plural(titles, 'title')}`
   if (typeof job.options?.limit === 'number') return `Game details, the first ${job.options.limit.toLocaleString()}`
   return 'Game details, some sources'
 }

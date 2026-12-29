@@ -21,6 +21,7 @@ import { LineupHeader } from '../components/pick/LineupHeader'
 import { LineupMeta } from '../components/pick/LineupMeta'
 import { RoutineChips } from '../components/pick/RoutineChips'
 import { useConfig, useSettings } from '../lib/queries'
+import { errorText } from '../lib/errors'
 
 const CLEARED_KEY = 'upnext.pick.cleared'
 
@@ -68,7 +69,7 @@ export function PickPage() {
         toast.error(
           roll.random ? "Couldn't roll the dice" : shown ? "Couldn't curate again" : "Couldn't curate",
           // The server's "no candidates: " is for API callers, not people.
-          upperFirst((e instanceof Error ? e.message : String(e)).replace(/^no candidates: /, '')),
+          upperFirst((errorText(e)).replace(/^no candidates: /, '')),
           nothingToPick || roll.withoutAi || roll.random
             ? undefined
             : { label: 'Pick without AI', onClick: () => m.mutate({ ...roll, withoutAi: true }) },

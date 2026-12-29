@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import type { GameView, HistoryOutcome, MissReason, OwnedPick, PickBatch, PickVerdict } from '../types'
 import { GameSheet } from '../components/GameSheet'
 import { SentenceChoice } from '../components/SentenceMenu'
 import { HistoryBatch } from '../components/collections/HistoryBatch'
 import { useToast } from '../components/useToast'
 import { LAST_BATCH_KEY } from '../components/pick/useGameActions'
+import { errorText } from '../lib/errors'
+import { LoadError } from '../components/LoadError'
 
 /** The History page's list; the Pick lineup lives at ['history', 'last']. */
 const HISTORY_LIST_KEY = ['history', 'list'] as const
@@ -147,7 +149,7 @@ export function HistoryPage() {
       qc.invalidateQueries({ queryKey: ['game', pick.id] })
       qc.invalidateQueries({ queryKey: ['taste-sources'] })
     },
-    onError: (e) => toast.error('Couldn’t save that rating', e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error('Couldn’t save that rating', errorText(e)),
   })
 
   const onUpdated = useCallback(
@@ -194,13 +196,9 @@ export function HistoryPage() {
       )}
 
       {error && !data && (
-        <div className="py-10" role="alert">
-          <p className="text-[15px] text-ink">Couldn't load your history.</p>
-          <p className="mono mt-1">{(error as Error).message}</p>
-          <button type="button" className="btn-outline mt-4 h-11" onClick={() => refetch()} disabled={isFetching}>
-            {isFetching ? 'Trying again…' : 'Try again'}
-          </button>
-        </div>
+        <LoadError className="py-10" error={error} onRetry={() => refetch()} retrying={isFetching}>
+          Couldn't load your history.
+        </LoadError>
       )}
 
       {neverPicked && (

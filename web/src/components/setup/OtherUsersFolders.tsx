@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { SetupInfo } from '../../types'
 import { keys } from '../../lib/queries'
 import { useToast } from '../useToast'
+import { errorText } from '../../lib/errors'
 
 /** Steam and Heroic folders in other users' home folders on this computer
  *  (`other_users`), which UpNext never reads by itself, since Steam and
@@ -23,7 +24,7 @@ export function OtherUsersFolders({ setup, heroic: offerHeroic = true, steam = f
       toast.success('Heroic folder chosen', `The next sync reads your games from ${dir}.`)
       for (const key of [['setup'], ['accounts'], keys.settings]) void qc.invalidateQueries({ queryKey: key })
     },
-    onError: (e) => toast.error('That folder wasn’t chosen', e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error('That folder wasn’t chosen', errorText(e)),
   })
   const heroic = offerHeroic ? setup.stores.heroic.other_users : []
   const steamDirs = steam ? setup.stores.steam.other_users : []

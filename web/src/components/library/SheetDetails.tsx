@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Copy, GameView, OwnGame } from '../../types'
 import { minutesToText, relativeTime, storeName } from '../../lib/format'
 import { useMerge, useSplit } from './sheetActions'
@@ -12,6 +12,7 @@ import { Place } from '../Place'
 import { useToast } from '../useToast'
 import { AddedGameForm } from './AddedGameForm'
 import { bodyOf, fieldsOf, useAddedChanged } from './addedGame'
+import { errorText } from '../../lib/errors'
 
 /** "Fold another title into this one": search, pick, confirm. */
 function MergeTool({ game, onDone, onCancel }: { game: GameView; onDone: (g: GameView) => void; onCancel: () => void }) {
@@ -112,7 +113,7 @@ function useAddedTools(game: GameView, onUpdated: (g: GameView) => void, onRemov
       toast.success(`${saved.game.name} won't be looked up again`, 'What was found by name is gone. Edit it to look it up again.')
       await refresh(saved.game.title_id ?? game.id)
     },
-    onError: (e) => toast.error("Couldn't change that game", e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't change that game", errorText(e)),
   })
   const remove = useMutation({
     mutationFn: (g: OwnGame) => api.removeAddedGame(g.copy_id),
@@ -122,7 +123,7 @@ function useAddedTools(game: GameView, onUpdated: (g: GameView) => void, onRemov
       changed(game.id)
       onRemoved?.()
     },
-    onError: (e) => toast.error("Couldn't remove that game", e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't remove that game", errorText(e)),
   })
   return { own, notThis, remove, refresh }
 }

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, BookmarkCheck, Clapperboard, ExternalLink } from 'lucide-react'
 import { api } from '../api'
-import type { GameView, OverrideStatus, Screenshot } from '../types'
+import type { GameView, OverrideStatus } from '../types'
 import { PlayMark } from './Shell'
-import { compactNumber, cx, hoursToText, linuxClass, linuxLabel, minutesToText, plural, toneVar } from '../lib/format'
+import { compactNumber, cx, hoursToText, linuxClass, linuxLabel, minutesToText, plural } from '../lib/format'
 import { useLater, useSetEnding, useSetStatus } from './library/sheetActions'
 import { StatusMenu, type Reasons } from './StatusMenu'
-import { FullImage, Lightbox, ScreenshotStrip } from './Gallery'
+import { Lightbox, ScreenshotStrip } from './Gallery'
 import { editionsText, ownedText, playableCopies, playUrl, seriesFor, storeVia } from './library/sheetText'
 import { gameYear } from '../lib/gameText'
 import { Standing } from './library/Standing'
@@ -16,6 +16,8 @@ import { DataLine, Details } from './library/SheetDetails'
 import { BacklogVerdict } from './verdicts/BacklogVerdict'
 import { ENDING_MARKS } from '../lib/verdicts'
 import { useConfig } from '../lib/queries'
+import { useSideSheet } from './useSideSheet'
+import { Hero } from './library/SheetHero'
 
 interface Props {
   game: GameView | null
@@ -29,103 +31,6 @@ export function GameSheet({ game, onClose, onUpdated }: Props) {
   if (!game) return null
   // No key: opening another game while one is showing swaps it in place.
   return <SheetPanel game={game} onClose={onClose} onUpdated={onUpdated} />
-}
-
-
-const HERO_BTN =
-  'flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-0'
-
-/** The top of the sheet: the game's wide art, or the screenshot picked below
- *  it. ‹ › step through every screenshot in place; the corner button opens the
- *  full-screen viewer. */
-function Hero({
-  game,
-  shots,
-  selected,
-  onSelect,
-  onExpand,
-}: {
-  game: GameView
-  shots: Screenshot[]
-  /** Screenshot index, or -1 for the game's art. */
-  selected: number
-  onSelect: (index: number) => void
-  onExpand: (index: number) => void
-}) {
-  const sources = [
-    game.hero_url,
-    game.appid ? `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${game.appid}/library_hero.jpg` : null,
-    game.header_image,
-  ].filter((s): s is string => !!s)
-  const [idx, setIdx] = useState(0)
-  const src = sources[idx]
-  // With no art of its own, the first screenshot stands in for it.
-  const min = src ? -1 : 0
-  const cur = Math.max(selected, shots.length ? min : -1)
-  const shot = cur >= 0 ? shots[cur] : null
-  // One frame for the art and the screenshots, so picking a screenshot moves
-  // nothing below it. The store's header, the last fallback, carries
-  // the title in it, so it's shown whole over a blurred copy of itself.
-  const whole = src === game.header_image && shots.length > 0
-  return (
-    <div
-      className={cx('relative w-full shrink-0 overflow-hidden', shots.length ? 'aspect-video' : 'h-[200px] sm:h-[260px]')}
-      style={{ background: toneVar(game.id) }}
-    >
-      {shot ? (
-        <FullImage key={shot.full} shot={shot} className="h-full w-full object-cover" />
-      ) : whole ? (
-        <>
-          <img src={src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
-          <img src={src} alt="" className="relative h-full w-full object-contain" onError={() => setIdx((i) => i + 1)} />
-        </>
-      ) : (
-        src && <img src={src} alt="" className="h-full w-full object-cover" onError={() => setIdx((i) => i + 1)} />
-      )}
-      {shots.length > 0 && (
-        <>
-          <button
-            type="button"
-            onClick={() => onSelect(cur - 1)}
-            disabled={cur <= min}
-            aria-label="Previous screenshot"
-            className={cx(HERO_BTN, 'absolute left-3 top-1/2 -translate-y-1/2')}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelect(cur + 1)}
-            disabled={cur >= shots.length - 1}
-            aria-label="Next screenshot"
-            className={cx(HERO_BTN, 'absolute right-3 top-1/2 -translate-y-1/2')}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => onExpand(Math.max(0, cur))}
-            aria-label="View screenshots full screen"
-            title="Full screen"
-            className={cx(HERO_BTN, 'absolute right-[68px] top-3.5 h-11 w-11')}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
-            </svg>
-          </button>
-          {shot && (
-            <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-0.5 font-mono text-[11px] text-white">
-              {cur + 1} / {shots.length}
-            </span>
-          )}
-        </>
-      )}
-    </div>
-  )
 }
 
 function Stat({ label, children, className, sub }: { label: string; children: ReactNode; className?: string; sub?: string }) {
@@ -199,42 +104,7 @@ function SheetPanel({ game: initial, onClose, onUpdated }: { game: GameView; onC
   const later = useLater(updated)
   const ending = useSetEnding(updated)
 
-  // Keep the latest onClose without re-running the focus effect (parents pass
-  // a new function each render, which used to pull focus back to Close).
-  const onCloseRef = useRef(onClose)
-  useEffect(() => {
-    onCloseRef.current = onClose
-  }, [onClose])
-
-  // The page behind stays usable (click another game to swap it in). Focus
-  // starts on Close, Esc or a click on empty page closes, focus goes back after.
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        onCloseRef.current()
-      }
-    }
-    const onClick = (e: MouseEvent) => {
-      const t = e.target as Element | null
-      if (!t || !t.isConnected || panelRef.current?.contains(t)) return
-      // The top bar stays usable beside the sheet: its links go, and the sheet with them.
-      if (t.closest('header a')) return onCloseRef.current()
-      // Controls (another game, a filter, a menu) do their own thing; overlays
-      // like the screenshot viewer and toasts sit above the sheet.
-      if (t.closest('a, button, input, select, textarea, label, summary, [data-opens-game], [role="button"], [role="dialog"], [role="menu"], [role="status"], [role="alert"]')) return
-      onCloseRef.current()
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('click', onClick)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('click', onClick)
-      before?.focus?.()
-    }
-  }, [])
+  useSideSheet({ panelRef, closeRef, onClose, closeOnHeaderLinks: true })
 
   const series = seriesFor(game, collections)
   const seriesName = series?.collection.name ?? game.series?.[0] ?? null

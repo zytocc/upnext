@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Lock, Plus } from 'lucide-react'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Player, PlayersResponse } from '../../types'
 import { memory, pickerNeeded, setAskEachTime, useChoosePlayer, usePlayers } from '../../lib/players'
 import { cx } from '../../lib/format'
@@ -11,6 +11,7 @@ import { useTabTrap } from '../useTabTrap'
 import { PinPad } from './PinPad'
 import { PlayerDisc } from './PlayerDisc'
 import { keys } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 /** "Who's playing?" over every page: when this browser hasn't chosen a
  *  player (`pickerNeeded`), when the server says nobody is chosen, and when
@@ -103,7 +104,7 @@ export function WhoIsPlaying({
     if (p.has_pin) setPinFor(p)
     else choose.mutate({ id: p.id })
   }
-  const error = (e: unknown) => (e instanceof ApiError ? e.message : e ? String(e) : null)
+  const error = (e: unknown) => (e ? errorText(e) : null)
 
   return (
     <div className="fixed inset-x-0 top-(--titlebar-h) bottom-0 z-[115] flex items-center justify-center overflow-y-auto bg-ground p-4">

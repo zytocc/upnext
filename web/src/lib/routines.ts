@@ -1,5 +1,5 @@
 import type { Routine, RoutineBody, RoutineDay, RoutineInput, RoutinePlace, RoutineTime, RoutineWho } from '../types'
-import { minutesToText, upperFirst } from './format'
+import { minutesToText, upperFirst, andList } from './format'
 
 /** The longest name the server takes: it's a chip on the Pick page. */
 export const ROUTINE_NAME_MAX = 40
@@ -59,11 +59,6 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
 
 function lowerFirst(s: string | undefined): string | undefined {
   return s && s[0].toLowerCase() + s.slice(1)
-}
-
-/** "a, b and c". */
-function andList(items: string[]): string {
-  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
 }
 
 /** "Weekend evenings", "Fridays", "Mornings", or "" for any time. */

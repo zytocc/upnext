@@ -6,6 +6,7 @@ import { useDebounced } from '../../lib/useDebounced'
 import { BigCoverGrid } from '../../components/bigscreen/BigCoverGrid'
 import { BigTextField } from '../../components/bigscreen/BigKeyboard'
 import { BigLoadError } from '../../components/bigscreen/BigLoadError'
+import { plural } from '../../lib/format'
 
 /** The Library's few filters for a couch, each a query of the games API. */
 const FILTERS: { key: string; label: string; query: GamesQuery }[] = [
@@ -69,7 +70,7 @@ export function BigLibraryPage() {
       ) : (
         <>
           <p className="m-0 text-[0.95rem] text-muted" aria-live="polite">
-            {games.isPending ? 'Loading…' : `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'}`}
+            {games.isPending ? 'Loading…' : plural(total, 'game')}
           </p>
           <BigCoverGrid
             games={items}

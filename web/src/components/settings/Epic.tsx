@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { cx } from '../../lib/format'
 import { keys } from '../../lib/queries'
 import { useToast } from '../useToast'
 import { Ext, Row, Status, TextButton } from './parts'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** The Epic sign-in, for Epic games without Heroic. Epic's sign-in page
  *  ends on a page of JSON holding a one-time code, which is pasted here.
@@ -42,7 +39,7 @@ export function EpicRow({ launcherDir }: { launcherDir?: string | null }) {
       invalidate()
       toast.info('Epic disconnected')
     },
-    onError: (e) => toast.error("Couldn't disconnect", errText(e)),
+    onError: (e) => toast.error("Couldn't disconnect", errorText(e)),
   })
 
   let right
@@ -112,7 +109,7 @@ export function EpicRow({ launcherDir }: { launcherDir?: string | null }) {
           </form>
           {login.isError && (
             <p role="alert" className="m-0 text-[12.5px] text-bad">
-              {errText(login.error)}
+              {errorText(login.error)}
             </p>
           )}
         </div>

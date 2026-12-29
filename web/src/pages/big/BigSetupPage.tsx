@@ -1,22 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Pairing, SetupInfo, Settings } from '../../types'
 import { setBigScreen } from '../../lib/bigscreen'
 import { canSwitch } from '../../lib/connect'
 import { plural } from '../../lib/format'
-import { steamShortcutState } from '../../lib/steamShortcut'
 import { useSettingsSave } from '../../components/settings/useSettingsSave'
 import { usePlayers } from '../../lib/players'
 import { PinPad } from '../../components/players/PinPad'
 import { keys, useSettings } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
+import { useAddToSteam } from '../../components/useAddToSteam'
 
 type Step = 'welcome' | 'libraries' | 'ai' | 'phone' | 'done'
-
-function message(e: unknown): string {
-  return e instanceof ApiError || e instanceof Error ? e.message : String(e)
-}
 
 function Head({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -75,7 +72,7 @@ export function BigSetupPage() {
   if (setup.isError || settings.isError) {
     return (
       <p className="pt-[2rem] text-[1.1rem] text-bad" role="alert">
-        Couldn't load setup: {message(setup.error ?? settings.error)}
+        Couldn't load setup: {errorText(setup.error ?? settings.error)}
       </p>
     )
   }
@@ -136,7 +133,7 @@ export function BigSetupPage() {
         <Done
           setup={data}
           here={!!s.listen.this_computer}
-          error={finish.error ? message(finish.error) : null}
+          error={finish.error ? errorText(finish.error) : null}
           onDone={(tour) => void done(tour)}
           onBack={() => setStep('ai')}
         />
@@ -286,13 +283,13 @@ function Phone({ setup, s, onBack, onNext }: { setup: SetupInfo; s: Settings; on
           <p className="m-0">Scan the QR code with your phone’s camera, or open the address on a computer and type the code.</p>
         )}
         {s.listen.error && <p className="m-0 text-bad">{s.listen.error}</p>}
-        {start.error && !askingPin && <p className="m-0 text-bad">{message(start.error)}</p>}
+        {start.error && !askingPin && <p className="m-0 text-bad">{errorText(start.error)}</p>}
       </Head>
       {askingPin && current && (
         <PinPad
           label={`${current.name}’s PIN`}
           busy={start.isPending}
-          error={start.error ? message(start.error) : null}
+          error={start.error ? errorText(start.error) : null}
           submitLabel="Show"
           onSubmit={(pin) => start.mutate(pin)}
         />
@@ -389,20 +386,13 @@ function Done({
 
 /** Add to Steam, on the computer UpNext runs on, where it can be added. */
 function AddToSteam() {
-  const qc = useQueryClient()
-  const shortcut = useQuery({ queryKey: ['steam-shortcut'], queryFn: api.steamShortcut, staleTime: 10_000 })
-  const add = useMutation({
-    mutationFn: api.addToSteam,
-    onSuccess: (now) => qc.setQueryData(['steam-shortcut'], now),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['steam-shortcut'] }),
-  })
-  if (!shortcut.data || shortcut.data.unavailable) return null
-  const state = steamShortcutState(shortcut.data)
+  const { shortcut, add, state } = useAddToSteam()
+  if (!state || shortcut.data?.unavailable) return null
   return (
     <div className="flex flex-wrap items-center gap-[1rem] rounded-[0.9rem] border-[0.08rem] border-line bg-raised p-[1rem]">
       <div className="min-w-0 flex-1 basis-[20rem]">
         <div className="text-[1.15rem] font-bold">Add to Steam</div>
-        <div className="text-[0.95rem] text-muted">{add.error ? message(add.error) : state.text}</div>
+        <div className="text-[0.95rem] text-muted">{add.error ? errorText(add.error) : state.text}</div>
       </div>
       {state.added ? (
         <span className="text-[1rem] text-good">Added</span>

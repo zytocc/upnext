@@ -1,11 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api'
 import type { Settings } from '../../types'
 import { setBigScreen } from '../../lib/bigscreen'
-import { LAUNCHER_STEPS, steamShortcutState } from '../../lib/steamShortcut'
+import { LAUNCHER_STEPS } from '../../lib/steamShortcut'
 import { CopyLines } from '../setup/parts'
 import { useToast } from '../useToast'
 import { Row, RowGrid, Section } from './parts'
+import { errorText } from '../../lib/errors'
+import { useAddToSteam } from '../useAddToSteam'
 
 /** Settings › Big screen: turning it on, and adding it to Steam and
  *  the other launchers a handheld opens on. Adding is for the computer
@@ -59,21 +61,11 @@ export function BigScreenSection({ s }: { s: Settings }) {
 }
 
 function AddToSteam() {
-  const qc = useQueryClient()
   const toast = useToast()
-  const shortcut = useQuery({ queryKey: ['steam-shortcut'], queryFn: api.steamShortcut, staleTime: 10_000 })
-  const add = useMutation({
-    mutationFn: api.addToSteam,
-    onSuccess: (now) => {
-      qc.setQueryData(['steam-shortcut'], now)
-      toast.success('Added to Steam', 'UpNext is in its library under Non-Steam, and opens in big screen')
-    },
-    onError: (e) => {
-      void qc.invalidateQueries({ queryKey: ['steam-shortcut'] })
-      toast.error("Couldn't add UpNext to Steam", e instanceof Error ? e.message : String(e))
-    },
+  const { shortcut, add, state } = useAddToSteam({
+    onAdded: () => toast.success('Added to Steam', 'UpNext is in its library under Non-Steam, and opens in big screen'),
+    onFailed: (e) => toast.error("Couldn't add UpNext to Steam", errorText(e)),
   })
-  const state = shortcut.data ? steamShortcutState(shortcut.data) : null
   return (
     <Row
       name="Add to Steam"

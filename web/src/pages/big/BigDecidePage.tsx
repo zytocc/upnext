@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { GameView } from '../../types'
 import { PLAY_LATER_KEY, useLastBatch } from '../../components/pick/useGameActions'
 import { playUrl } from '../../components/library/sheetText'
 import { metaLine } from '../../components/pick/text'
 import { Cover } from '../../components/Cover'
+import { errorText } from '../../lib/errors'
 
 /** Big screen's Help me decide: choose two games from the lineup and Play
  *  later, and the AI says which suits the moment better. */
@@ -66,7 +67,7 @@ export function BigDecidePage() {
         </span>
         {decide.error && (
           <span role="alert" className="text-[1rem] text-bad">
-            {decide.error instanceof ApiError ? decide.error.message : String(decide.error)}
+            {errorText(decide.error)}
           </span>
         )}
       </div>

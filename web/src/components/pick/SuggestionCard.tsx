@@ -5,6 +5,7 @@ import { Cover } from '../Cover'
 import { useToast } from '../useToast'
 import { LAST_BATCH_KEY } from './useGameActions'
 import { wishCover, wishMeta } from './text'
+import { errorText } from '../../lib/errors'
 
 const link = 'btn-quiet text-ink underline decoration-underline underline-offset-4 disabled:opacity-50'
 
@@ -24,7 +25,7 @@ export function SuggestionCard({ batchId, suggestion }: { batchId: string; sugge
       qc.invalidateQueries({ queryKey: ['wishlist'] })
       qc.invalidateQueries({ queryKey: ['history', 'list'] })
     },
-    onError: (e) => toast.error("Couldn't answer that", e instanceof Error ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't answer that", errorText(e)),
   })
   if (g.state === 'owned_elsewhere' || g.state === 'in_library') return null
   const meta = wishMeta(g)

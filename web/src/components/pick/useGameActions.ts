@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { GameView, OverrideStatus, PickBatch } from '../../types'
 import type { Reasons } from '../StatusMenu'
 import { useToast } from '../useToast'
 import { useOfferNextInSeries } from '../nextInSeries'
+import { errorText } from '../../lib/errors'
 
 /** Query key for the lineup shown on the Pick page (the newest pick batch). */
 export const LAST_BATCH_KEY = ['history', 'last'] as const
@@ -46,7 +47,7 @@ export function useGameActions(onUpdated?: (g: GameView) => void) {
     qc.invalidateQueries({ queryKey: ['collections'] })
   }
   const fail = (title: string) => (e: unknown) =>
-    toast.error(title, e instanceof ApiError || e instanceof Error ? e.message : String(e))
+    toast.error(title, errorText(e))
 
   const later = useMutation({
     mutationFn: ({ id, save }: { id: number; save: boolean }) => (save ? api.saveForLater(id) : api.removeFromLater(id)),

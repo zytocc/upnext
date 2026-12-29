@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { remember, usePlayers } from '../../lib/players'
 import { TextButton } from '../settings/parts'
 import { StepButtons, StepHead, type StepProps } from './parts'
 import { keys } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** 12. Who plays here?: the name of whoever runs setup, offered
  *  from their Steam name or this computer's user name while theirs is the
@@ -46,7 +43,7 @@ export function PlayersStep({ setup, next, back }: StepProps) {
       }
     } catch (e) {
       failed = true
-      setError(errText(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
       setNames(left.length > 0 ? left : [''])

@@ -9,6 +9,7 @@ import { api, ApiError } from '../api'
 import type { HideAnswer, HideScope, Player, PlayersResponse } from '../types'
 import { inApp } from './frame'
 import { keys } from './queries'
+import { andList } from './format'
 
 /** The player this browser chose last. */
 const LAST = 'upnext.player'
@@ -188,10 +189,6 @@ export function hiddenText(scope: HideScope): string {
   return scope === 'me' ? 'Hidden from you' : scope === 'others' ? 'Hidden from everyone else' : 'Hidden from everyone'
 }
 
-function listed(names: string[]): string {
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
-
 /** Who still sees a game hidden from the others, and why: "Sam has their
  *  own copy, so they'll still see it. Kit still sees it through someone
  *  else's shared account." Null when nobody does, and always for a game
@@ -202,8 +199,8 @@ export function stillSeenText(scope: HideScope, answer: Pick<HideAnswer, 'still_
   const own = answer.still_seen_by.filter((n) => !shared.includes(n))
   const lines = []
   if (own.length === 1) lines.push(`${own[0]} has their own copy, so they’ll still see it.`)
-  if (own.length > 1) lines.push(`${listed(own)} have their own copies, so they’ll still see it.`)
-  if (shared.length) lines.push(`${listed(shared)} still ${shared.length === 1 ? 'sees' : 'see'} it through someone else’s shared account.`)
+  if (own.length > 1) lines.push(`${andList(own)} have their own copies, so they’ll still see it.`)
+  if (shared.length) lines.push(`${andList(shared)} still ${shared.length === 1 ? 'sees' : 'see'} it through someone else’s shared account.`)
   return lines.length ? lines.join(' ') : null
 }
 

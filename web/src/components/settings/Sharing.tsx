@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { AiAccount, Player, Sharing, StoreAccount } from '../../types'
 import { aiName } from '../../lib/ai'
-import { storeName } from '../../lib/format'
+import { storeName, plural } from '../../lib/format'
 import { possessive, usePlayers } from '../../lib/players'
 import { useToast } from '../useToast'
 import { Checkbox, Row, Section, Segmented, Status, TextButton } from './parts'
 import { keys } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 const SHARING: { value: Sharing; label: string }[] = [
   { value: 'everyone', label: 'Everyone' },
@@ -14,12 +15,8 @@ const SHARING: { value: Sharing; label: string }[] = [
   { value: 'owner', label: 'Only me' },
 ]
 
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
-
 function gamesText(n: number) {
-  return `${n.toLocaleString()} ${n === 1 ? 'game' : 'games'}`
+  return plural(n, 'game')
 }
 
 /** Settings › Sharing: who your store and AI accounts are offered
@@ -39,7 +36,7 @@ export function SharingSection() {
   return (
     <Section id="sharing" title="Sharing" desc="Games are shared, not hours: a game’s hours count for whoever plays on its account.">
       {(accounts.isError || ai.isError) && (
-        <p className="py-3 text-sm text-bad">Couldn't load the accounts: {errText(accounts.error ?? ai.error)}</p>
+        <p className="py-3 text-sm text-bad">Couldn't load the accounts: {errorText(accounts.error ?? ai.error)}</p>
       )}
       <h3 className="m-0 pt-4 text-[13px] font-semibold tracking-[0.06em] text-dim uppercase">Your store accounts</h3>
       {accounts.data && mine.length === 0 && (
@@ -82,7 +79,7 @@ function useAccountChange() {
   return useMutation({
     mutationFn: ({ id, change }: { id: number; change: Parameters<typeof api.setAccount>[1] }) => api.setAccount(id, change),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['accounts'] }),
-    onError: (e) => toast.error("Couldn't change who it's shared with", errText(e)),
+    onError: (e) => toast.error("Couldn't change who it's shared with", errorText(e)),
   })
 }
 
@@ -142,7 +139,7 @@ export function OfferedStoreAccount({ account: a }: { account: StoreAccount }) {
     mutationFn: (uses: boolean) => api.useAccount(a.id, uses),
     // Its games come into the library or leave it.
     onSuccess: () => void qc.invalidateQueries(),
-    onError: (e) => toast.error("Couldn't change it", errText(e)),
+    onError: (e) => toast.error("Couldn't change it", errorText(e)),
   })
   const name = `${possessive(a.owner)} ${a.name}`
   return (
@@ -161,7 +158,7 @@ function MyAiAccount({ account: a, others }: { account: AiAccount; others: Playe
   const change = useMutation({
     mutationFn: (c: Parameters<typeof api.setAiAccount>[1]) => api.setAiAccount(a.id, c),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['ai-accounts'] }),
-    onError: (e) => toast.error("Couldn't change it", errText(e)),
+    onError: (e) => toast.error("Couldn't change it", errorText(e)),
   })
   const use = useUseAi(a)
   return (
@@ -219,7 +216,7 @@ function useUseAi(a: AiAccount) {
       void qc.invalidateQueries({ queryKey: keys.config })
       toast.success(`Your picks use ${aiName(a)}`)
     },
-    onError: (e) => toast.error("Couldn't change your AI", errText(e)),
+    onError: (e) => toast.error("Couldn't change your AI", errorText(e)),
   })
 }
 

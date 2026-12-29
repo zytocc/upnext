@@ -1,20 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import type { NetworkConnection } from '../types'
 import { LogoMark } from '../components/Shell'
 import { useBigScreen } from '../lib/bigscreen'
 import { canSwitch, missedComputer, openComputer } from '../lib/connect'
 import { cx } from '../lib/format'
 import { useThemeSync } from '../lib/theme'
-
-/** How often the page asks whether the other computer answered. */
-const ASK_EVERY_MS = 1500
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : e ? String(e) : null
-}
+import { errorText } from '../lib/errors'
+import { ASK_EVERY_MS } from '../lib/pairing'
 
 /** "Use the library on another computer": the app
  *  window (`upnext app --connect`, or setup's first step) finds the
@@ -87,7 +82,8 @@ export function ConnectPage() {
   const missed = missing ? data?.saved.find((c) => c.id === missing.id) : undefined
   const saved = data?.saved ?? []
   const found = (data?.found ?? []).filter((f) => !saved.some((s) => s.id === f.id))
-  const error = errText(connect.error) ?? errText(answer.error) ?? errText(forget.error)
+  const failed = connect.error ?? answer.error ?? forget.error
+  const error = failed ? errorText(failed) : null
   const text = big ? 'text-[1rem]' : 'text-[15px]'
   const small = big ? 'text-[0.85rem]' : 'text-[13.5px]'
   const btn = big ? 'big-btn-outline' : 'btn-outline'

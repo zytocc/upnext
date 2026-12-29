@@ -1,10 +1,10 @@
-import { ApiError } from '../../api'
 import type { AiKind, PlanShare, PlanSummary } from '../../types'
-import { cx, relativeTime } from '../../lib/format'
+import { cx, relativeTime, plural } from '../../lib/format'
 import { PLAN_WARNING, otherUse, pctText, planTitle, resetsText, windowName, windowNoun } from '../../lib/plan'
 import { Bar } from '../ProgressBar'
 import { usePlan } from '../../lib/usePlan'
 import { TextButton } from './parts'
+import { errorText } from '../../lib/errors'
 
 /** What one of each kind is, in a row label. */
 const EACH: Record<AiKind, string> = {
@@ -74,7 +74,7 @@ function Measured({ plan }: { plan: PlanSummary }) {
               ))}
             {m.one_time && (
               <ShareRow
-                label={`People say, Vibes and tags for the ${m.one_time.items.toLocaleString()} ${m.one_time.items === 1 ? 'title' : 'titles'} still without them`}
+                label={`People say, Vibes and tags for the ${plural(m.one_time.items, 'title')} still without them`}
                 share={m.one_time}
                 ids={ids}
               />
@@ -83,7 +83,7 @@ function Measured({ plan }: { plan: PlanSummary }) {
         </table>
       </div>
       <p className="m-0 mt-2 text-[12.5px] text-dim">
-        From {m.spans.toLocaleString()} {m.spans === 1 ? 'measurement' : 'measurements'}: what UpNext's calls used from one tick of a bar to the
+        From {plural(m.spans, 'measurement')}: what UpNext's calls used from one tick of a bar to the
         next, {m.measure === 'api_usd' ? 'with tokens weighed by their API price' : 'in tokens in and out'}. Your other {otherUse(plan.backend)} use can
         make these look higher, never lower.
         {derived.length > 0 &&
@@ -112,7 +112,7 @@ export function PlanUsage() {
           </TextButton>
         </span>
       </div>
-      {plan.isError && <p className="m-0 text-sm text-bad">Couldn't load it: {plan.error instanceof ApiError ? plan.error.message : String(plan.error)}</p>}
+      {plan.isError && <p className="m-0 text-sm text-bad">Couldn't load it: {errorText(plan.error)}</p>}
       {p.error && <p className="m-0 mt-1 text-sm text-warn">{p.error[0].toUpperCase() + p.error.slice(1)}.</p>}
       {reading && (
         <ul className="m-0 mt-2 grid list-none gap-3 p-0">

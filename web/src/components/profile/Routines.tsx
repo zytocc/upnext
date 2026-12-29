@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Routine, RoutineBody } from '../../types'
 import { cx } from '../../lib/format'
 import { DAYS, INPUTS, LENGTHS, PLACES, ROUTINE_NAME_MAX, ROUTINES_KEY, ROUTINES_MAX, TIMES, WHO, routineBody, routineSummary } from '../../lib/routines'
 import { useToast } from '../useToast'
 import { Section, TextButton } from '../settings/parts'
 import { CHIP, CHIP_OFF, CHIP_ON } from './words'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** Routines: named sessions that put the habits together, offered on
  *  the Pick page so a pick fits who you're with and what you're holding. */
@@ -31,7 +28,7 @@ export function RoutinesSection() {
       setEditing(null)
       toast.success(id == null ? `Added “${saved.name}”` : `Saved “${saved.name}”`)
     } catch (e) {
-      toast.error('Couldn’t save that routine', errText(e))
+      toast.error('Couldn’t save that routine', errorText(e))
     } finally {
       setBusy(false)
       await refresh()
@@ -46,11 +43,11 @@ export function RoutinesSection() {
         onClick: () =>
           void api
             .addRoutine(routineBody(r))
-            .catch((e) => toast.error(`Couldn’t put “${r.name}” back`, errText(e)))
+            .catch((e) => toast.error(`Couldn’t put “${r.name}” back`, errorText(e)))
             .finally(() => void refresh()),
       })
     } catch (e) {
-      toast.error(`Couldn’t delete “${r.name}”`, errText(e))
+      toast.error(`Couldn’t delete “${r.name}”`, errorText(e))
     } finally {
       await refresh()
     }
@@ -63,7 +60,7 @@ export function RoutinesSection() {
           Put together when you play, who with, where, on what and for how long, like “Friday with friends: evenings, at a desk, keyboard and mouse, two hours”.
           The Pick page shows them as chips and chooses the one that fits the time; picks then fit it, so a night with friends doesn’t get a long single-player game.
         </p>
-        {routines.isError && <p className="m-0 text-sm text-bad">Couldn’t load your routines: {errText(routines.error)}</p>}
+        {routines.isError && <p className="m-0 text-sm text-bad">Couldn’t load your routines: {errorText(routines.error)}</p>}
         {list.length > 0 && (
           <ul className="m-0 list-none border-t border-line p-0">
             {list.map((r) => (

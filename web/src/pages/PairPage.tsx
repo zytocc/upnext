@@ -3,10 +3,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, ApiError } from '../api'
 import type { PairAsked } from '../types'
 import { LogoMark } from '../components/Shell'
-import { pairCodeFromAddress } from '../lib/pairing'
-
-/** How often the device asks whether the computer has answered. */
-const ASK_EVERY_MS = 1500
+import { ASK_EVERY_MS, pairCodeFromAddress } from '../lib/pairing'
+import { errorText } from '../lib/errors'
 
 /** Another device that isn't paired yet: the API answered 401, so
  *  this browser asks the computer UpNext runs on to allow it, and someone
@@ -19,10 +17,6 @@ export function PairPage({ onPaired }: { onPaired: () => void }) {
   const [typing, setTyping] = useState(() => scannedCode !== null)
   if (!typing) return <AskPage onPaired={onPaired} onTypeCode={() => setTyping(true)} />
   return <CodePage onPaired={onPaired} onAsk={() => setTyping(false)} />
-}
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : e ? String(e) : null
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -118,7 +112,7 @@ function AskPage({ onPaired, onTypeCode }: { onPaired: () => void; onTypeCode: (
     retry: false,
   })
   const status = answer.data?.status
-  const error = errText(ask.error)
+  const error = ask.error ? errorText(ask.error) : null
   const waiting = asked !== null && status !== 'allowed'
 
   return (
@@ -196,7 +190,7 @@ function CodePage({ onPaired, onAsk }: { onPaired: () => void; onAsk: () => void
     }
   }, [pair])
   const digits = code.replace(/\D/g, '')
-  const error = pair.error instanceof ApiError ? pair.error.message : pair.error ? String(pair.error) : null
+  const error = pair.error ? errorText(pair.error) : null
 
   return (
     <Frame>

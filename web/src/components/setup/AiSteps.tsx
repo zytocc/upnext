@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Amount, FeatureEstimate, ScheduleChange, ScheduledResponse, SetupInfo, TaskId } from '../../types'
 import { BACKEND_KEY, BACKEND_LABEL } from '../../lib/ai'
 import { CodeText } from '../CodeText'
 import { tokensText } from '../../lib/jobs'
-import { AiChooser } from '../settings/Picks'
+import { AiChooser } from '../settings/AiChooser'
 import { Row, Segmented } from '../settings/parts'
 import { Skeleton } from '../Skeleton'
 import { useToast } from '../useToast'
 import { claudeInstall, flatpakClaude } from '../../lib/setup'
 import { CopyLines, StepButtons, StepHead, type StepProps } from './parts'
+import { errorText } from '../../lib/errors'
 
 const SUBSCRIPTION = ['claude-cli', 'codex-cli', 'copilot-cli']
 
@@ -18,10 +19,6 @@ const SUBSCRIPTION = ['claude-cli', 'codex-cli', 'copilot-cli']
  *  schedule runs every 24 hours from when it's set, so it says "a day",
  *  not "a night". */
 const PART = 300
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
 
 /** 6. Which AI: a subscription through its CLI, an API key, or another provider. */
 export function AiStep({ setup, s, save, next, back }: StepProps) {
@@ -308,7 +305,7 @@ export function AiJobsStep({ s, next, back }: StepProps) {
   const change = useMutation({
     mutationFn: ({ task, change }: { task: TaskId; change: ScheduleChange }) => api.setSchedule(task, change),
     onSuccess: (data) => qc.setQueryData<ScheduledResponse>(['scheduled'], data),
-    onError: (e) => toast.error("Couldn't change that", errText(e)),
+    onError: (e) => toast.error("Couldn't change that", errorText(e)),
   })
   const subscription = SUBSCRIPTION.includes(s.llm_backend)
   const priced = estimates.data?.priced ?? false

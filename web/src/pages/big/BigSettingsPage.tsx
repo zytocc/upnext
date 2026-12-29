@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { setBigScreen, setBigScreenOptions, useBigScreenOptions, type BigScreenOptions } from '../../lib/bigscreen'
 import { inApp, windowAction } from '../../lib/frame'
-import { steamShortcutState } from '../../lib/steamShortcut'
 import { canSwitch, openComputer, remoteName } from '../../lib/connect'
 import { keys, useSettings } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
+import { useAddToSteam } from '../../components/useAddToSteam'
 
 const BUTTONS: { value: BigScreenOptions['buttons']; label: string }[] = [
   { value: 'auto', label: 'The pad’s own' },
@@ -14,10 +15,6 @@ const BUTTONS: { value: BigScreenOptions['buttons']; label: string }[] = [
   { value: 'playstation', label: 'PlayStation' },
   { value: 'deck', label: 'Steam Deck' },
 ]
-
-function message(e: unknown): string {
-  return e instanceof ApiError || e instanceof Error ? e.message : String(e)
-}
 
 function Row({ name, desc, children }: { name: string; desc?: ReactNode; children: ReactNode }) {
   return (
@@ -50,7 +47,7 @@ export function BigSettingsPage() {
       <h1 className="m-0 mb-[0.5rem] font-display text-[1.6rem] font-bold">Settings</h1>
       <Row
         name="Sync now"
-        desc={sync.isSuccess ? 'Syncing your libraries. It carries on while you pick.' : sync.error ? message(sync.error) : 'Fetch what you own and play from every store.'}
+        desc={sync.isSuccess ? 'Syncing your libraries. It carries on while you pick.' : sync.error ? errorText(sync.error) : 'Fetch what you own and play from every store.'}
       >
         <button type="button" className="big-btn-outline" data-focus-first="" disabled={sync.isPending} onClick={() => sync.mutate()}>
           {sync.isPending ? 'Starting…' : 'Sync now'}
@@ -64,7 +61,7 @@ export function BigSettingsPage() {
               ? `It answered${test.data.model ? ` (${test.data.model})` : ''}.`
               : `It didn't answer: ${test.data.error ?? 'no reason given'}`
             : test.error
-              ? message(test.error)
+              ? errorText(test.error)
               : 'Check that picks can reach the AI.'
         }
       >
@@ -137,20 +134,12 @@ function OtherComputer() {
 /** "Add to Steam", on the computer UpNext runs on only:
  *  it writes Steam's files there. */
 function AddToSteam() {
-  const qc = useQueryClient()
   const settings = useSettings({ staleTime: 10_000 })
   const here = !!settings.data?.listen.this_computer
-  const shortcut = useQuery({ queryKey: ['steam-shortcut'], queryFn: api.steamShortcut, enabled: here, staleTime: 10_000 })
-  const add = useMutation({
-    mutationFn: api.addToSteam,
-    onSuccess: (now) => qc.setQueryData(['steam-shortcut'], now),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['steam-shortcut'] }),
-  })
-  if (!here || !shortcut.data) return null
-  const state = steamShortcutState(shortcut.data)
-  if (shortcut.data.unavailable) return null
+  const { shortcut, add, state } = useAddToSteam({ enabled: here })
+  if (!here || !state || shortcut.data?.unavailable) return null
   return (
-    <Row name="Add to Steam" desc={add.error ? message(add.error) : state.text}>
+    <Row name="Add to Steam" desc={add.error ? errorText(add.error) : state.text}>
       {state.added ? (
         <span className="text-[1rem] text-good">Added</span>
       ) : (

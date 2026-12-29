@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { plural } from '../../lib/format'
 import { keys } from '../../lib/queries'
 import { useToast } from '../useToast'
 import { Row, Segmented, Status, TextButton } from './parts'
+import { errorText } from '../../lib/errors'
 
 /** Games added by hand, for the stores whose owned library UpNext can't
  *  read without a password: a list of titles per store, one a line,
@@ -34,7 +35,7 @@ export function ByHandRow({ store: first }: { store?: string }) {
       const changes = [r.added ? `${r.added} added` : null, r.removed ? `${r.removed} taken out` : null].filter(Boolean).join(', ')
       toast.success(`${current?.label ?? 'List'}: ${plural(r.total, 'game')}`, changes || 'Nothing changed')
     },
-    onError: (e) => toast.error("Couldn't save that list", e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't save that list", errorText(e)),
   })
   const counts = stores.filter((s) => s.titles.length).map((s) => `${s.label} ${s.titles.length.toLocaleString()}`)
   return (

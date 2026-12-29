@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { DiaryHabits, HabitKey, TasteHabit } from '../../types'
-import { cx, minutesToText, plural } from '../../lib/format'
+import { cx, minutesToText, plural, andList } from '../../lib/format'
 import { SentenceChoice } from '../SentenceMenu'
 import { Section, TextButton } from '../settings/parts'
-import { andList, CHIP, CHIP_OFF, CHIP_ON, HABIT_CHOICES, SESSION_BLANK, SESSION_MINUTES } from './words'
+import { CHIP, CHIP_OFF, CHIP_ON, HABIT_CHOICES, SESSION_BLANK, SESSION_MINUTES } from './words'
 
 const ROWS: { key: HabitKey; question: string }[] = [
   { key: 'times', question: 'When you usually play' },

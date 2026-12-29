@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ScheduledTask } from "../../types";
-import { ScheduleCell } from "./Jobs";
+import { ScheduleCell } from "./ScheduleCell";
 
 const backup = {
   task: "backup",

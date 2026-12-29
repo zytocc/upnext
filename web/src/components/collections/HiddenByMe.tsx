@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { GameView, HiddenTitle, HideScope } from '../../types'
 import { HIDDEN_ONLY_HERE, HIDE_CHOICES, hiddenLocked, hiddenText, usePlayers } from '../../lib/players'
 import { dayText } from '../../lib/statuses'
@@ -8,6 +8,7 @@ import { PinPad } from '../players/PinPad'
 import { HidingHelp } from '../players/HidingHelp'
 import { useHideGame } from '../useHideGame'
 import { useToast } from '../useToast'
+import { errorText } from '../../lib/errors'
 
 /** Lists › Hidden by me: every game you hid, with its scope,
  *  Change and Unhide. The only place they're listed. With a PIN, it asks for
@@ -31,7 +32,7 @@ export function HiddenByMe({ hidden, onOpen }: { hidden: UseQueryResult<HiddenTi
       void qc.invalidateQueries({ queryKey: ['hidden'] })
       void qc.invalidateQueries({ queryKey: ['game'] })
     },
-    onError: (e) => toast.error("Couldn't lock it", e instanceof Error ? e.message : undefined),
+    onError: (e) => toast.error("Couldn't lock it", errorText(e)),
   })
   // With a PIN, the list can be closed again before its ten minutes are up.
   const lockButton = current?.has_pin && (
@@ -44,7 +45,7 @@ export function HiddenByMe({ hidden, onOpen }: { hidden: UseQueryResult<HiddenTi
     try {
       onOpen(await api.game(t.title_id))
     } catch (e) {
-      toast.error(`Couldn't open ${t.name}`, e instanceof Error ? e.message : undefined)
+      toast.error(`Couldn't open ${t.name}`, errorText(e))
     }
   }
   const options = HIDE_CHOICES.map((c) => ({ value: c.scope, label: c.label }))
@@ -56,7 +57,7 @@ export function HiddenByMe({ hidden, onOpen }: { hidden: UseQueryResult<HiddenTi
         <PinPad
           label="Your PIN"
           busy={unlock.isPending}
-          error={unlock.error instanceof ApiError ? unlock.error.message : unlock.error ? String(unlock.error) : null}
+          error={unlock.error ? errorText(unlock.error) : null}
           submitLabel="Open"
           onSubmit={(pin) => unlock.mutate(pin)}
         />

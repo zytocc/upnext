@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { AddedBody, AddedSaved, OwnGame } from '../../types'
 import { useToast } from '../useToast'
 import { bodyOf, fieldsOf, useAddedChanged, type Fields } from './addedGame'
+import { errorText } from '../../lib/errors'
 
 /** Places a game from no store often comes from, offered as the player types.
  *  An emulator's or console's name also finds the box art on libretro. */
@@ -158,7 +159,7 @@ export function AddedGameForm({
       </div>
       {save.error && (
         <p className="m-0 text-[14px] text-bad" role="alert">
-          {save.error instanceof ApiError ? save.error.message : String(save.error)}
+          {errorText(save.error)}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">

@@ -1,15 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Job } from '../../types'
 import { useToast } from '../useToast'
 import { cx, relativeTime } from '../../lib/format'
 import { TextButton } from './parts'
 import { isPartial, resultText } from '../../lib/jobs'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** "Done: 2,000 games, 3 new", with its failures as a link into the log. Cut to one line in tables; `wrap` shows it all. */
 export function JobResult({ job, onLog, wrap = false }: { job: Job; onLog: () => void; wrap?: boolean }) {
@@ -51,7 +48,7 @@ export function JobLog({ job, name, onRetried, onClose }: { job: Job; name: stri
   const retry = useMutation({
     mutationFn: () => api.retryFailed(job.id),
     onSuccess: onRetried,
-    onError: (e) => toast.error("Couldn't start that", errText(e)),
+    onError: (e) => toast.error("Couldn't start that", errorText(e)),
   })
   const lines = detail.data?.log ?? []
   const failures = detail.data?.failures ?? []
@@ -84,7 +81,7 @@ export function JobLog({ job, name, onRetried, onClose }: { job: Job; name: stri
         </span>
       </div>
       {(detail.data?.error ?? job.error) && <p className="m-0 mb-2 text-sm text-bad">{detail.data?.error ?? job.error}</p>}
-      {detail.isError && <p className="m-0 mb-2 text-sm text-bad">Couldn't load the log: {errText(detail.error)}</p>}
+      {detail.isError && <p className="m-0 mb-2 text-sm text-bad">Couldn't load the log: {errorText(detail.error)}</p>}
       <div
         ref={ref}
         className="max-h-72 overflow-y-auto rounded-[10px] bg-raised p-3 font-mono text-[11px] leading-relaxed text-muted"

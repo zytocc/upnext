@@ -1,19 +1,16 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { GameView, OverrideStatus } from '../../types'
 import { useToast } from '../useToast'
 import { useOfferNextInSeries } from '../nextInSeries'
 import type { Reasons } from '../StatusMenu'
+import { errorText } from '../../lib/errors'
 
 /** Everything that lists games or counts them. */
 export function invalidateLibrary(qc: QueryClient) {
   for (const key of ['games', 'stats', 'profile', 'history', 'collections', 'play-later', 'later']) {
     qc.invalidateQueries({ queryKey: [key] })
   }
-}
-
-function message(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
 }
 
 export const OVERRIDE_TOAST: Record<OverrideStatus, string> = {
@@ -55,7 +52,7 @@ export function useSetStatus(onUpdated: (g: GameView) => void) {
       })
       offerNext(g.id, vars.status)
     },
-    onError: (e) => toast.error("Couldn't change the status", message(e)),
+    onError: (e) => toast.error("Couldn't change the status", errorText(e)),
   })
   return m
 }
@@ -71,7 +68,7 @@ export function useSetEnding(onUpdated: (g: GameView) => void) {
       invalidateLibrary(qc)
       onUpdated(g)
     },
-    onError: (e) => toast.error("Couldn't change that", message(e)),
+    onError: (e) => toast.error("Couldn't change that", errorText(e)),
   })
 }
 
@@ -87,7 +84,7 @@ export function useLater(onUpdated: (g: GameView) => void) {
       onUpdated(g)
       toast.success(vars.save ? 'Saved for later' : 'Removed from later', g.name)
     },
-    onError: (e) => toast.error("Couldn't update your later list", message(e)),
+    onError: (e) => toast.error("Couldn't update your later list", errorText(e)),
   })
 }
 
@@ -104,7 +101,7 @@ export function useSplit(onUpdated: (g: GameView) => void) {
       toast.success(`${res.detached.name} is its own title now`)
       onUpdated(res.title)
     },
-    onError: (e) => toast.error("Couldn't split that copy off", message(e)),
+    onError: (e) => toast.error("Couldn't split that copy off", errorText(e)),
   })
 }
 
@@ -120,6 +117,6 @@ export function useMerge(game: GameView, onMerged: (g: GameView) => void) {
       toast.success(`Folded ${other.name} into ${merged.name}`)
       onMerged(merged)
     },
-    onError: (e) => toast.error("Couldn't merge those", message(e)),
+    onError: (e) => toast.error("Couldn't merge those", errorText(e)),
   })
 }

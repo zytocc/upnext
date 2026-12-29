@@ -181,7 +181,7 @@ export function LibraryFilters({
           </>
         )}
         <span className="ml-2.5 whitespace-nowrap font-mono text-[11.5px] text-dim" aria-live="polite">
-          {total != null ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'}` : 'Loading…'}
+          {total != null ? plural(total, 'game') : 'Loading…'}
           {view === 'table' && unfiltered && stats ? ` · ${stats.multi_store.toLocaleString()} on 2+ stores` : ''}
         </span>
         {!extraActive && (

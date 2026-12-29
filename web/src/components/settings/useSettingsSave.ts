@@ -1,9 +1,10 @@
 import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { SettingsPatch } from '../../types'
 import { useToast } from '../useToast'
 import { keys } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 /** Returns an error message, or null when the patch was saved. */
 export type SaveFn = (patch: SettingsPatch, what?: string, opts?: { inline?: boolean }) => Promise<string | null>
@@ -45,7 +46,7 @@ export function useSettingsSave(): SaveFn {
       if (seq === latest.current) toast.success('Saved', what)
       return null
     } catch (e) {
-      const msg = e instanceof ApiError ? e.message : String(e)
+      const msg = errorText(e)
       if (!opts?.inline) toast.error("Couldn't save that", msg)
       return msg
     }

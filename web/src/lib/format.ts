@@ -62,6 +62,11 @@ export function plural(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`
 }
 
+/** "a, b and c". */
+export function andList(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
 /** "No candidates" for "no candidates": a server message as a sentence. */
 export function upperFirst(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s

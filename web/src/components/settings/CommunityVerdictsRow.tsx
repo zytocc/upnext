@@ -1,14 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, api } from '../../api'
+import { api } from '../../api'
 import { useToast } from '../useToast'
 import { snapshotDay } from '../../lib/verdicts'
 import { Checkbox, Row } from './parts'
 import { useSettingsSave } from './useSettingsSave'
 import { keys, useSettings } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** "Backlog verdicts from other players": the switch,
  *  the snapshot kept, a download now, and whether the picks AI reads them
@@ -25,7 +22,7 @@ export function CommunityVerdictsRow() {
       qc.invalidateQueries({ queryKey: keys.jobs })
       toast.success('Downloading', "Other players' backlog verdicts")
     },
-    onError: (e) => toast.error("Couldn't start the download", errText(e)),
+    onError: (e) => toast.error("Couldn't start the download", errorText(e)),
   })
 
   const s = settings.data

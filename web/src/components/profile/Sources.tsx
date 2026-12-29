@@ -3,15 +3,13 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api'
 import type { TasteSourceId, TasteSources } from '../../types'
-import { plural, relativeTime } from '../../lib/format'
-import { dayText } from '../../lib/statuses'
+import { andList, plural, relativeTime, storeName } from '../../lib/format'
 import { STAR_WORDS } from '../../lib/ratings'
 import { Section, TextButton } from '../settings/parts'
-import { andList, diaryText, games, reactionText } from './words'
+import { DiaryList, RatingList, ReactionList } from './SourceLists'
+import { diaryText, games } from './words'
 import { Place } from '../Place'
 import { possessive, usePlayers } from '../../lib/players'
-
-const STORE: Record<string, string> = { steam: 'Steam', gog: 'GOG', epic: 'Epic', amazon: 'Amazon' }
 
 const STATUS_WORD: Record<string, string> = {
   done: 'beaten',
@@ -36,6 +34,7 @@ const DELETE_TEXT: Partial<Record<TasteSourceId, string>> = {
     'This deletes the wishlist, the suggestions and your answers to them, so a game you said no to can be suggested again. While the wishlist is on, your Steam wishlist comes back at its next update.',
 }
 
+/** "3 ratings", or null for none. */
 function count(n: number | undefined, one: string, many: string): string | null {
   return n ? `${n.toLocaleString()} ${n === 1 ? one : many}` : null
 }
@@ -141,7 +140,7 @@ export function SourcesSection({
   ].filter(Boolean) as string[]
   // The hit rate: how many of the picks you rated fit what you asked for.
   const hitText = ratedPicks
-    ? `Of the ${ratedPicks.toLocaleString()} ${ratedPicks === 1 ? 'pick' : 'picks'} you rated, ${good.toLocaleString()} ${good === 1 ? 'was a good pick' : 'were good picks'}. `
+    ? `Of the ${plural(ratedPicks, 'pick')} you rated, ${plural(good, 'was a good pick', 'were good picks')}. `
     : ''
   const starText = [5, 4, 3, 2, 1]
     .filter((n) => ratings.by[String(n)])
@@ -172,7 +171,7 @@ export function SourcesSection({
           'library',
           'Your library and playtime',
           <>
-            {games(library.games)} from {andList(library.stores.map((s) => STORE[s] ?? s))}, {library.played.toLocaleString()} of them with
+            {games(library.games)} from {andList(library.stores.map((s) => storeName(s)))}, {library.played.toLocaleString()} of them with
             playtime ({plural(library.hours, 'hour')}). Read from your stores at each sync
             {library.last_sync ? ` (the last one ${relativeTime(library.last_sync)})` : ''}.{hoursText} It comes back at the next sync, so it
             isn’t deleted here: disconnect a store under <Place section="Accounts" />.
@@ -289,87 +288,5 @@ export function SourcesSection({
         )}
       </ul>
     </Section>
-  )
-}
-
-/** The play diary's rows, newest first. */
-function DiaryList() {
-  const rows = useQuery({ queryKey: ['taste-sources', 'diary'], queryFn: api.tasteDiaryRows })
-  if (rows.isLoading) return <p className="m-0 mt-3 text-sm text-dim">Loading…</p>
-  if (rows.error) return <p className="m-0 mt-3 text-sm text-bad">Couldn’t load it: {(rows.error as Error).message}</p>
-  const time = (t: number) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-  return (
-    <ul className="m-0 mt-3 max-h-[420px] list-none overflow-y-auto p-0 text-[14px]">
-      {(rows.data ?? []).map((r) => (
-        <li key={r.id} className="flex flex-wrap gap-x-3 border-t border-line py-2">
-          <span className="w-28 shrink-0 text-dim tabular-nums">{day(r.hour)}</span>
-          <span className="w-20 shrink-0 text-dim tabular-nums">{time(r.source === 'launch' ? r.at : r.hour)}</span>
-          <span className="min-w-0 flex-1">
-            <span className="text-ink">{r.name}</span>
-            <span className="text-muted">
-              {' · '}
-              {r.source === 'launch' ? 'started from UpNext' : `${r.minutes} ${r.minutes === 1 ? 'minute' : 'minutes'} in that hour`}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** Your ratings of games, newest first. */
-function RatingList() {
-  const rows = useQuery({ queryKey: ['taste-sources', 'ratings'], queryFn: api.tasteGameRatings })
-  if (rows.isLoading) return <p className="m-0 mt-3 text-sm text-dim">Loading…</p>
-  if (rows.error) return <p className="m-0 mt-3 text-sm text-bad">Couldn’t load them: {(rows.error as Error).message}</p>
-  return (
-    <ul className="m-0 mt-3 max-h-[420px] list-none overflow-y-auto p-0 text-[14px]">
-      {(rows.data ?? []).map((r) => (
-        <li key={r.title_id} className="flex flex-wrap gap-x-3 border-t border-line py-2">
-          <span className="w-24 shrink-0 text-dim tabular-nums">{dayText(r.at)}</span>
-          <span className="min-w-0 flex-1">
-            <span className="text-ink">{r.name}</span>
-            <span className="text-muted">
-              {' · '}
-              {r.stars}/5, {STAR_WORDS[r.stars - 1]?.toLowerCase()}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** Every reaction, newest first. */
-function ReactionList() {
-  const rows = useQuery({ queryKey: ['taste-sources', 'reactions'], queryFn: api.tasteReactions })
-  const reasons = useQuery({ queryKey: ['stop-reasons'], queryFn: api.stopReasons, staleTime: Infinity })
-  if (rows.isLoading) return <p className="m-0 mt-3 text-sm text-dim">Loading…</p>
-  if (rows.error) return <p className="m-0 mt-3 text-sm text-bad">Couldn’t load them: {(rows.error as Error).message}</p>
-  const label = (code: string) => reasons.data?.find((r) => r.code === code)?.label.toLowerCase() ?? code
-  const detail = (text: string | null) => {
-    try {
-      const codes = JSON.parse(text ?? '[]') as string[]
-      return codes.length ? andList(codes.map(label)) : 'cleared'
-    } catch {
-      return text ?? ''
-    }
-  }
-  return (
-    <ul className="m-0 mt-3 max-h-[420px] list-none overflow-y-auto p-0 text-[14px]">
-      {(rows.data ?? []).map((r, i) => (
-        <li key={i} className="flex flex-wrap gap-x-3 border-t border-line py-2">
-          <span className="w-24 shrink-0 text-dim tabular-nums">{dayText(r.at)}</span>
-          <span className="min-w-0 flex-1">
-            <span className="text-ink">{r.name}</span>
-            <span className="text-muted">
-              {' · '}
-              {r.what === 'reasons' ? `why you stopped: ${detail(r.text)}${r.note ? `, “${r.note}”` : ''}` : reactionText(r.what, r.text)}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
   )
 }

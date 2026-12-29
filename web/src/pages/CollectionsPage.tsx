@@ -14,6 +14,7 @@ import {
   type SeriesOrder,
   type SeriesShow,
 } from '../components/collections/series'
+import { LoadError } from '../components/LoadError'
 
 const SHOW_OPTIONS = (Object.keys(SHOW_LABEL) as SeriesShow[]).map((value) => ({ value, label: SHOW_LABEL[value] }))
 const ORDER_OPTIONS = (Object.keys(ORDER_LABEL) as SeriesOrder[]).map((value) => ({ value, label: ORDER_LABEL[value] }))
@@ -97,13 +98,9 @@ export function CollectionsPage() {
       {isLoading && <LoadingRows />}
 
       {error && !data && (
-        <div className="border-b border-line py-10" role="alert">
-          <p className="text-[15px] text-ink">Couldn't load your series.</p>
-          <p className="mono mt-1">{(error as Error).message}</p>
-          <button type="button" className="btn-outline mt-4 h-11" onClick={() => refetch()} disabled={isFetching}>
-            {isFetching ? 'Trying again…' : 'Try again'}
-          </button>
-        </div>
+        <LoadError className="border-b border-line py-10" error={error} onRetry={() => refetch()} retrying={isFetching}>
+          Couldn't load your series.
+        </LoadError>
       )}
 
       {data && total === 0 && (

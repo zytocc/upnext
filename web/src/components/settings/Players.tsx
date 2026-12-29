@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Lock } from 'lucide-react'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Player } from '../../types'
 import { askWhoIsPlaying, COLOURS, NOT_PRIVATE, pinOk, placeholderName, possessive, usePlayers } from '../../lib/players'
 import { cx } from '../../lib/format'
@@ -10,10 +10,7 @@ import { PlayerDisc } from '../players/PlayerDisc'
 import { InlineField, Row, Section, TextButton } from './parts'
 import { PinField } from '../players/PinField'
 import { keys } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** Settings › Players: everyone who plays here, adding, renaming,
  *  recolouring and removing them, the default player, and your own PIN. */
@@ -33,7 +30,7 @@ export function PlayersSection({ thisComputer }: { thisComputer: boolean }) {
       void qc.invalidateQueries({ queryKey: keys.players })
       toast.success(`${p.name} added`, 'They see everything shared with everyone, without anyone’s hours')
     },
-    onError: (e) => toast.error("Couldn't add them", errText(e)),
+    onError: (e) => toast.error("Couldn't add them", errorText(e)),
   })
 
   return (
@@ -113,7 +110,7 @@ function PlayerRow({
       toast.success(`Removed ${r.removed}`, `Backed up first: ${r.backup}`)
       void qc.resetQueries()
     },
-    onError: (e) => toast.error(`Couldn't remove ${player.name}`, errText(e)),
+    onError: (e) => toast.error(`Couldn't remove ${player.name}`, errorText(e)),
   })
   const tags = [me && 'you', player.default && 'default', player.has_pin && 'PIN'].filter(Boolean).join(' · ')
   return (
@@ -161,7 +158,7 @@ function PlayerRow({
                 await change.mutateAsync({ name: v.trim() })
                 return null
               } catch (e) {
-                return errText(e)
+                return errorText(e)
               }
             }}
           />
@@ -241,7 +238,7 @@ function SignInLink({ player, provider }: { player: Player; provider: string }) 
     void qc.invalidateQueries({ queryKey: keys.players })
     void qc.invalidateQueries({ queryKey: ['tokens'] })
   }
-  const fail = (what: string) => (e: unknown) => toast.error(what, errText(e))
+  const fail = (what: string) => (e: unknown) => toast.error(what, errorText(e))
   const link = useMutation({
     mutationFn: () => api.linkOidc(player.id, player.has_pin ? pin : null),
     onSuccess: () => {
@@ -358,7 +355,7 @@ function PinRow({ player }: { player: Player }) {
       void qc.invalidateQueries({ queryKey: keys.players })
       toast.success(newPin ? 'PIN saved' : 'PIN removed')
     },
-    onError: (e) => toast.error("Couldn't change the PIN", errText(e)),
+    onError: (e) => toast.error("Couldn't change the PIN", errorText(e)),
   })
   const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/\D/g, '').slice(0, 8))
   const field = 'field w-[10rem] text-sm'

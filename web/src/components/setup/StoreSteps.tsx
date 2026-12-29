@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { canSwitch } from '../../lib/connect'
 import { plural, storeName } from '../../lib/format'
 import { progressText } from '../../lib/jobs'
-import { GalaxyRow, GogRow, HeroicRow, IgdbRow, RawgRow, SteamRow } from '../settings/Accounts'
+import { GalaxyRow } from '../settings/GalaxyRow'
+import { GogRow } from '../settings/GogRow'
+import { HeroicRow } from '../settings/HeroicRow'
+import { IgdbRow, RawgRow } from '../settings/KeyRows'
+import { SteamRow } from '../settings/SteamRow'
 import { steamIdText } from '../settings/accountText'
 import { LinuxRow } from '../settings/Looks'
 import { Ext, RowGrid, Segmented } from '../settings/parts'
@@ -26,10 +30,7 @@ import { inApp } from '../../lib/frame'
 import { CopyLines, Found, StepButtons, StepHead, type StepProps } from './parts'
 import { OtherUsersFolders } from './OtherUsersFolders'
 import { useJobs } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** 1. What UpNext does and what setup involves; or bring a database over. */
 export function WelcomeStep({ setup, go, next }: StepProps) {
@@ -45,7 +46,7 @@ export function WelcomeStep({ setup, go, next }: StepProps) {
   const importDb = useMutation({
     mutationFn: api.importDatabase,
     onSuccess: (j) => setImporting(j.id),
-    onError: (e) => toast.error("Couldn't import that", errText(e)),
+    onError: (e) => toast.error("Couldn't import that", errorText(e)),
   })
   const job = importing != null ? (jobs.data?.current?.id === importing ? jobs.data.current : jobs.data?.recent.find((j) => j.id === importing)) : null
   const finished = job && job.status !== 'running'

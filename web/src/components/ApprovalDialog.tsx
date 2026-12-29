@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import type { WaitingDevice } from '../types'
 import { deviceKindText, remoteName } from '../lib/connect'
 import { useBigScreen } from '../lib/bigscreen'
@@ -12,6 +12,7 @@ import { PinField } from './players/PinField'
 import { useInertOutside } from './useInertOutside'
 import { useTabTrap } from './useTabTrap'
 import { useSettings } from '../lib/queries'
+import { errorText } from '../lib/errors'
 
 /** How often the computer looks for devices asking. */
 const EVERY_MS = 2000
@@ -109,7 +110,7 @@ function Ask({ device, players }: { device: WaitingDevice; players: { id: number
     const t = window.setTimeout(() => setArmed(true), ARM_MS)
     return () => window.clearTimeout(t)
   }, [])
-  const error = answer.error instanceof ApiError ? answer.error.message : answer.error ? String(answer.error) : null
+  const error = answer.error ? errorText(answer.error) : null
 
   return (
     <div ref={layer} className="fixed inset-x-0 top-(--titlebar-h) bottom-0 z-[120] flex items-center justify-center bg-[var(--backdrop)] p-4">

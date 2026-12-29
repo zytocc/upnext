@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, api } from '../../api'
+import { api } from '../../api'
 import { useToast } from '../useToast'
 import { Checkbox, InlineField, Row } from './parts'
 import { useSettingsSave } from './useSettingsSave'
 import { useSettings } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** Backlog verdicts: the service they're sent to, whether the game
  *  page offers one after a mark, and taking them all down. */
@@ -30,7 +27,7 @@ export function VerdictsRow() {
       changed()
       toast.success('Checked the service', `It has ${r.listed} of yours; ${r.added} added here and ${r.changed} changed.`)
     },
-    onError: (e) => toast.error("Couldn't check", errText(e)),
+    onError: (e) => toast.error("Couldn't check", errorText(e)),
   })
   const takeAll = useMutation({
     mutationFn: api.withdrawAllVerdicts,
@@ -39,7 +36,7 @@ export function VerdictsRow() {
       setSure(false)
       toast.success('Taken down', `${r.withdrawn} ${r.withdrawn === 1 ? 'verdict' : 'verdicts'}${r.forgot_key ? '; your key is forgotten' : ''}.`)
     },
-    onError: (e) => toast.error("Couldn't take them down", errText(e)),
+    onError: (e) => toast.error("Couldn't take them down", errorText(e)),
   })
 
   const s = settings.data

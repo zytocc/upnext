@@ -7,6 +7,7 @@ import { SOURCE_WORDS, fieldShows, shownAnswers, stateText, textRefusal } from '
 import { Section } from '../library/SheetSections'
 import { CommunityVerdicts } from './CommunityVerdicts'
 import { keys, useSettings } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 /** The game page's "Backlog verdicts": what other players say
  *  (`CommunityVerdicts`), then your own verdict about the game, with Write,
@@ -29,7 +30,7 @@ export function BacklogVerdict({ game, offer, onOfferDone }: { game: GameView; o
       setNote(r.verdict ? "Taken down: it's left out of the next daily update and gone from the service within a week." : 'Draft deleted.')
       refresh()
     },
-    onError: (e) => setNote(e instanceof Error ? e.message : String(e)),
+    onError: (e) => setNote(errorText(e)),
   })
   const dontAsk = useMutation({
     mutationFn: () => api.updateSettings({ verdicts_ask: false }),

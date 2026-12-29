@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { SetupReset } from '../../types'
 import { useToast } from '../useToast'
 import { cx } from '../../lib/format'
 import { usePlayers } from '../../lib/players'
 import { Row, RowGrid, Section, TextButton } from './parts'
 import { keys } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 type Part = keyof SetupReset
 
@@ -66,7 +67,7 @@ function OwnSetupRow() {
       qc.setQueryData(keys.setupState, state)
       navigate('/setup/player')
     },
-    onError: (e) => toast.error("Couldn't start your setup", e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't start your setup", errorText(e)),
   })
   return (
     <Row
@@ -191,7 +192,7 @@ function RestartChoice({ thisComputer, onCancel }: { thisComputer: boolean; onCa
       )}
       {reset.isError && (
         <p className="m-0 text-[14px] text-bad" role="alert">
-          {reset.error instanceof ApiError ? reset.error.message : String(reset.error)}
+          {errorText(reset.error)}
         </p>
       )}
       <div className="flex items-center gap-2">

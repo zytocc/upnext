@@ -1,6 +1,7 @@
 import type { Settings } from '../../types'
 import { Checkbox, Row } from './parts'
 import type { SaveFn } from './useSettingsSave'
+import { plural } from '../../lib/format'
 
 /** The stores a Galaxy sync has brought games from, each one kept unless
  *  unticked here (`galaxy_skip`). Galaxy reaches the other stores through
@@ -27,7 +28,7 @@ export function GalaxyStoresRow({ s, save }: { s: Settings; save: SaveFn }) {
       <div className="space-y-0.5 pb-1">
         {others.map((i) => {
           const notes = [
-            `${i.games.toLocaleString()} ${i.games === 1 ? 'game' : 'games'}`,
+            plural(i.games, 'game'),
             i.last_added ? `last added ${i.last_added}` : null,
             i.connected === false ? 'not connected in Galaxy' : null,
             i.seen_at < lastSync ? 'not in Galaxy at the last sync; its games are kept' : null,

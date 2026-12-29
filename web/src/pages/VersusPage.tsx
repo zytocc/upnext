@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import type { DecideResult, GameView } from '../types'
 import { Cover } from '../components/Cover'
 import { GameSheet } from '../components/GameSheet'
@@ -14,6 +14,7 @@ import { usageText } from '../lib/jobs'
 import { Money } from '../components/Money'
 import { useToast } from '../components/useToast'
 import { useConfig } from '../lib/queries'
+import { errorText } from '../lib/errors'
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)]'
 
@@ -117,7 +118,7 @@ export function VersusPage() {
   const toast = useToast()
   const decide = useMutation({
     mutationFn: () => api.decide([aId!, bId!], prompt || undefined),
-    onError: (e) => toast.error("Couldn't get an answer", e instanceof ApiError || e instanceof Error ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't get an answer", errorText(e)),
   })
   const verdict: DecideResult | undefined = decide.data
   const pod = partOfDay()
@@ -146,7 +147,7 @@ export function VersusPage() {
       <div className="px-4 pb-16 sm:px-10">
         {top}
         <div className="flex flex-col items-start gap-3 pt-10">
-          <p className="text-[15px] text-muted">Couldn't load both games: {failed instanceof Error ? failed.message : String(failed)}</p>
+          <p className="text-[15px] text-muted">Couldn't load both games: {errorText(failed)}</p>
           <button type="button" className="btn-outline" onClick={() => (a.refetch(), b.refetch())}>
             Try again
           </button>
@@ -322,7 +323,7 @@ export function VersusPage() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="text-base leading-[1.6] text-muted">
                 <span className="mr-2 inline-block h-[7px] w-[7px] rounded-full bg-bad align-middle" aria-hidden="true" />
-                Couldn't get an answer: {decide.error instanceof ApiError || decide.error instanceof Error ? decide.error.message : String(decide.error)}
+                Couldn't get an answer: {errorText(decide.error)}
               </p>
               <button type="button" className="text-muted underline decoration-underline underline-offset-4 hover:text-ink" onClick={() => decide.mutate()}>
                 Try again

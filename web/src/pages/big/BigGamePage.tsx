@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { DEFAULT_LINES, OVERRIDES, overrideMeta } from '../../lib/statuses'
 import { STAR_WORDS } from '../../lib/ratings'
 import { playUrl, stripBBCode } from '../../components/library/sheetText'
@@ -10,6 +10,7 @@ import { couchFacts } from '../../components/bigscreen/facts'
 import { Cover } from '../../components/Cover'
 import { BigMenu, type MenuOption } from '../../components/bigscreen/BigMenu'
 import { useToast } from '../../components/useToast'
+import { errorText } from '../../lib/errors'
 
 /** Big screen's game page: cover, summary, Vibes, the facts for a couch,
  *  and Play, Play later, the marks and your rating. */
@@ -28,7 +29,7 @@ export function BigGamePage() {
       qc.invalidateQueries({ queryKey: ['games'] })
       qc.invalidateQueries({ queryKey: ['taste-sources'] })
     },
-    onError: (e) => toast.error('Couldn’t save your rating', e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error('Couldn’t save your rating', errorText(e)),
   })
 
   if (game.isPending) return <p className="pt-[2rem] text-[1.1rem] text-muted">Loading…</p>

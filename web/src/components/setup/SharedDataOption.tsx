@@ -1,12 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { SeedProgress, SetupInfo } from '../../types'
-import { monthYear } from '../../lib/format'
+import { monthYear, plural } from '../../lib/format'
 import { useToast } from '../useToast'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** The first-sync step's "Use UpNext's game data": on by default,
  *  applied by the server when the first sync ends, so the data has games to
@@ -27,7 +24,7 @@ export function SharedDataOption({ seed, empty }: { seed: SeedProgress; empty: b
   const choose = useMutation({
     mutationFn: (on: boolean) => api.setupBackground({ seed: on }),
     onSuccess: (bg) => qc.setQueryData<SetupInfo>(['setup'], (old) => old && { ...old, background: bg }),
-    onError: (e) => toast.error("Couldn't change that", errText(e)),
+    onError: (e) => toast.error("Couldn't change that", errorText(e)),
   })
 
   if (seed.state === 'applying') {
@@ -62,7 +59,7 @@ export function SharedDataOption({ seed, empty }: { seed: SeedProgress; empty: b
       <span className="flex flex-col gap-1">
         <span className="text-[15px] text-ink">
           Use UpNext’s game data
-          {` (${o.count.toLocaleString()} ${o.count === 1 ? 'game' : 'games'}, updated ${monthYear(o.date)})`}
+          {` (${plural(o.count, 'game')}, updated ${monthYear(o.date)})`}
         </span>
         <span className="text-[13.5px] text-dim">
           Ready-made summaries and tags for popular games, free for anyone to use, so your AI only has to write the rest. Added when

@@ -13,10 +13,7 @@ import type {
 import type { Reasons } from "../StatusMenu";
 import { useToast } from "../useToast";
 import { showLineup } from "./useGameActions";
-
-function message(e: unknown): string {
-  return e instanceof ApiError || e instanceof Error ? e.message : String(e);
-}
+import { errorText } from "../../lib/errors";
 
 export interface CardAction {
   pick: OwnedPick;
@@ -50,7 +47,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
       asking.current = false;
     },
     onSuccess: show,
-    onError: (e) => toast.error("Couldn't find another pick", message(e)),
+    onError: (e) => toast.error("Couldn't find another pick", errorText(e)),
   });
 
   /** Another action changed the lineup first (409): show it as it stands
@@ -91,7 +88,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
           onClick: () => {
             api.setOverride(pick.id, null).then(
               () => qc.invalidateQueries({ queryKey: ["game", pick.id] }),
-              (e) => toast.error("Couldn't undo that", message(e)),
+              (e) => toast.error("Couldn't undo that", errorText(e)),
             );
           },
         });
@@ -104,7 +101,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
         action === "chosen"
           ? "Couldn't record that you played it"
           : "Couldn't change the lineup",
-        message(e),
+        errorText(e),
       );
     },
   });
@@ -123,7 +120,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
               qc.invalidateQueries({ queryKey: ["taste"] });
               toast.success(`No more ${way.phrase}`, "It's a hard no on your profile now.");
             },
-            (e) => toast.error("Couldn't add that hard no", message(e)),
+            (e) => toast.error("Couldn't add that hard no", errorText(e)),
           );
         },
       });
@@ -149,7 +146,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
     },
     onError: (e) => {
       reload(e);
-      toast.error("Couldn't swap that pick", message(e));
+      toast.error("Couldn't swap that pick", errorText(e));
     },
   });
 
@@ -170,7 +167,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
       qc.invalidateQueries({ queryKey: ["game", pick.id] });
       qc.invalidateQueries({ queryKey: ["taste-sources"] });
     },
-    onError: (e) => toast.error("Couldn't save that rating", message(e)),
+    onError: (e) => toast.error("Couldn't save that rating", errorText(e)),
   });
 
   /** A wishlisted pick swaps for the owned game it came with. */
@@ -179,7 +176,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
     onSuccess: after,
     onError: (e) => {
       reload(e);
-      toast.error("Couldn't switch that pick", message(e));
+      toast.error("Couldn't switch that pick", errorText(e));
     },
   });
 

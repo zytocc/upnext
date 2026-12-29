@@ -3,6 +3,7 @@ import { api } from '../api'
 import type { GameView, HideScope } from '../types'
 import { hiddenText, stillSeenText } from '../lib/players'
 import { useToast } from './useToast'
+import { errorText } from '../lib/errors'
 
 /** What "Hide this game" needs to know about a game. */
 export type Hideable = Pick<GameView, 'id' | 'name' | 'hidden_scope' | 'own_copy'>
@@ -22,11 +23,11 @@ export function useHideGame(onDone?: (scope: HideScope | null) => void) {
         onClick: () =>
           void apply(game.id, before)
             .then(() => qc.invalidateQueries())
-            .catch((e) => toast.error(`Couldn't undo ${game.name}`, e instanceof Error ? e.message : undefined)),
+            .catch((e) => toast.error(`Couldn't undo ${game.name}`, errorText(e))),
       })
       onDone?.(scope)
       void qc.invalidateQueries()
     },
-    onError: (e, { game }) => toast.error(`Couldn't hide ${game.name}`, e instanceof Error ? e.message : undefined),
+    onError: (e, { game }) => toast.error(`Couldn't hide ${game.name}`, errorText(e)),
   })
 }

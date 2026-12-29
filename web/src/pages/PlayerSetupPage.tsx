@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useNavigate } from 'react-router'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import type { Player, SetupChange, SetupInfo, Settings } from '../types'
 import { cx, plural } from '../lib/format'
 import { useThemeSync } from '../lib/theme'
@@ -14,18 +14,16 @@ import { useToast } from '../components/useToast'
 import { useSignInReturn } from '../lib/useSignInReturn'
 import { InlineField, TextButton } from '../components/settings/parts'
 import { useSettingsSave, type SaveFn } from '../components/settings/useSettingsSave'
-import { GogRow, SteamRow } from '../components/settings/Accounts'
-import { AiChooser } from '../components/settings/Picks'
+import { GogRow } from '../components/settings/GogRow'
+import { SteamRow } from '../components/settings/SteamRow'
+import { AiChooser } from '../components/settings/AiChooser'
 import { OfferedAiAccount, OfferedStoreAccount } from '../components/settings/Sharing'
 import { TasteQuestions } from '../components/questions/TasteQuestions'
 import { PlayerDisc } from '../components/players/PlayerDisc'
 import { StepButtons, StepHead } from '../components/setup/parts'
 import { OtherUsersFolders } from '../components/setup/OtherUsersFolders'
 import { keys, useSettings, useSetupState } from '../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../lib/errors'
 
 const headingId = (id: PlayerStepId) => `player-step-${id}`
 
@@ -92,7 +90,7 @@ export function PlayerSetupPage() {
     try {
       qc.setQueryData(keys.setupState, await api.updateSetup(change))
     } catch (e) {
-      toast.error("Couldn't finish your setup", errText(e))
+      toast.error("Couldn't finish your setup", errorText(e))
       return
     }
     navigate(to)
@@ -209,7 +207,7 @@ function YouStep({ player, bound, next }: PlayerStepProps) {
                 await change.mutateAsync({ name: v.trim() })
                 return null
               } catch (e) {
-                return errText(e)
+                return errorText(e)
               }
             }}
           />
@@ -230,7 +228,7 @@ function YouStep({ player, bound, next }: PlayerStepProps) {
           </div>
           {change.isError && (
             <p role="alert" className="m-0 text-[14px] text-bad">
-              {errText(change.error)}
+              {errorText(change.error)}
             </p>
           )}
         </div>
@@ -255,7 +253,7 @@ function GamesStep({ s, save, next, back }: PlayerStepProps) {
           whoever plays on it, unless its owner says you play on it too. Turn off any you don’t want.
         </p>
       </StepHead>
-      {accounts.isError && <p className="m-0 text-sm text-bad">Couldn't load the accounts: {errText(accounts.error)}</p>}
+      {accounts.isError && <p className="m-0 text-sm text-bad">Couldn't load the accounts: {errorText(accounts.error)}</p>}
       <div>
         <h2 className="m-0 text-[13px] font-semibold tracking-[0.06em] text-dim uppercase">Offered to you</h2>
         {accounts.data && offered.length === 0 && (
@@ -336,7 +334,7 @@ function AiStep({ s, save, next, back }: PlayerStepProps) {
           it and sees what your picks cost them, or set up your own. Without one, your picks are ranked by UpNext alone.
         </p>
       </StepHead>
-      {ai.isError && <p className="m-0 text-sm text-bad">Couldn't load the AI accounts: {errText(ai.error)}</p>}
+      {ai.isError && <p className="m-0 text-sm text-bad">Couldn't load the AI accounts: {errorText(ai.error)}</p>}
       <div>
         {ai.data && offered.length === 0 && <p className="m-0 border-b border-line py-3 text-sm text-dim">Nobody offers you an AI yet.</p>}
         {offered.map((a) => (

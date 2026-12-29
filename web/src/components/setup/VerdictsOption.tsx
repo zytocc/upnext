@@ -1,12 +1,9 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { useToast } from '../useToast'
 import { keys } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** The first-sync step's "Backlog verdicts from other players",
  *  beside "Use UpNext's game data" and on by default as it is, since it's a
@@ -23,7 +20,7 @@ export function VerdictsOption() {
       qc.invalidateQueries({ queryKey: ['verdicts-community'] })
       qc.invalidateQueries({ queryKey: ['community-verdicts'] })
     },
-    onError: (e) => toast.error("Couldn't change that", errText(e)),
+    onError: (e) => toast.error("Couldn't change that", errorText(e)),
   })
   const s = status.data
   const unchosen = s != null && !s.chosen

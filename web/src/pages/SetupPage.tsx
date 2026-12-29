@@ -21,6 +21,7 @@ import { MoreStoresStep } from '../components/setup/MoreStoresStep'
 import { DetailsStep, DoneStep, SyncStep, TasteStep } from '../components/setup/JobSteps'
 import { PlayersStep } from '../components/setup/PlayersStep'
 import { keys, useSettings } from '../lib/queries'
+import { errorText } from '../lib/errors'
 
 const VIEWS: Record<StepId, (p: StepProps) => React.ReactNode> = {
   welcome: WelcomeStep,
@@ -123,7 +124,7 @@ export function SetupPage() {
       void qc.invalidateQueries({ queryKey: ['setup'] })
       void qc.invalidateQueries({ queryKey: keys.jobs })
     },
-    onError: (e) => toast.error("Couldn't start the sync", e instanceof Error ? e.message : String(e)),
+    onError: (e) => toast.error("Couldn't start the sync", errorText(e)),
   })
 
   // The shared data is applied on the server when the first sync ends,
@@ -158,7 +159,7 @@ export function SetupPage() {
       try {
         qc.setQueryData(keys.setupState, await api.updateSetup({ setup: 'skipped' }))
       } catch (e) {
-        toast.error("Couldn't leave setup", e instanceof Error ? e.message : String(e))
+        toast.error("Couldn't leave setup", errorText(e))
         return
       }
     }

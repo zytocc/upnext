@@ -1,6 +1,6 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery, type QueryClient, type UseQueryOptions } from '@tanstack/react-query'
 import { api } from '../api'
-import type { Config, GogStatus, JobsResponse, Profile, Settings, SetupState } from '../types'
+import type { Config, GogStatus, Job, JobsResponse, Profile, Settings, SetupState } from '../types'
 
 /** The keys of the queries many parts of the UI share, written once, so
  *  that a read and an invalidation can't name the same thing two ways. */
@@ -46,4 +46,9 @@ export function useGog(more: More<GogStatus, typeof keys.gog> = {}) {
 /** The job running and the last ones. Each caller polls as often as it shows them. */
 export function useJobs(more: More<JobsResponse, typeof keys.jobs> = {}) {
   return useQuery({ queryKey: keys.jobs, queryFn: () => api.jobs(), ...more })
+}
+
+/** Show a job that was just started, before the next poll. */
+export function setRunningJob(qc: QueryClient, job: Job) {
+  qc.setQueryData<JobsResponse>(keys.jobs, (old) => ({ current: job, recent: old?.recent ?? [] }))
 }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import { codeFromHash, keyFromHash, takeSignIn, type GogSignIn } from '../lib/gogLink'
 import { LogoMark } from '../components/Shell'
 import { keys } from '../lib/queries'
+import { errorText } from '../lib/errors'
 
 interface Landed {
   code: string | null
@@ -60,7 +61,7 @@ export function GogCallbackPage() {
         const sep = signIn.back.includes('?') ? '&' : '?'
         navigate(`${signIn.back}${sep}gog=ok`, { replace: true })
       })
-      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : String(e)))
+      .catch((e: unknown) => setError(errorText(e)))
   }, [here, navigate, qc])
 
   return (

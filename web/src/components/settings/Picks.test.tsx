@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '../../api'
 import type { Settings } from '../../types'
 import { ToastProvider } from '../Toast'
-import { AiChooser } from './Picks'
+import { AiChooser } from './AiChooser'
 
 function mount(url: string, models: Awaited<ReturnType<typeof api.llmModels>>) {
   vi.spyOn(api, 'llmModels').mockResolvedValue(models)

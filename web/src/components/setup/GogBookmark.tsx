@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import { bookmarklet, saveSignIn } from '../../lib/gogLink'
 import { TextButton } from '../settings/parts'
+import { errorText } from '../../lib/errors'
 
 /** GOG's sign-in where no window can open on the computer UpNext runs on
  *  (Docker, another device): the "Send to UpNext" bookmark.
@@ -66,7 +67,7 @@ export function GogBookmark({ back, onPaste }: { back: string; onPaste?: () => v
             {copied === false && <span className="text-warn"> This page can't copy; use the paste way below.</span>}
             {key.isError && (
               <span role="alert" className="block text-bad">
-                {key.error instanceof ApiError ? key.error.message : String(key.error)}
+                {errorText(key.error)}
               </span>
             )}
           </span>
@@ -78,7 +79,7 @@ export function GogBookmark({ back, onPaste }: { back: string; onPaste?: () => v
           <span className="text-dim">in this tab.</span>
           {start.isError && (
             <span role="alert" className="block text-[12.5px] text-bad">
-              {start.error instanceof ApiError ? start.error.message : String(start.error)}
+              {errorText(start.error)}
             </span>
           )}
         </li>

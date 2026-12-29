@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { Job, ScheduleChange, ScheduledResponse, SetupBackgroundAsk, SetupInfo, TaskId } from '../../types'
 import { plural, storeName } from '../../lib/format'
 import { progressText } from '../../lib/jobs'
 import { BACKEND_LABEL } from '../../lib/ai'
-import { ScheduleCell } from '../settings/Jobs'
+import { ScheduleCell } from '../settings/ScheduleCell'
 import { ProgressBar } from '../ProgressBar'
 import { TasteQuestions } from '../questions/TasteQuestions'
 import { useToast } from '../useToast'
@@ -14,10 +14,7 @@ import { StepButtons, StepHead, type StepProps } from './parts'
 import { SharedDataOption } from './SharedDataOption'
 import { VerdictsOption } from './VerdictsOption'
 import { keys, useJobs } from '../../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { errorText } from '../../lib/errors'
 
 /** The running job, and the newest finished one of `task`. When a job
  *  starts or ends, the wizard reads the library again. */
@@ -53,7 +50,7 @@ function useBackground() {
       void qc.invalidateQueries({ queryKey: ['setup'] })
       void qc.invalidateQueries({ queryKey: keys.jobs })
     },
-    onError: (e) => toast.error("Couldn't start it", errText(e)),
+    onError: (e) => toast.error("Couldn't start it", errorText(e)),
   })
 }
 
@@ -155,7 +152,7 @@ export function DetailsStep({ setup, s, next, back }: StepProps) {
   const change = useMutation({
     mutationFn: ({ task, change }: { task: TaskId; change: ScheduleChange }) => api.setSchedule(task, change),
     onSuccess: (data) => qc.setQueryData<ScheduledResponse>(['scheduled'], data),
-    onError: (e) => toast.error("Couldn't change that", errText(e)),
+    onError: (e) => toast.error("Couldn't change that", errorText(e)),
   })
   const lib = setup.library
   const minutes = Math.max(1, Math.round(lib.details_minutes))

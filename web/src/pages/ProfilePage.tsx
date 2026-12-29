@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { api, ApiError } from '../api'
-import type { GameView, HabitKey, JobsResponse, StatementKind, TasteFavourite, TastePattern, TasteSourceId, TasteStatement } from '../types'
+import { api } from '../api'
+import type { GameView, HabitKey, StatementKind, TasteFavourite, TastePattern, TasteSourceId, TasteStatement } from '../types'
 import { GameSheet } from '../components/GameSheet'
 import { Skeleton } from '../components/Skeleton'
 import { useToast } from '../components/useToast'
@@ -15,11 +15,9 @@ import { HabitsSection } from '../components/profile/Habits'
 import { RoutinesSection } from '../components/profile/Routines'
 import { KINDS } from '../components/profile/words'
 import { NOT_PRIVATE, possessive, usePlayers } from '../lib/players'
-import { keys, useJobs } from '../lib/queries'
-
-function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : String(e)
-}
+import { keys, useJobs, setRunningJob } from '../lib/queries'
+import { errorText } from '../lib/errors'
+import { LoadError } from '../components/LoadError'
 
 /** The taste profile: everything UpNext knows about you as a player,
  *  where it came from, and a way to correct or delete any of it. */
@@ -47,7 +45,7 @@ export function ProfilePage() {
       if (done) toast.success(done)
       return true
     } catch (e) {
-      toast.error(what, errText(e))
+      toast.error(what, errorText(e))
       return false
     } finally {
       await refresh()
@@ -58,7 +56,7 @@ export function ProfilePage() {
     try {
       setSheet(await api.game(id))
     } catch (e) {
-      toast.error("Couldn't open that game", errText(e))
+      toast.error("Couldn't open that game", errorText(e))
     }
   }
 
@@ -68,7 +66,7 @@ export function ProfilePage() {
       await refresh()
       return row.id
     } catch (e) {
-      toast.error(`Couldn't add ${g.name}`, errText(e))
+      toast.error(`Couldn't add ${g.name}`, errorText(e))
       return null
     }
   }
@@ -125,9 +123,9 @@ export function ProfilePage() {
   const countAgain = async () => {
     try {
       const job = await api.runTask('taste')
-      qc.setQueryData<JobsResponse>(keys.jobs, (old) => ({ current: job, recent: old?.recent ?? [] }))
+      setRunningJob(qc, job)
     } catch (e) {
-      toast.error("Couldn't count the patterns again", errText(e))
+      toast.error("Couldn't count the patterns again", errorText(e))
     }
   }
 
@@ -147,7 +145,7 @@ export function ProfilePage() {
       if (on && r.diary.error) toast.error('The play diary is on, but Steam didn’t answer', r.diary.error)
       else toast.success(on ? 'The play diary is on' : 'The play diary is off', on ? undefined : 'What it holds stays until you delete it.')
     } catch (e) {
-      toast.error(on ? "Couldn't turn the play diary on" : "Couldn't turn the play diary off", errText(e))
+      toast.error(on ? "Couldn't turn the play diary on" : "Couldn't turn the play diary off", errorText(e))
     } finally {
       await refresh()
     }
@@ -202,13 +200,9 @@ export function ProfilePage() {
       </header>
 
       {taste.isError ? (
-        <div role="alert">
-          <p className="m-0 text-[15px] text-ink">Couldn't load your profile.</p>
-          <p className="mono mt-1">{(taste.error as Error).message}</p>
-          <button type="button" className="btn-outline mt-4 h-11" onClick={() => taste.refetch()} disabled={taste.isFetching}>
-            {taste.isFetching ? 'Trying again…' : 'Try again'}
-          </button>
-        </div>
+        <LoadError error={taste.error} onRetry={() => taste.refetch()} retrying={taste.isFetching}>
+          Couldn't load your profile.
+        </LoadError>
       ) : !d ? (
         <div className="space-y-4" aria-busy="true">
           <Skeleton className="h-6 w-56" />

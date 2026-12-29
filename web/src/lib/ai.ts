@@ -41,3 +41,8 @@ export function aiName(a: Pick<AiAccount, 'backend' | 'this_computer'>): string 
   const label = a.backend ? (BACKEND_LABEL[a.backend] ?? a.backend) : 'The built-in AI'
   return a.this_computer ? `${label} on this computer` : label
 }
+
+/** "Sonnet" for "sonnet". */
+export function modelLabel(m: string) {
+  return m === 'default' ? 'Default' : m[0].toUpperCase() + m.slice(1)
+}

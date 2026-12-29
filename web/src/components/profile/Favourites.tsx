@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api'
 import type { GameView, TasteChoice, TasteFavourite } from '../../types'
-import { cx, minutesToText } from '../../lib/format'
+import { cx, minutesToText, andList } from '../../lib/format'
 import { useDebounced } from '../../lib/useDebounced'
 import { Cover } from '../Cover'
 import { Section, TextButton } from '../settings/parts'
-import { andList, CHIP, CHIP_OFF, CHIP_ON } from './words'
+import { CHIP, CHIP_OFF, CHIP_ON } from './words'
 
 /** Favourites: each with why, which you can edit or remove, and a way to add more. */
 export function FavouritesSection({

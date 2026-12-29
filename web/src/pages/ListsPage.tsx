@@ -1,26 +1,25 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
-import type { GameView, JobsResponse, OverrideStatus, SecondChanceAnswer, WishlistEntry, WishlistResponse } from '../types'
+import type { GameView, OverrideStatus } from '../types'
 import { GameSheet } from '../components/GameSheet'
-import { StatusMenu, type Reasons } from '../components/StatusMenu'
-import { useToast } from '../components/useToast'
+import { StatusMenu } from '../components/StatusMenu'
 import { PLAY_LATER_KEY } from '../components/pick/useGameActions'
-import { useOfferNextInSeries } from '../components/nextInSeries'
 import { SentenceChoice } from '../components/SentenceMenu'
 import { LaterRow } from '../components/collections/LaterRow'
 import { SecondChanceRow } from '../components/collections/SecondChanceRow'
 import { HiddenGems } from '../components/collections/HiddenGems'
-import { Wishlist, type WishAnswer } from '../components/collections/Wishlist'
-import { ApiError } from '../api'
+import { Wishlist } from '../components/collections/Wishlist'
 import { cx, hoursToText, minutesToText } from '../lib/format'
-import { OVERRIDES, dayText, overrideMeta } from '../lib/statuses'
+import { OVERRIDES, dayText } from '../lib/statuses'
 import { Place } from '../components/Place'
 import { HiddenByMe } from '../components/collections/HiddenByMe'
 import { hiddenLocked, usePlayers } from '../lib/players'
-import { keys, useJobs, useSettings } from '../lib/queries'
+import { useJobs, useSettings } from '../lib/queries'
 import { allGames } from '../lib/allGames'
+import { useListActions } from '../components/collections/useListActions'
+import { LoadError } from '../components/LoadError'
 
 type ListKey = 'later' | 'gems' | 'wishlist' | 'staples' | 'hidden_by_me' | OverrideStatus
 type LaterSort = 'recent' | 'shortest'
@@ -77,25 +76,9 @@ function isList(v: string | null): v is ListKey {
  *  list it was drawn from, and old links still land there. */
 const listOf = (v: string | null) => (v === 'second_chance' ? 'abandoned' : v)
 
-const WISH_DONE: Record<WishAnswer, string> = {
-  suggested: 'back with the suggestions',
-  wishlisted: 'on your wishlist',
-  dismissed: 'not suggested again',
-  owned_elsewhere: 'noted that you own it, so not suggested again',
-}
-
-const SECOND_CHANCE_DONE: Record<SecondChanceAnswer, string> = {
-  willing: 'back on your shelf, for one more try',
-  still_no: 'out of picks for good',
-  not_for_me: 'never recommended again',
-}
-
 /** Your lists: Play later plus every status you've set, so a game you marked
  *  by accident (or on purpose) is always one click away. */
 export function ListsPage() {
-  const qc = useQueryClient()
-  const toast = useToast()
-  const offerNext = useOfferNextInSeries()
   const [params, setParams] = useSearchParams()
   const settings = useSettings()
   const wishOn = settings.data?.wishlist !== false
@@ -103,7 +86,6 @@ export function ListsPage() {
   const list: ListKey = isList(listParam) && (listParam !== 'wishlist' || wishOn) ? listParam : 'later'
   const sort: LaterSort = params.get('sort') === 'shortest' ? 'shortest' : 'recent'
   const [sheet, setSheet] = useState<GameView | null>(null)
-  const [busy, setBusy] = useState<Set<number>>(() => new Set())
 
   const later = useQuery({ queryKey: PLAY_LATER_KEY, queryFn: api.playLater })
   const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, staleTime: 30_000 })
@@ -176,17 +158,8 @@ export function ListsPage() {
   // Shelved or abandoned by UpNext rather than by you.
   const inferred = byStatus ? games.filter((g) => g.override == null).length : 0
 
-  // Resolves once the lists on screen have been fetched again.
-  const refresh = useCallback(
-    () =>
-      Promise.all(
-        [PLAY_LATER_KEY[0], 'games', 'stats', 'collections', 'history', 'game', 'second-chances'].map((key) =>
-          qc.invalidateQueries({ queryKey: [key] }),
-        ),
-      ),
-    [qc],
-  )
-
+  const { busy, wishBusy, refresh, removeLater, setStatus, answer, saveReasons, checkNow, findGems, updateWishlist, answerWish, addWish } =
+    useListActions()
   const onUpdated = useCallback(
     (g: GameView) => {
       setSheet((cur) => (cur && cur.id === g.id ? g : cur))
@@ -194,155 +167,6 @@ export function ListsPage() {
     },
     [refresh],
   )
-
-  // The row stays busy until the refreshed list is on screen, so its buttons
-  // can't be pressed again in the moment between the answer and the refresh.
-  const withBusy = async (id: number, f: () => Promise<void>) => {
-    setBusy((s) => new Set(s).add(id))
-    try {
-      await f()
-    } finally {
-      await refresh()
-      setBusy((s) => {
-        const next = new Set(s)
-        next.delete(id)
-        return next
-      })
-    }
-  }
-
-  const removeLater = (g: GameView) =>
-    withBusy(g.id, async () => {
-      try {
-        await api.removeFromLater(g.id)
-        qc.setQueryData<GameView[]>(PLAY_LATER_KEY, (cur) => cur?.filter((x) => x.id !== g.id))
-        toast.success(`Removed ${g.name}`, undefined, {
-          label: 'Undo',
-          onClick: () =>
-            void api
-              .saveForLater(g.id)
-              .then(refresh)
-              .catch((e) => toast.error(`Couldn't undo ${g.name}`, e instanceof Error ? e.message : undefined)),
-        })
-      } catch (e) {
-        toast.error(`Couldn't remove ${g.name}`, e instanceof Error ? e.message : undefined)
-      }
-    })
-
-  const setStatus = (g: GameView, next: OverrideStatus | null, reasons?: Reasons) =>
-    withBusy(g.id, async () => {
-      const prev = g.override
-      try {
-        await api.setOverride(g.id, next, reasons)
-        const word = overrideMeta(next)?.label
-        toast.success(next ? `${g.name}: ${word}` : `${g.name}: status cleared`, undefined, {
-          label: 'Undo',
-          onClick: () =>
-            void api
-              .setOverride(g.id, prev)
-              .then(refresh)
-              .catch((e) => toast.error(`Couldn't undo ${g.name}`, e instanceof Error ? e.message : undefined)),
-        })
-        offerNext(g.id, next)
-      } catch (e) {
-        toast.error(`Couldn't update ${g.name}`, e instanceof Error ? e.message : undefined)
-      }
-    })
-
-  const answer = (g: GameView, a: SecondChanceAnswer) =>
-    withBusy(g.id, async () => {
-      try {
-        await api.secondChance(g.id, { answer: a })
-        toast.success(`${g.name}: ${SECOND_CHANCE_DONE[a]}`, undefined, {
-          label: 'Undo',
-          onClick: () =>
-            void api
-              .secondChance(g.id, { undo: true })
-              .then(refresh)
-              .catch((e) => toast.error(`Couldn't undo ${g.name}`, e instanceof Error ? e.message : undefined)),
-        })
-      } catch (e) {
-        toast.error(`Couldn't answer for ${g.name}`, e instanceof Error ? e.message : undefined)
-      }
-    })
-
-  const saveReasons = async (g: GameView, codes: string[], note: string | null) => {
-    let ok = false
-    await withBusy(g.id, async () => {
-      try {
-        await api.secondChance(g.id, { reasons: { codes, note } })
-        ok = true
-      } catch (e) {
-        toast.error(`Couldn't save that for ${g.name}`, e instanceof Error ? e.message : undefined)
-      }
-    })
-    return ok
-  }
-
-  const checkNow = async () => {
-    try {
-      const job = await api.runTask('second_chances')
-      qc.setQueryData<JobsResponse>(keys.jobs, (old) => ({ current: job, recent: old?.recent ?? [] }))
-      toast.info('Checking second chances', 'Reading recent reviews first; Activity shows how far it is.')
-    } catch (e) {
-      toast.error("Couldn't start the check", e instanceof Error ? e.message : undefined)
-    }
-  }
-
-  const findGems = async () => {
-    try {
-      const job = await api.runTask('hidden_gems')
-      qc.setQueryData<JobsResponse>(keys.jobs, (old) => ({ current: job, recent: old?.recent ?? [] }))
-      toast.info('Finding hidden gems', 'The AI rates the games not rated yet; Activity shows how far it is.')
-    } catch (e) {
-      toast.error("Couldn't start finding hidden gems", e instanceof Error ? e.message : undefined)
-    }
-  }
-
-  const updateWishlist = async () => {
-    try {
-      const job = await api.runTask('wishlist')
-      qc.setQueryData<JobsResponse>(keys.jobs, (old) => ({ current: job, recent: old?.recent ?? [] }))
-      toast.info('Updating the wishlist', 'Reading your Steam wishlist and your series; Activity shows how far it is.')
-    } catch (e) {
-      toast.error("Couldn't start the update", e instanceof Error ? e.message : undefined)
-    }
-  }
-
-  const wishBusy = useMemo(() => new Set([...busy].filter((id) => id < 0).map((id) => -id)), [busy])
-
-  const answerWish = (e: WishlistEntry, a: WishAnswer) =>
-    // Wishlist rows aren't games, so their busy marks are negative.
-    withBusy(-e.id, async () => {
-      try {
-        qc.setQueryData(['wishlist'], await api.wishlistSet(e.id, a))
-        const prev = e.state
-        toast.success(`${e.name}: ${WISH_DONE[a]}`, undefined, {
-          label: 'Undo',
-          onClick: () =>
-            void api
-              .wishlistSet(e.id, prev === 'in_library' ? 'suggested' : prev)
-              .then((d) => qc.setQueryData(['wishlist'], d))
-              .catch((err) => toast.error(`Couldn't undo ${e.name}`, err instanceof Error ? err.message : undefined)),
-        })
-      } catch (err) {
-        toast.error(`Couldn't update ${e.name}`, err instanceof Error ? err.message : undefined)
-      }
-    })
-
-  const addWish = async (name: string) => {
-    try {
-      const before = new Set(wish.data?.wishlist.map((e) => e.id))
-      const d = await api.wishlistAdd({ name })
-      qc.setQueryData<WishlistResponse>(['wishlist'], d)
-      const added = d.wishlist.find((e) => !before.has(e.id))
-      toast.success(added ? `${added.name} is on your wishlist` : 'It was on your wishlist already')
-      return true
-    } catch (e) {
-      toast.error(`Couldn't add ${name}`, e instanceof ApiError || e instanceof Error ? e.message : undefined)
-      return false
-    }
-  }
 
   const choose = (k: ListKey) => {
     const next = new URLSearchParams(params)
@@ -511,13 +335,9 @@ export function ListsPage() {
       )}
 
       {q.error && !q.data && !(list === 'hidden_by_me' && hiddenLocked(hidden)) && (
-        <div className="py-10" role="alert">
-          <p className="text-[15px] text-ink">Couldn't load this list.</p>
-          <p className="mono mt-1">{(q.error as Error).message}</p>
-          <button type="button" className="btn-outline mt-4 h-11" onClick={() => q.refetch()} disabled={q.isFetching}>
-            {q.isFetching ? 'Trying again…' : 'Try again'}
-          </button>
-        </div>
+        <LoadError className="py-10" error={q.error} onRetry={() => q.refetch()} retrying={q.isFetching}>
+          Couldn't load this list.
+        </LoadError>
       )}
 
       {q.data && n === 0 && waiting === 0 && list !== 'gems' && list !== 'wishlist' && list !== 'hidden_by_me' && (

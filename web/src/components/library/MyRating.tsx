@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Star } from 'lucide-react'
-import { api, ApiError } from '../../api'
+import { api } from '../../api'
 import type { GameView } from '../../types'
 import { cx } from '../../lib/format'
 import { STAR_WORDS } from '../../lib/ratings'
 import { useToast } from '../useToast'
 import { invalidateLibrary } from './sheetActions'
+import { errorText } from '../../lib/errors'
 
 /** Your own rating of a game, 1 to 5 stars, on its page.
  *  Picks read it as part of your taste profile. */
@@ -22,7 +23,7 @@ export function MyRating({ game, onUpdated }: { game: GameView; onUpdated: (g: G
       qc.invalidateQueries({ queryKey: ['taste-sources'] })
       onUpdated(g)
     },
-    onError: (e) => toast.error('Couldn’t save your rating', e instanceof ApiError ? e.message : String(e)),
+    onError: (e) => toast.error('Couldn’t save your rating', errorText(e)),
   })
   const current = game.my_rating ?? null
   const shown = hover ?? current

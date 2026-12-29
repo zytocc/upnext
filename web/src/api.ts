@@ -8,7 +8,6 @@ import type {
   CopilotStatus,
   OpenAiKeyStatus,
   Config,
-  EnrichOptions,
   EnrichSource,
   GamesQuery,
   GamesResponse,
@@ -224,7 +223,6 @@ export const api = {
     request<WishlistResponse>('/api/v1/wishlist', { method: 'POST', body: JSON.stringify(body) }),
   wishlistSet: (id: number, state: Exclude<WishState, 'in_library'>) =>
     request<WishlistResponse>(`/api/v1/wishlist/${id}`, { method: 'PUT', body: JSON.stringify({ state }) }),
-  wishlistForget: (id: number) => request<WishlistResponse>(`/api/v1/wishlist/${id}`, { method: 'DELETE' }),
 
   /** The genres and mechanics a game is a way into for you now. */
   newToYou: (id: number) => request<{ ways: WayIn[] }>(`/api/v1/new-to-you/${id}`),
@@ -341,12 +339,6 @@ export const api = {
     }),
 
   enrichSources: () => request<EnrichSource[]>('/api/v1/enrich/sources'),
-
-  startEnrich: (options: EnrichOptions) =>
-    request<Job>('/api/v1/jobs', {
-      method: 'POST',
-      body: JSON.stringify({ kind: 'enrich', options }),
-    }),
 
   cancelJob: () => request<Job>('/api/v1/jobs/current/cancel', { method: 'POST' }),
 

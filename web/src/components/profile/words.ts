@@ -1,5 +1,5 @@
 import type { DiaryState, HabitKey, ReactionWhat, StatementKind, TasteOutcome } from '../../types'
-import { relativeTime } from '../../lib/format'
+import { relativeTime, plural } from '../../lib/format'
 import { MISS_REASONS } from '../../lib/ratings'
 
 /** How the evidence list says what a game was. */
@@ -84,15 +84,9 @@ export function reactionText(what: ReactionWhat, text: string | null): string {
   }
 }
 
-/** "the story, the music and co-op" */
-export function andList(items: string[]): string {
-  if (items.length <= 1) return items.join('')
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
-}
-
 /** "3 games", "1 game" */
 export function games(n: number): string {
-  return `${n.toLocaleString()} ${n === 1 ? 'game' : 'games'}`
+  return plural(n, 'game')
 }
 
 /** A pill-free toggle used for reasons and habits. */
@@ -108,12 +102,12 @@ export const DIARY_SENTENCE =
 export function diaryText(d: DiaryState): string {
   if (!d.on) {
     return d.rows + d.launches
-      ? `Off, so it records nothing new. It holds ${d.rows.toLocaleString()} ${d.rows === 1 ? 'hour' : 'hours'} of play over ${d.days.toLocaleString()} ${d.days === 1 ? 'day' : 'days'}, which still count until you delete them.`
+      ? `Off, so it records nothing new. It holds ${plural(d.rows, 'hour')} of play over ${plural(d.days, 'day')}, which still count until you delete them.`
       : `Off, and it holds nothing. ${DIARY_SENTENCE}`
   }
   const parts = [
     d.rows + d.launches
-      ? `On: ${d.rows.toLocaleString()} ${d.rows === 1 ? 'hour' : 'hours'} of play over ${d.days.toLocaleString()} ${d.days === 1 ? 'day' : 'days'}${d.launches ? `, and ${d.launches.toLocaleString()} ${d.launches === 1 ? 'launch' : 'launches'} from the Play button` : ''}.`
+      ? `On: ${plural(d.rows, 'hour')} of play over ${plural(d.days, 'day')}${d.launches ? `, and ${plural(d.launches, 'launch', 'launches')} from the Play button` : ''}.`
       : 'On, and nothing recorded yet: the first hour of play shows after the next reading.',
     d.last_reading ? `Last read from Steam ${relativeTime(d.last_reading)}.` : '',
     d.paused ? `Paused: ${d.paused}.` : '',

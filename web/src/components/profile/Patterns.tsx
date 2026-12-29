@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api'
 import type { TastePattern, TasteResponse } from '../../types'
-import { relativeTime } from '../../lib/format'
+import { relativeTime, andList } from '../../lib/format'
 import { dayText } from '../../lib/statuses'
 import { SentenceChoice } from '../SentenceMenu'
 import { Section, TextButton } from '../settings/parts'
-import { andList, games, OUTCOME } from './words'
+import { games, OUTCOME } from './words'
 
 const MIN_GAMES = ['3', '4', '5', '6', '8', '10']
 /** Two half-lives: how far back the games a pattern needs can be. */

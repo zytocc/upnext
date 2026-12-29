@@ -6,6 +6,7 @@ import { ConsentScreen } from './BacklogVerdict'
 import { cx, monthYear } from '../../lib/format'
 import { snapshotDay } from '../../lib/verdicts'
 import { keys } from '../../lib/queries'
+import { errorText } from '../../lib/errors'
 
 /** The texts shown before "More". */
 const FIRST_TEXTS = 3
@@ -58,7 +59,7 @@ function TurnOnNote() {
       qc.invalidateQueries({ queryKey: ['community-verdicts'] })
       qc.invalidateQueries({ queryKey: ['verdicts-community'] })
     },
-    onError: (e) => setNote(e instanceof Error ? e.message : String(e)),
+    onError: (e) => setNote(errorText(e)),
   })
   if (note) {
     return (
@@ -172,7 +173,7 @@ function Text({ t }: { t: ShownTextView }) {
           return
         }
       }
-      setNote(e instanceof ApiError ? e.message : String(e))
+      setNote(errorText(e))
     },
   })
   const accept = useMutation({
@@ -184,7 +185,7 @@ function Text({ t }: { t: ShownTextView }) {
     },
     onError: (e) => {
       setConsent(null)
-      setNote(e instanceof ApiError ? e.message : String(e))
+      setNote(errorText(e))
     },
   })
   const reasons = contract.data?.report_reasons ?? []
