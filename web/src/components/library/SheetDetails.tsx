@@ -253,7 +253,7 @@ export function Details({
               disabled={added.remove.isPending}
               onClick={() => added.remove.mutate(removing, { onSettled: () => setRemoving(null) })}
             >
-              {added.remove.isPending ? 'Removing…' : 'Remove'}
+              {added.remove.isPending ? 'Removing…' : 'Remove game'}
             </button>
             <button type="button" className="btn-quiet min-h-11 px-2" disabled={added.remove.isPending} onClick={() => setRemoving(null)}>
               Cancel

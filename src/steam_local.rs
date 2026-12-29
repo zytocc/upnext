@@ -1,8 +1,7 @@
 //! Steam library from the local Steam client's cache files, with no API key:
 //!
 //! - `config/loginusers.vdf`            -> SteamID64 of the most recent account
-//! - `appcache/packageinfo.vdf`         -> owned packages (binary KV), for the
-//!                                         account signed in last
+//! - `appcache/packageinfo.vdf`         -> the last account's packages (binary KV)
 //! - `steamapps/appmanifest_<appid>.acf` -> which account installed a game
 //! - `appcache/appinfo.vdf`             -> app name + type (binary KV)
 //! - `userdata/<account>/config/localconfig.vdf` -> playtime and last played
