@@ -50,7 +50,7 @@ impl ProgressSink for BarSink {
         }
         self.bar.set_position(p.done as u64);
         *self.message.lock().unwrap() = match &p.current {
-            Some(c) => format!("{} — {}", trunc(c, 40), p.message),
+            Some(c) => format!("{}: {}", trunc(c, 40), p.message),
             None => p.message.clone(),
         };
         self.show();
@@ -168,7 +168,7 @@ fn upper_first(s: &str) -> String {
 }
 
 /// The first Ctrl-C stops the job at its next check, so it's recorded as
-/// cancelled; a second one quits at once.
+/// canceled; a second one quits at once.
 fn stop_on_ctrl_c(job: &Arc<LiveJob>) {
     let job = Arc::downgrade(job);
     tokio::spawn(async move {
@@ -185,7 +185,7 @@ fn stop_on_ctrl_c(job: &Arc<LiveJob>) {
     });
 }
 
-/// A cancelled run says so plainly instead of "Error: cancelled".
+/// A canceled run says so plainly instead of "Error: canceled".
 pub(super) fn stopped<T>(status: JobStatus, result: Result<T>) -> Result<T> {
     match result {
         Err(_) if status == JobStatus::Cancelled => bail!("stopped before it finished. Run it again to carry on where it stopped."),

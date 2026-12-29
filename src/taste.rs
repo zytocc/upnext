@@ -1,8 +1,8 @@
 //! The taste profile: what UpNext knows about you as a player.
-//! Favourites, likes, dislikes, hard nos and habits are what you said; the
+//! Favorites, likes, dislikes, hard nos and habits are what you said; the
 //! patterns are counted from how you play and react, never guessed.
 //!
-//! A pattern compares the games you stuck with (favourites, staples, beaten,
+//! A pattern compares the games you stuck with (favorites, staples, beaten,
 //! played through, still played, chosen from picks and played) with the ones
 //! you left (shelved, abandoned, not for you, turned down in picks), by what
 //! they're like: review-tag values, genre and theme tags, and length. Old
@@ -97,8 +97,8 @@ impl Outcome {
     pub fn count_text(self, n: usize) -> String {
         let one = n == 1;
         let words = match self {
-            Self::Favourite if one => "favourite",
-            Self::Favourite => "favourites",
+            Self::Favourite if one => "favorite",
+            Self::Favourite => "favorites",
             Self::Staple if one => "staple",
             Self::Staple => "staples",
             Self::Beaten => "beaten",
@@ -129,7 +129,7 @@ fn game_reasons(g: &GameView) -> Vec<&'static str> {
 
 /// Which way a game counts, and from when (a mark from when you set it,
 /// anything else from when you last played it), or None when it says nothing
-/// about your taste. What you said wins: a favourite counts as kept, and a
+/// about your taste. What you said wins: a favorite counts as kept, and a
 /// game you marked Abandoned counts as left even if it's a staple.
 pub fn judge(g: &GameView, favourite: bool) -> Option<(Outcome, Option<i64>)> {
     if g.status == Status::NotGame {
@@ -177,7 +177,7 @@ pub fn judge(g: &GameView, favourite: bool) -> Option<(Outcome, Option<i64>)> {
 }
 
 /// How much a game's evidence counts now: half per half-life since `at`. A
-/// favourite always counts fully; a game with no date counts a half.
+/// favorite always counts fully; a game with no date counts a half.
 pub fn weight(outcome: Outcome, at: Option<i64>, rules: &TasteRules, now: i64) -> f64 {
     if outcome == Outcome::Favourite {
         return 1.0;
@@ -312,7 +312,7 @@ pub struct EvidenceGame {
     pub id: i64,
     pub name: String,
     pub outcome: Outcome,
-    /// When it counts from; None for favourites and games with no date.
+    /// When it counts from; None for favorites and games with no date.
     pub at: Option<i64>,
     pub weight: f64,
     /// The game reasons you gave for putting it down (`lifecycle::REASONS` codes).
@@ -665,7 +665,7 @@ pub async fn run_for_everyone(db: &Db, cfg: &crate::config::Config, sink: &dyn P
 
 /// The longest note kept with a statement, in characters.
 const MAX_NOTE: usize = 300;
-/// A favourite's reasons at most.
+/// A favorite's reasons at most.
 const MAX_WHY: usize = 16;
 
 /// Habits you can state: (about, what the answer is).
@@ -703,7 +703,7 @@ fn clean_note(note: Option<&str>) -> Result<Option<String>> {
     Ok(note.map(str::to_string))
 }
 
-/// A favourite's reasons: keys from `why_choices`, each once, any game's.
+/// A favorite's reasons: keys from `why_choices`, each once, any game's.
 fn check_why(why: Option<&Value>) -> Result<Value> {
     let Some(why) = why.filter(|w| !w.is_null()) else { return Ok(json!([])) };
     let Some(list) = why.as_array() else { bail!("why is a list of reasons") };
@@ -763,7 +763,7 @@ pub fn check_statement(db: &Db, p: PlayerId, b: &StatementBody) -> Result<NewSta
     let note = clean_note(b.note.as_deref())?;
     match kind {
         "favourite" => {
-            let Some(id) = b.title_id else { bail!("a favourite needs the game's title_id") };
+            let Some(id) = b.title_id else { bail!("a favorite needs the game's title_id") };
             if db.game(p, id)?.is_none() {
                 bail!("game id {id} is not in your library");
             }
@@ -794,7 +794,7 @@ pub fn check_statement(db: &Db, p: PlayerId, b: &StatementBody) -> Result<NewSta
 pub struct EditBody {
     /// A like, dislike or hard no turned into another of those.
     pub kind: Option<String>,
-    /// A favourite's reasons, or a habit's answer.
+    /// A favorite's reasons, or a habit's answer.
     pub why: Option<Value>,
     /// A new note; an empty one clears it.
     pub note: Option<String>,
@@ -891,7 +891,7 @@ fn lower_first(s: &str) -> String {
     }
 }
 
-/// How a favourite's reason reads: "the story", "tense", "Open World".
+/// How a favorite's reason reads: "the story", "tense", "Open World".
 pub fn why_label(key: &str) -> String {
     match key.split_once(':') {
         Some(("aspect", a)) => vocab::aspect_why(a).unwrap_or(a).to_string(),
@@ -901,7 +901,7 @@ pub fn why_label(key: &str) -> String {
     }
 }
 
-/// What a game can be a favourite for: what players praise about it, its
+/// What a game can be a favorite for: what players praise about it, its
 /// review-tag values, then its strongest tags.
 pub fn why_choices(g: &GameView) -> Vec<Choice> {
     let mut keys: Vec<String> = vec![];
@@ -941,7 +941,7 @@ pub fn most_played(games: &[GameView], now: i64) -> Vec<&GameView> {
 }
 
 /// About 12 of your most-played games, recent play weighted up, that
-/// aren't favourites yet: where choosing favourites starts.
+/// aren't favorites yet: where choosing favorites starts.
 pub fn suggestions<'a>(games: &'a [GameView], favourites: &HashSet<i64>, now: i64) -> Vec<&'a GameView> {
     most_played(games, now).into_iter().filter(|g| !favourites.contains(&g.id)).take(12).collect()
 }
@@ -985,13 +985,13 @@ pub fn subject_choices(games: &[GameView]) -> Vec<SubjectChoice> {
         .collect()
 }
 
-/// A favourite on the page.
+/// A favorite on the page.
 #[derive(Debug, Clone, Serialize)]
 pub struct FavouriteView {
     pub id: i64,
     pub game: GameView,
     pub why: Vec<Choice>,
-    /// What else it could be a favourite for.
+    /// What else it could be a favorite for.
     pub choices: Vec<Choice>,
     pub note: Option<String>,
     pub updated_at: i64,

@@ -79,7 +79,7 @@ contents:
     dst: /usr/lib/systemd/user/upnext.service
     file_info:
       mode: 0644
-  # In an rpm, the docs and licences are marked as such (%doc, %license);
+  # In an rpm, the docs and licenses are marked as such (%doc, %license);
   # nfpm leaves files with those types out of a deb, so it gets them plain.
   - src: README.md
     dst: /usr/share/doc/upnext/README.md
@@ -101,7 +101,7 @@ contents:
     packager: deb
     file_info:
       mode: 0644
-  # The licences and notices of the crates and npm packages built into the
+  # The licenses and notices of the crates and npm packages built into the
   # programs (contrib/notices/generate.mjs).
   - src: THIRD_PARTY_NOTICES.txt
     dst: /usr/share/doc/upnext/THIRD_PARTY_NOTICES.txt
@@ -138,7 +138,7 @@ contents:
     packager: rpm
     file_info:
       mode: 0644
-  # Debian's policy wants the licence in this file of every package.
+  # Debian's policy wants the license in this file of every package.
   - src: contrib/linux/copyright
     dst: /usr/share/doc/upnext/copyright
     packager: deb

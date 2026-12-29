@@ -18,7 +18,7 @@ You own more games than you'll ever finish, and choosing one takes longer than i
 [/list]
 
 [h2]It learns what you like, in the open[/h2]
-A taste profile you can read and edit: favourites and why, likes, hard nos, habits, and routines for the nights you play with friends or on the couch.
+A taste profile you can read and edit: favorites and why, likes, hard nos, habits, and routines for the nights you play with friends or on the couch.
 
 [h2]Made for the couch too[/h2]
 Big screen is UpNext with large type and one focus you move with a controller. The "UpNext" launch option opens it, on a Steam Deck in Gaming mode, in Big Picture or at the desk; "UpNext (desktop window)" opens the usual window. Press Play on a pick and UpNext steps aside while Steam starts the game.
@@ -30,4 +30,4 @@ The suggestions come from an AI you choose and set up yourself: your own Claude 
 Everything UpNext knows stays in a database on your computer. There's no UpNext server, no account and no analytics. It talks only to the stores and game databases it reads, and to the AI you chose, which gets only what the task needs: never your keys, your Steam ID, account names or sign-ins. UpNext's privacy page lists every service and what each is sent.
 
 [h2]Free and open source[/h2]
-UpNext is free, with no ads or purchases, and its source is public under the MIT or Apache 2.0 licence. It is made by UpNext contributors and provided as is, with no support or warranty; questions and bug reports go to the project's issues on GitHub.
+UpNext is free, with no ads or purchases, and its source is public under the MIT or Apache 2.0 license. It is made by UpNext contributors and provided as is, with no support or warranty; questions and bug reports go to the project's issues on GitHub.

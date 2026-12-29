@@ -12,7 +12,7 @@ A verdict goes with your player's random key, made on your first send, and never
 
 ## Taking it down
 
-**Take down** on the game page withdraws a verdict. **Take down all my verdicts** in Settings › Library data withdraws them all and forgets your key. A withdrawn verdict is gone from the service within a week, but copies people already downloaded can't be recalled.
+**Take down** on the game page withdraws a verdict. **Take down all** in Settings › Library data withdraws them all and forgets your key. A withdrawn verdict is gone from the service within a week, but copies people already downloaded can't be recalled.
 
 ## Reading other players' verdicts
 

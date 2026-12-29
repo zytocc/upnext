@@ -5,13 +5,13 @@ import { pinOk } from '../../lib/players'
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'ok'] as const
 
 /** A PIN: typed, or tapped on the pad (a phone, a controller in big screen).
- *  Four to eight digits; OK sends it. A wrong one clears the field and shows
+ *  Four to eight digits; the last key sends it. A wrong one clears the field and shows
  *  the server's reason under it. */
 export function PinPad({
   label,
   busy = false,
   error,
-  submitLabel = 'OK',
+  submitLabel = 'Unlock',
   onSubmit,
 }: {
   label: string

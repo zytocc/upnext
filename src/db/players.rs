@@ -37,7 +37,7 @@ impl std::fmt::Display for PlayerId {
     }
 }
 
-/// The colours new players are given, in order. The picker shows each
+/// The colors new players are given, in order. The picker shows each
 /// player's card in theirs.
 pub const COLOURS: [&str; 8] = ["#4f8cff", "#f2994a", "#27ae60", "#bb6bd9", "#eb5757", "#2bb3c0", "#e2b93b", "#9b8579"];
 
@@ -785,7 +785,7 @@ impl Db {
         })
     }
 
-    /// Add a player with the next colour. Their library starts as whatever
+    /// Add a player with the next color. Their library starts as whatever
     /// is shared with everyone.
     pub fn add_player(&self, name: &str) -> Result<PlayerId> {
         let name = name.trim();

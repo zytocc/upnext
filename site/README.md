@@ -1,6 +1,6 @@
 # upnext.games
 
-UpNext's website: one page in plain HTML and CSS, with no build step, no outside scripts or fonts, and no trackers. `main.js` only types the example requests and adds copy buttons. The colours and fonts are the app's own (`web/src/index.css`), with the fonts' licences in `fonts/`.
+UpNext's website: one page in plain HTML and CSS, with no build step, no outside scripts or fonts, and no trackers. `main.js` only types the example requests and adds copy buttons. The colors and fonts are the app's own (`web/src/index.css`), with the fonts' licenses in `fonts/`.
 
 To look at it, serve the folder (`python3 -m http.server -d site 8080`) and open http://127.0.0.1:8080.
 

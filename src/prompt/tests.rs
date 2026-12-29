@@ -371,7 +371,7 @@ fn familiar_and_second_chance_words_are_whole_words() {
         ("something familiar", true),
         ("my usual", true),
         ("what I usually play", true),
-        ("an old favourite, again", true),
+        ("an old favorite, again", true),
         ("one of my favourites", true),
         ("feeling nostalgic", true),
         ("nostalgically speaking", true),
@@ -503,7 +503,7 @@ const SATURDAY: i64 = 1_791_028_800;
 /// Wednesday 2026-09-30, noon UTC: a weeknight in every time zone.
 const WEDNESDAY: i64 = SATURDAY - 3 * 86_400;
 
-/// A profile on the test library: Hollow Knight a favourite for its
+/// A profile on the test library: Hollow Knight a favorite for its
 /// exploration, cozy games liked, hard games disliked, action games and
 /// jump scares hard nos, a drift pattern, and the weekend's habits.
 fn profile(games: &[GameView]) -> crate::taste::Profile {
@@ -545,7 +545,7 @@ fn hard_nos_leave_the_pool_but_never_a_favourite() {
     let mut names: Vec<&str> = built.candidates.values().map(|g| g.name.as_str()).collect();
     names.sort();
     // Hades, Hades II and Dishonored are action games; Hollow Knight is
-    // one too, but a favourite.
+    // one too, but a favorite.
     assert_eq!(names, ["Celeste", "Control", "Hollow Knight", "Rise of Nations", "Stardew Valley", "The Witcher"]);
     assert!(!built.prefix.contains("Hades"), "hard nos aren't even listed");
     let without = build(&input(&games, ""));
@@ -580,7 +580,7 @@ fn likes_dislikes_patterns_and_favourites_move_the_ranking() {
 /// Your ratings of games as picks read them: About me lists
 /// the high and low ones, a rated candidate says so on its line, and
 /// they move the ranking. A game you rated highly counts like a
-/// favourite, one you rated low softly against games like it.
+/// favorite, one you rated low softly against games like it.
 #[test]
 fn game_ratings_reach_about_me_the_lines_and_the_ranking() {
     let (_dir, mut games) = library();
@@ -611,11 +611,11 @@ fn game_ratings_reach_about_me_the_lines_and_the_ranking() {
     let (stardew, celeste) = (with.explain(game("Stardew Valley")), with.explain(game("Celeste")));
     assert_eq!((stardew.points(Factor::YourRating), celeste.points(Factor::YourRating)), (5.0, -5.0));
     assert!(!with.explain(game("Control")).counted(Factor::YourRating));
-    // Dishonored shares three things with Hollow Knight, as with a favourite.
+    // Dishonored shares three things with Hollow Knight, as with a favorite.
     let dishonored = with.explain(game("Dishonored"));
     assert_eq!((dishonored.points(Factor::RatedHigh), dishonored.like_rated.clone()), (6.0, Some(("Hollow Knight".to_string(), 5))));
     assert!(!with.explain(game("Hollow Knight")).counted(Factor::RatedHigh), "not like itself");
-    // A favourite already counted leaves the rating's likeness out.
+    // A favorite already counted leaves the rating's likeness out.
     let fav = profile(&games);
     let both = Ranking::new("", false, 1).with_profile(Some(&fav), WEDNESDAY).explain(game("Dishonored"));
     assert_eq!((both.points(Factor::Favourites), both.counted(Factor::RatedHigh)), (6.0, false));

@@ -86,13 +86,13 @@ export function VerdictsRow() {
           {o && (o.verdicts.length > 0 || o.has_key) && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <button type="button" className="btn-outline" disabled={!o.service || refresh.isPending} onClick={() => refresh.mutate()}>
-                {refresh.isPending ? 'Checking…' : 'Check what the service has'}
+                {refresh.isPending ? 'Checking…' : 'Check service'}
               </button>
               {sure ? (
                 <>
                   <span className="text-[13.5px] text-muted">Take every verdict down and forget your key?</span>
                   <button type="button" className="btn-outline text-bad" disabled={takeAll.isPending} onClick={() => takeAll.mutate()}>
-                    Take them all down
+                    Take down
                   </button>
                   <button type="button" className="btn-quiet h-9 px-2 text-[13.5px]" onClick={() => setSure(false)}>
                     Keep them
@@ -100,7 +100,7 @@ export function VerdictsRow() {
                 </>
               ) : (
                 <button type="button" className="btn-outline" disabled={!o.service} onClick={() => setSure(true)}>
-                  Take down all my verdicts
+                  Take down all
                 </button>
               )}
             </div>

@@ -167,7 +167,7 @@ def main() -> int:
     (bin_dir / MARKER).write_text(MARKER_TEXT)
 
     # The pieces loaded by path rather than by soname, each with the file it
-    # came from, for its package's licence.
+    # came from, for its package's license.
     sources: dict[Path, Path] = {}
 
     def take(src: Path, dst: Path) -> None:
@@ -270,7 +270,7 @@ def main() -> int:
     (out / "upnext.sh").write_text(launcher)
     (out / "upnext.sh").chmod(0o755)
 
-    # The release archive's own files (licences, third-party notices, README,
+    # The release archive's own files (licenses, third-party notices, README,
     # CHANGELOG).
     for extra in sorted(args.bin_dir.iterdir()):
         if extra.is_file() and extra.suffix.lower() in (".md", ".txt", "") and extra.name.upper().startswith(
@@ -286,7 +286,7 @@ def main() -> int:
                 sys.exit(f"neither {args.bin_dir} nor the checkout has {name}; the depot would lack it")
             shutil.copyfile(fallback, out / name)
 
-    # The bundled libraries' licences, and their packages and versions, whose
+    # The bundled libraries' licenses, and their packages and versions, whose
     # sources each release with a Steam build carries (fetch-sources.py).
     packages: set[str] = set()
     for dst, src in sorted(sources.items()):
@@ -294,7 +294,7 @@ def main() -> int:
             continue
         pkg = package_of(src)
         if pkg is None:
-            sys.exit(f"no package installed {src}; the depot's licences would be incomplete")
+            sys.exit(f"no package installed {src}; the depot's licenses would be incomplete")
         packages.add(pkg)
     licenses = out / "share" / "licenses"
     rows = []
@@ -303,7 +303,7 @@ def main() -> int:
     for pkg in sorted(packages):
         name = pkg.split(":")[0]
         copyright_file = Path("/usr/share/doc") / name / "copyright"
-        # A library whose licence can't go beside it can't be shipped: the
+        # A library whose license can't go beside it can't be shipped: the
         # LGPL asks for its text with every copy.
         if not copyright_file.is_file():
             unlicensed.append(f"{pkg} ({copyright_file})")
@@ -317,7 +317,7 @@ def main() -> int:
         sys.exit("these packages have no copyright file, so the depot can't carry their licences:\n  " + "\n  ".join(unlicensed))
     licenses.mkdir(parents=True, exist_ok=True)
     # Debian's copyright files name the LGPL, the GPL and other common
-    # licences by their path on the build machine instead of quoting them,
+    # licenses by their path on the build machine instead of quoting them,
     # so the texts they point at go in the depot as well.
     # Some files spell a name that isn't there ("GPL-2.0" for "GPL-2"), and a
     # few name one that doesn't exist at all, which is reported and skipped.
@@ -325,7 +325,7 @@ def main() -> int:
         texts = [Path("/usr/share/common-licenses") / n for n in (licence, re.sub(r"\.0$", "", licence))]
         text = next((t for t in texts if t.is_file()), None)
         if text is None:
-            print(f"warning: a copyright file names /usr/share/common-licenses/{licence}, which isn't on this computer", file=sys.stderr)
+            print(f"warning: a copyright file names /usr/share/common-licenses/{license}, which isn't on this computer", file=sys.stderr)
             continue
         (licenses / "common-licenses").mkdir(exist_ok=True)
         shutil.copyfile(text.resolve(), licenses / "common-licenses" / text.name)
@@ -355,8 +355,8 @@ def main() -> int:
         + (distro.group(1) if distro else "the build machine's distribution")
         + ", unchanged except for their RPATH and, in libwebkit2gtk-4.1, the helper programs' folder.\n"
         + where
-        + "Each package's licence is in its folder here, and the common licences those name are in common-licenses/.\n"
-        + "UpNext's own licences, and the notices of the crates and npm packages built into its programs"
+        + "Each package's license is in its folder here, and the common licenses those name are in common-licenses/.\n"
+        + "UpNext's own licenses, and the notices of the crates and npm packages built into its programs"
         + " (THIRD_PARTY_NOTICES.txt), are in the depot's top folder.\n\n"
         + "".join(rows)
     )

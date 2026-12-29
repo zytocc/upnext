@@ -1,9 +1,9 @@
 /** What "Hide this game" does, as docs/players.md's "Hiding games" says it:
  *  shown under Lists › Hidden by me with several players. */
 const HIDING_HELP = [
-  'Hide this game keeps a game out of sight. Just from me takes it out of your own library, search and picks; nobody else is affected. From everyone else keeps your copy out of every other player’s UpNext: they won’t see it in their library, search, picks or statistics, unless they own it themselves. From everyone does both.',
-  'Hiding isn’t the same as Not for me: it doesn’t tell UpNext anything about your taste. Everything you hid is listed here, where you can unhide it; if you have a PIN, it asks for it again.',
-  'It’s hidden in UpNext only, so anyone who can open this computer’s files can still find it. To keep a game out of UpNext completely, hide it in Steam.',
+  'Just from me takes a game out of your library, search and picks. From everyone else keeps your copy out of every other player’s UpNext, unless they own the game too. From everyone does both.',
+  'Hiding says nothing about your taste; Not for me does. Hidden games are listed here, behind your PIN if you have one.',
+  'Anyone who can open this computer’s files can still find a hidden game. To keep a game out of UpNext completely, hide it in Steam.',
 ]
 
 export function HidingHelp() {

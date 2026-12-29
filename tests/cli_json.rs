@@ -262,7 +262,7 @@ fn jobs_settings_players_and_tokens_from_a_terminal() {
     assert!(ok(&upnext(d, &["token", "list"]), "token list").contains("No tokens."));
 
     let taste = ok(&upnext(d, &["taste"]), "taste");
-    assert!(taste.contains("Favourites") && taste.contains("Hard nos"), "{taste}");
+    assert!(taste.contains("Favorites") && taste.contains("Hard nos"), "{taste}");
     assert!(ok(&upnext(d, &["seed", "status"]), "seed status").contains("No shared data in use."));
     let verdicts = json(&upnext(d, &["verdicts", "list", "--json"]), "verdicts list");
     assert_eq!((&verdicts["has_key"], &verdicts["verdicts"]), (&false.into(), &serde_json::json!([])), "{verdicts}");

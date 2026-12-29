@@ -47,9 +47,9 @@ async fn page(State(state): State<AppState>, Me(me): Me) -> ApiResult<Value> {
     Ok(Json(v))
 }
 
-/// Something you said: a favourite, a like, dislike or hard no, or a habit.
+/// Something you said: a favorite, a like, dislike or hard no, or a habit.
 #[utoipa::path(post, path = "/taste/statements", tag = "taste", operation_id = "taste_statement_create",
-    description = "Something you said: a favourite, a like, dislike or hard no, or a habit.",
+    description = "Something you said: a favorite, a like, dislike or hard no, or a habit.",
     request_body = crate::taste::StatementBody,
     responses((status = 201, body = Object, description = "The statement row"), (status = 400, description = "A statement it can't take")))]
 async fn create(State(state): State<AppState>, Me(me): Me, Json(body): Json<StatementBody>) -> Result<(StatusCode, Json<Value>), ApiError> {

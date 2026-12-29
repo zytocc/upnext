@@ -4,15 +4,15 @@
 //!
 //! The build runs in a database of its own (`UPNEXT_DATA_DIR` set to an
 //! empty folder), never in a library: the list comes from SteamSpy's
-//! catalogue, so nothing in the data says what anyone owns. Its titles are
-//! copies of a "catalogue" source with their Steam appids, so the usual
+//! catalog, so nothing in the data says what anyone owns. Its titles are
+//! copies of a "catalog" source with their Steam appids, so the usual
 //! enrich runs on them unchanged:
 //!
-//! 1. [`build`]: SteamSpy's catalogue, most owned first, and the Steam
+//! 1. [`build`]: SteamSpy's catalog, most owned first, and the Steam
 //!    store's type for each title, until the list holds enough games (no
 //!    DLC, soundtracks or tools). About five hours of store requests.
 //! 2. [`fetch`]: the reviews (about nine hours) and the GOG ids, from
-//!    Wikidata and, by the store page's slug, from GOG's catalogue, so GOG
+//!    Wikidata and, by the store page's slug, from GOG's catalog, so GOG
 //!    copies match too.
 //! 3. [`generate`]: the summaries, on the AI the build database's settings
 //!    name, then once more for any that copied a review word for word.
@@ -35,14 +35,14 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-/// The launcher and the source of the build's titles: SteamSpy's catalogue,
+/// The launcher and the source of the build's titles: SteamSpy's catalog,
 /// not anyone's library.
 pub const CATALOGUE: &str = "catalogue";
 /// How many games the shared data covers (decided 2026-09-30).
 pub const DEFAULT_COUNT: usize = 10_000;
 /// Marks a database as a build of the shared data, with the day it started.
 const MARK: &str = "seed_build";
-/// Apps on a page of SteamSpy's catalogue.
+/// Apps on a page of SteamSpy's catalog.
 const PAGE: usize = 1000;
 /// What a summary that copied a review is asked again with.
 pub const OWN_WORDS: &str = "One more firm rule: the last summaries written for these games repeated a review word for \
@@ -138,7 +138,7 @@ fn rank(mut apps: Vec<Listed>) -> Vec<Listed> {
     apps
 }
 
-/// SteamSpy's catalogue as far as `pages` pages, ranked. Pages fetched
+/// SteamSpy's catalog as far as `pages` pages, ranked. Pages fetched
 /// before are read from the work folder; a page past the end is kept too,
 /// empty, and nothing after it is asked for.
 async fn catalogue(clients: &Clients, dir: &Path, pages: usize, sink: &dyn ProgressSink) -> Result<Vec<Listed>> {
@@ -149,8 +149,8 @@ async fn catalogue(clients: &Clients, dir: &Path, pages: usize, sink: &dyn Progr
             read_json(&file)?
         } else {
             cancelled(sink)?;
-            sink.log(format!("SteamSpy's catalogue, page {} of {pages} (SteamSpy allows one a minute)", page + 1));
-            let apps = clients.spy.all_page(page as u32).await.context("SteamSpy's catalogue")?;
+            sink.log(format!("SteamSpy's catalog, page {} of {pages} (SteamSpy allows one a minute)", page + 1));
+            let apps = clients.spy.all_page(page as u32).await.context("SteamSpy's catalog")?;
             write_file(&file, &serde_json::to_vec(&apps)?)?;
             apps
         };
@@ -196,19 +196,19 @@ fn is_game(types: &HashMap<u32, Option<String>>, appid: u32) -> bool {
 pub struct Built {
     /// Games in the build now.
     pub games: usize,
-    /// Apps of the catalogue read so far.
+    /// Apps of the catalog read so far.
     pub listed: usize,
     /// Apps above the last game chosen that aren't games (DLC, soundtracks,
     /// tools) or have no store page.
     pub skipped: usize,
 }
 
-/// Put the `count` most-owned games of SteamSpy's catalogue in the build:
-/// rank the catalogue, ask the Steam store what the top ones are, and take
+/// Put the `count` most-owned games of SteamSpy's catalog in the build:
+/// rank the catalog, ask the Steam store what the top ones are, and take
 /// more of the list until enough of them are games.
 pub async fn build(db: &Db, cfg: &Config, clients: &Clients, count: usize, sink: &dyn ProgressSink) -> Result<Built> {
     let dir = work_dir(cfg);
-    // About one app in ten at the top of the catalogue isn't a game.
+    // About one app in ten at the top of the catalog isn't a game.
     let mut pages = (count * 13 / 10).div_ceil(PAGE).max(1);
     let mut list = catalogue(clients, &dir, pages, sink).await?;
     let mut take = count.min(list.len());
@@ -247,7 +247,7 @@ pub async fn build(db: &Db, cfg: &Config, clients: &Clients, count: usize, sink:
         }
         let next = want.min(list.len());
         if next <= take {
-            sink.log(format!("SteamSpy's catalogue has no more apps: the build has {}", crate::enrich::plural(games, "game", "games")));
+            sink.log(format!("SteamSpy's catalog has no more apps: the build has {}", crate::enrich::plural(games, "game", "games")));
             break;
         }
         take = next;
@@ -306,8 +306,8 @@ fn gog_pages_file(cfg: &Config) -> PathBuf {
     work_dir(cfg).join("gog-store-pages.json")
 }
 
-/// What GOG's catalogue answered for each store page's slug: its product
-/// id, or None when the catalogue lists no product with that slug. A
+/// What GOG's catalog answered for each store page's slug: its product
+/// id, or None when the catalog lists no product with that slug. A
 /// "none" is kept for good: deleting the file has the next run ask every
 /// slug again.
 fn gog_slug_ids_file(cfg: &Config) -> PathBuf {
@@ -317,7 +317,7 @@ fn gog_slug_ids_file(cfg: &Config) -> PathBuf {
 /// GOG product ids by Steam appid, kept in the work folder: None where
 /// there is none. Wikidata gives a product id for next to no game, but the
 /// slug of the GOG store page for many, so the ids it lacks are looked up by
-/// that slug in GOG's own catalogue. Each appid is asked of Wikidata once,
+/// that slug in GOG's own catalog. Each appid is asked of Wikidata once,
 /// and each slug of GOG once. A failed request is logged and stops that
 /// step for this run, leaving what was found before it: how many games have
 /// an id, and the failed steps.
@@ -360,7 +360,7 @@ async fn wikidata_gog_ids(
             }
         };
         for a in chunk {
-            // An id found in GOG's catalogue on an earlier run is kept.
+            // An id found in GOG's catalog on an earlier run is kept.
             match found.ids.get(a) {
                 Some(id) => _ = known.insert(*a, Some(id.clone())),
                 None => _ = known.entry(*a).or_insert(None),
@@ -381,13 +381,13 @@ async fn wikidata_gog_ids(
     Ok(failed)
 }
 
-/// Looks up in GOG's catalogue the store page of every game Wikidata gives
+/// Looks up in GOG's catalog the store page of every game Wikidata gives
 /// a page and no product id, one search per slug not asked before, and
 /// gives each such game its page's id. An id that would go to two games
 /// (two Steam apps sharing a store page) is left out rather than guessed,
 /// since the shared data finds a GOG copy's entry by it. A search GOG
 /// refuses as a request (HTTP 400 for "breach and clear", every time) is a
-/// miss for that slug, logged and kept like one not in the catalogue, and
+/// miss for that slug, logged and kept like one not in the catalog, and
 /// the run carries on; 1 when a lookup failed otherwise (no answer, too
 /// many requests, any other HTTP error, or GOG's own trouble), which stops
 /// the lookups and leaves that slug to ask again next run.
@@ -406,8 +406,8 @@ async fn catalogue_gog_ids(
     let ask: BTreeSet<String> = wanted(known).into_iter().map(|(_, slug)| slug).filter(|s| !by_slug.contains_key(s)).collect();
     let mut failed = 0;
     if !ask.is_empty() {
-        sink.log(format!("GOG ids from GOG's catalogue for {}", crate::enrich::plural(ask.len(), "store page", "store pages")));
-        let mut progress = Progress { total: ask.len(), done: 0, current: None, message: "GOG ids from GOG's catalogue".into() };
+        sink.log(format!("GOG ids from GOG's catalog for {}", crate::enrich::plural(ask.len(), "store page", "store pages")));
+        let mut progress = Progress { total: ask.len(), done: 0, current: None, message: "GOG ids from GOG's catalog".into() };
         let (mut found, mut unlisted, mut refused) = (0, 0, 0);
         for slug in &ask {
             // Stopped: what was found so far is kept, as after a failure.
@@ -425,12 +425,12 @@ async fn catalogue_gog_ids(
                     by_slug.insert(slug.clone(), id);
                 }
                 Err(e) if refused_search(&e) => {
-                    sink.log(format!("GOG's catalogue refused the search for {slug}, which is left without an id: {e:#}"));
+                    sink.log(format!("GOG's catalog refused the search for {slug}, which is left without an id: {e:#}"));
                     refused += 1;
                     by_slug.insert(slug.clone(), None);
                 }
                 Err(e) => {
-                    sink.log(format!("GOG ids from GOG's catalogue failed: {e:#}"));
+                    sink.log(format!("GOG ids from GOG's catalog failed: {e:#}"));
                     failed = 1;
                     break;
                 }
@@ -444,7 +444,7 @@ async fn catalogue_gog_ids(
         }
         write_file(&path, &serde_json::to_vec(&by_slug)?)?;
         sink.log(format!(
-            "GOG ids from GOG's catalogue: {found} of {} found; {unlisted} not in the catalogue (off sale, renamed, or sold only in an edition){}",
+            "GOG ids from GOG's catalog: {found} of {} found; {unlisted} not in the catalog (off sale, renamed, or sold only in an edition){}",
             crate::enrich::plural(progress.done, "store page", "store pages"),
             if refused > 0 { format!("; {} by GOG", crate::enrich::plural(refused, "search refused", "searches refused")) } else { String::new() }
         ));

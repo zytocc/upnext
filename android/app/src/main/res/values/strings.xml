@@ -21,7 +21,7 @@
     <string name="not_an_address">That isn\'t an address. Try den.lan, 192.168.0.42:8787 or a full https:// address.</string>
     <string name="not_an_upnext_code">That isn\'t an UpNext QR code. Open Settings › Devices and API on the computer and choose Add a device.</string>
     <string name="computers_help">Away from home, this network can\'t see the computer: use Add by address, or scan the QR code from Settings › Devices and API.</string>
-    <string name="licences">Open-source licences</string>
+    <string name="licences">Open-source licenses</string>
     <string name="opening">Opening %1$s…</string>
     <string name="unreachable">Couldn\'t open %1$s. %2$s</string>
     <string name="revoked_there">%1$s no longer allows this device. Ask it again.</string>
@@ -40,20 +40,20 @@
     <string name="denied">%1$s said no.</string>
     <string name="expired">Nobody answered in time. Ask again, then tap Allow on the computer.</string>
     <string name="ask_again">Ask again</string>
-    <string name="ask_to_be_allowed">Ask to be allowed</string>
-    <string name="type_a_code_instead">Type a code instead</string>
+    <string name="ask_to_be_allowed">Ask for access</string>
+    <string name="type_a_code_instead">Enter a code</string>
     <string name="type_a_code_help">On the computer, Settings › Devices and API, Add a device shows a six-digit code.</string>
     <string name="code_hint">Six-digit code</string>
     <string name="code_is_six_digits">The code is six digits.</string>
     <string name="pair">Pair</string>
     <string name="pairing_with_code">Pairing with the code…</string>
-    <string name="keystore_failed">This device\'s keystore couldn\'t keep the token safely, so it wasn\'t saved. The computer lists this device already: remove it there in Settings › Devices and API, then restart this device and try again. Until then, open UpNext in the browser.</string>
+    <string name="keystore_failed">This device couldn\'t store its access key safely. Remove the device on the computer in Settings › Devices and API, restart this device and try again, or open UpNext in the browser.</string>
     <string name="found_elsewhere_title">%1$s answered from a new address</string>
-    <string name="found_elsewhere">%1$s can\'t be opened at %2$s, where it was last opened: nothing answers there, or another UpNext does. An UpNext with its id answers at %3$s. Anyone on this network could copy that id, so use the new address only if you expect %1$s there (it changed networks, or the router gave it a new address).</string>
+    <string name="found_elsewhere">%1$s no longer answers at %2$s. An UpNext with its id answers at %3$s. Someone on this network could copy that id, so use the new address only if you know %1$s moved.</string>
     <string name="found_elsewhere_short">%1$s answered from a new address.</string>
     <string name="use_new_address">Use the new address</string>
     <string name="not_allowed_there">the UpNext at the new address doesn\'t allow this device</string>
-    <string name="something_went_wrong">Something went wrong. Try again.</string>
+    <string name="something_went_wrong">UpNext couldn\'t finish that. Try again.</string>
 
     <!-- UpNext itself. -->
     <string name="play_on_computer">Start the game on %1$s: a phone can\'t open the game\'s launcher.</string>

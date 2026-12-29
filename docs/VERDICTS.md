@@ -4,7 +4,7 @@ Backlog verdicts are players' short answers about how a game fits a backlog and 
 
 These pages are the contract between UpNext and that service. The service in `services/verdicts/` follows it, and anyone can run their own and point UpNext at it. The machine-readable half is [`verdicts-contract.json`](verdicts-contract.json), which `upnext verdicts contract` prints and a test keeps current. Where the pages and the code disagree, `src/verdicts/` is right.
 
-- [Consent and keys](verdicts/consent.md): the licence, the consent screen and the key a player sends with
+- [Consent and keys](verdicts/consent.md): the license, the consent screen and the key a player sends with
 - [A verdict](verdicts/verdict.md): its fields, what UpNext fills in, and the text checks
 - [The published snapshot](verdicts/snapshot.md): its files, and how an install reads them
 - [How the service decides](verdicts/service.md): holds, brigading and withdrawals
@@ -17,7 +17,7 @@ Every path is relative to `verdicts_url`. Bodies are JSON, at most 8 KB. Errors 
 
 | Status | When |
 |---|---|
-| `400` | The body isn't a verdict: an unknown field, a missing or unknown answer, a text check, a licence other than `CC0-1.0`, a consent version older than the oldest the service accepts |
+| `400` | The body isn't a verdict: an unknown field, a missing or unknown answer, a text check, a license other than `CC0-1.0`, a consent version older than the oldest the service accepts |
 | `401` | No key, or not a key's shape |
 | `403` | The key is blocked; its writes are refused and its verdicts leave the next snapshot |
 | `404` | No such verdict of this key |

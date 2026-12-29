@@ -1,7 +1,7 @@
-// Writes THIRD_PARTY_NOTICES.txt, the licences and notices of everything
+// Writes THIRD_PARTY_NOTICES.txt, the licenses and notices of everything
 // built into UpNext's programs and web UI, and the Android app's own
 // android/app/src/main/assets/third_party_notices.txt. Every release
-// artefact carries the first (docs/dev/RELEASE.md, "Third-party notices"),
+// artifact carries the first (docs/dev/RELEASE.md, "Third-party notices"),
 // and the programs serve it at /third-party-notices.txt, which Settings ›
 // About links to.
 //
@@ -16,18 +16,18 @@
 //
 // - The Rust crates: `cargo about generate` with contrib/notices/about.toml
 //   lists the crates the release targets build into the two programs (no
-//   build or dev dependencies) and the licence it picked from each crate's
-//   SPDX expression. Each crate's own licence, copyright and notice files go
-//   in as they are, apart from the text of a licence the crate offers as an
+//   build or dev dependencies) and the license it picked from each crate's
+//   SPDX expression. Each crate's own license, copyright and notice files go
+//   in as they are, apart from the text of a license the crate offers as an
 //   alternative and wasn't picked under; cargo-about's standard text stands
-//   in for a licence the crate has no file for. Where that text is a
+//   in for a license the crate has no file for. Where that text is a
 //   template ("Copyright (c) <year> <copyright holders>"), the crate's real
 //   copyright lines come from contrib/notices/copyrights.txt, and a crate
 //   that isn't there stops the script. UpNext's own crate is left out: its
-//   licences are LICENSE-MIT and LICENSE-APACHE.
+//   licenses are LICENSE-MIT and LICENSE-APACHE.
 // - The web UI: every package web/package-lock.json doesn't mark as a
 //   development one, plus the build tools whose own code ends up in the
-//   bundle (BUNDLED_TOOLS), with the licence files in web/node_modules. The
+//   bundle (BUNDLED_TOOLS), with the license files in web/node_modules. The
 //   fonts are three of those packages, each with the OFL and its copyright.
 // - Kept by hand (HAND): Microsoft's WebView2 loader, which the Windows
 //   programs link statically, and tini, in the container image. Each is
@@ -37,7 +37,7 @@
 // - The Android app: its libraries (ANDROID), with the versions from
 //   android/gradle/libs.versions.toml.
 //
-// Identical licence texts are printed once, with every package that uses
+// Identical license texts are printed once, with every package that uses
 // them. The output depends only on the lock files, these inputs and the
 // cargo-about version, so CI regenerates it and fails on any difference.
 import { spawnSync } from 'node:child_process'
@@ -53,13 +53,13 @@ const ANDROID_OUT = join(ROOT, 'android', 'app', 'src', 'main', 'assets', 'third
 const check = process.argv.includes('--check')
 
 /** The cargo-about the output was made with. Another version may word a
- * standard licence text differently, so it changes only together with a
+ * standard license text differently, so it changes only together with a
  * regeneration, here and in .github/workflows/notices.yml. */
 const CARGO_ABOUT = '0.9.2'
 
-/** A package's own licence, copyright and notice files, by name. */
+/** A package's own license, copyright and notice files, by name. */
 const LICENCE_FILE = /^(licen[cs]e|copying|copyright|notice|unlicense)/i
-/** SPDX metadata about the licences, not a licence text. */
+/** SPDX metadata about the licenses, not a license text. */
 const NOT_A_TEXT = /\.(spdx|json|html?)$/i
 
 /** Build tools from package-lock.json's development packages whose code
@@ -74,10 +74,10 @@ const HAND = [
     name: 'Microsoft Edge WebView2 loader (WebView2LoaderStatic.lib)',
     version: '1.0.3800.47',
     where: 'Linked into upnext.exe and upnext-app.exe on Windows by webview2-com-sys, which carries the library from Microsoft\'s Microsoft.Web.WebView2 NuGet package of this version.',
-    licence: 'BSD-3-Clause-style licence of the Microsoft.Web.WebView2 package',
+    licence: 'BSD-3-Clause-style license of the Microsoft.Web.WebView2 package',
     url: 'https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47',
     files: ['webview2/LICENSE.txt', 'webview2/NOTICE.txt'],
-    // The licence and notice are the NuGet package's own LICENSE.txt and
+    // The license and notice are the NuGet package's own LICENSE.txt and
     // NOTICE.txt. Its build/native/x64/WebView2LoaderStatic.lib is
     // byte-for-byte the crate's x64/WebView2LoaderStatic.lib, checked here.
     pin: () => {
@@ -167,9 +167,9 @@ function normalise(text) {
     .replace(/^\n+|\n+$/g, '')
 }
 
-/** The SPDX id of a file that is one of the common licences' texts, from
+/** The SPDX id of a file that is one of the common licenses' texts, from
  * how it starts; null for anything else (copyright files, notices,
- * third-party notices, several licences in one file). */
+ * third-party notices, several licenses in one file). */
 function standardLicence(text) {
   const start = normalise(text).slice(0, 600).replace(/\s+/g, ' ').trim()
   if (/^(The )?Apache License,? Version 2\.0/i.test(start) || /^Apache License Version 2\.0, January 2004/i.test(start))
@@ -188,13 +188,13 @@ function licenceFiles(dir) {
     .sort()
 }
 
-/** The placeholder in a standard licence text's copyright line, which
+/** The placeholder in a standard license text's copyright line, which
  * cargo-about leaves for the copyright holders to fill in. The Apache
  * License's "[yyyy] [name of copyright owner]" isn't one: that is the
- * licence's own advice on applying it. */
+ * license's own advice on applying it. */
 const PLACEHOLDER = /<(year|copyright holders?|owner|organization)>/i
 
-/** The copyright lines of crates whose licence cargo-about can give only as
+/** The copyright lines of crates whose license cargo-about can give only as
  * a template, by crate name, from contrib/notices/copyrights.txt. */
 const copyrights = new Map()
 for (const [i, line] of readFileSync(join(HERE, 'copyrights.txt'), 'utf8').split('\n').entries()) {
@@ -211,7 +211,7 @@ const copyrightsUsed = new Set()
 const flat = (text) => text.replace(/\s+/g, ' ')
 
 /** cargo-about's standard text for a crate with no file for it. A template
- * is dropped when one of the crate's own files already has the licence
+ * is dropped when one of the crate's own files already has the license
  * (with its copyright), and otherwise gets the crate's lines from
  * copyrights.txt; with neither the script stops. */
 function standardText(text, id, user, name, ownTexts) {
@@ -260,7 +260,7 @@ function crateDir(name, version) {
   return dir
 }
 
-/** Every distinct licence text, by its normalised text. */
+/** Every distinct license text, by its normalized text. */
 const texts = new Map()
 function addText(text, label, user) {
   const key = normalise(text)
@@ -272,7 +272,7 @@ function addText(text, label, user) {
   return t
 }
 
-// cargo-about's licence for each crate, with the file it came from, or its
+// cargo-about's license for each crate, with the file it came from, or its
 // standard text where the crate has no file for it.
 const chosen = new Map()
 for (const l of aboutJson.licenses) {
@@ -283,7 +283,7 @@ for (const l of aboutJson.licenses) {
   }
 }
 
-// UpNext itself, the one crate not from crates.io, has its own licences.
+// UpNext itself, the one crate not from crates.io, has its own licenses.
 const thirdParty = aboutJson.crates.filter((c) => c.package.source)
 const crates = []
 for (const c of [...thirdParty].sort((a, b) => cmp(a.package.name, b.package.name) || cmpVersion(a.package.version, b.package.version))) {
@@ -296,7 +296,7 @@ for (const c of [...thirdParty].sort((a, b) => cmp(a.package.name, b.package.nam
   const ownTexts = own.map((f) => readFileSync(join(dir, f), 'utf8'))
   for (const [i, f] of own.entries()) {
     const text = ownTexts[i]
-    // The text of a licence the crate offers as an alternative, and which
+    // The text of a license the crate offers as an alternative, and which
     // cargo-about didn't pick, isn't the one UpNext uses the crate under.
     const id = standardLicence(text)
     if (id && / OR /.test(c.license) && c.license.split(/[\s()]+/).includes(id) && !picked.includes(id)) continue
@@ -304,7 +304,7 @@ for (const c of [...thirdParty].sort((a, b) => cmp(a.package.name, b.package.nam
   }
   for (const l of chosen.get(user) ?? []) {
     // A file cargo-about found below the crate's top folder is read too, and
-    // its standard text stands in for a licence the crate has no file for.
+    // its standard text stands in for a license the crate has no file for.
     if (l.source_path && !own.includes(relative(dir, l.source_path))) refs.add(addText(readFileSync(l.source_path, 'utf8'), l.id, user))
     if (!l.source_path) {
       const text = standardText(l.text, l.id, user, name, ownTexts)
@@ -316,7 +316,7 @@ for (const c of [...thirdParty].sort((a, b) => cmp(a.package.name, b.package.nam
   crates.push({ name, version, licence: c.license, refs, authors: own.length === 0 ? authors : [], link: `https://crates.io/crates/${name}/${version}` })
 }
 for (const name of copyrights.keys()) {
-  if (!copyrightsUsed.has(name)) fail(`contrib/notices/copyrights.txt has ${name}, which doesn't need lines from it (it has a licence file, or cargo-about's text isn't a template): remove them`)
+  if (!copyrightsUsed.has(name)) fail(`contrib/notices/copyrights.txt has ${name}, which doesn't need lines from it (it has a license file, or cargo-about's text isn't a template): remove them`)
 }
 
 // The web UI's packages.
@@ -352,7 +352,7 @@ for (const h of HAND) {
 // The data sources.
 const { CREDITS } = await import(pathToFileURL(join(ROOT, 'web', 'src', 'lib', 'credits.ts')).href)
 
-// Number the texts: by licence, then by the first package that uses each.
+// Number the texts: by license, then by the first package that uses each.
 const ordered = [...texts.values()]
   .map((t) => ({ ...t, label: [...t.labels].sort(cmp).join(', '), users: [...t.users].sort(cmp) }))
   .sort((a, b) => cmp(a.label, b.label) || cmp(a.users[0], b.users[0]) || cmp(a.text, b.text))
@@ -368,11 +368,11 @@ say(
   'UpNext: third-party notices',
   '===========================',
   '',
-  'UpNext is © UpNext contributors, under the MIT licence or the Apache License 2.0,',
+  'UpNext is © UpNext contributors, under the MIT license or the Apache License 2.0,',
   'at your option (LICENSE-MIT and LICENSE-APACHE). Its programs (upnext and',
   'upnext-app) and the web UI built into them are made with the open-source',
-  'packages listed here, each under its own licence. This file names every one,',
-  'with its version and licence, and then gives the licence, copyright and notice',
+  'packages listed here, each under its own license. This file names every one,',
+  'with its version and license, and then gives the license, copyright and notice',
   'texts they ask to be passed on with them, each text once with every package',
   'that uses it. The numbers in brackets are those texts.',
   '',
@@ -380,9 +380,9 @@ say(
   'without the app window leave out the window\'s crates (wry, tao, GTK and the',
   'rest of the desktop feature), only the Windows programs carry the Windows',
   'crates and the WebView2 loader, and only the container image carries tini.',
-  'The Linux libraries the Steam copy bundles have their licences in its',
+  'The Linux libraries the Steam copy bundles have their licenses in its',
   'share/licenses folder, and the Android app lists its own libraries under',
-  'Open-source licences on its first screen.',
+  'Open-source licenses on its first screen.',
   '',
   'Generated by contrib/notices/generate.mjs from Cargo.lock and',
   'web/package-lock.json; don\'t edit it by hand. docs/THIRD_PARTY.md describes',
@@ -392,7 +392,7 @@ say(
 heading(`1. Rust crates (${crates.length})`)
 for (const c of crates) {
   say(`${c.name} ${c.version}  ${c.licence}  [${nums(c.refs)}]`, `    ${c.link}`)
-  if (c.authors.length) say(`    No licence file of its own; its authors: ${c.authors.join(', ')}`)
+  if (c.authors.length) say(`    No license file of its own; its authors: ${c.authors.join(', ')}`)
 }
 
 heading(`2. Web UI packages (${packages.length})`)
@@ -444,9 +444,9 @@ for (const alias of libraries.keys()) {
 }
 const apache = normalise(readFileSync(join(ROOT, 'LICENSE-APACHE'), 'utf8'))
 const android = [
-  'UpNext for Android: open-source licences',
+  'UpNext for Android: open-source licenses',
   '',
-  'UpNext is © UpNext contributors, under the MIT licence or the Apache License',
+  'UpNext is © UpNext contributors, under the MIT license or the Apache License',
   '2.0, at your option. The app is built with these libraries, each under the',
   'Apache License 2.0, whose text is below.',
   '',

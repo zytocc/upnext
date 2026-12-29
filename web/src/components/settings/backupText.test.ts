@@ -10,7 +10,7 @@ describe('Settings, Backups: which backups Restore takes', () => {
     expect(restoreProblem(at(33), 33, 29)).toBeNull()
   })
 
-  it('greys out one from before the first release, as the server refuses it', () => {
+  it('grays out one from before the first release, as the server refuses it', () => {
     expect(restoreProblem(at(28), 33, 29)).toMatch(/^It's from a development build of UpNext made before its first release \(schema v28\)/)
   })
 
@@ -18,7 +18,7 @@ describe('Settings, Backups: which backups Restore takes', () => {
     expect(restoreProblem(at(0), 33, 29)).toBeNull()
   })
 
-  it('greys out a newer one and a file that is no database', () => {
+  it('grays out a newer one and a file that is no database', () => {
     expect(restoreProblem(at(34), 33, 29)).toMatch(/newer UpNext/)
     expect(restoreProblem(at(null), 33, 29)).toBe("It isn't a database")
   })

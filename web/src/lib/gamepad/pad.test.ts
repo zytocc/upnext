@@ -93,7 +93,7 @@ describe('PadReader', () => {
     expect(r.poll([p], REPEAT_AFTER + REPEAT_EVERY).actions).toEqual(['down'])
   })
 
-  it('reads the stick once it has been at its centre, and the other way only after it rests there', () => {
+  it('reads the stick once it has been at its center, and the other way only after it rests there', () => {
     const r = new PadReader()
     const p = pad()
     expect(r.poll([p], 0).actions).toEqual([])
@@ -104,7 +104,7 @@ describe('PadReader', () => {
     expect(r.poll([p], 32).actions).toEqual([])
     p.tilt(0, -0.9)
     expect(r.poll([p], 48).actions).toEqual(['up'])
-    // Flicked across in a frame or two: not until it has rested at the centre.
+    // Flicked across in a frame or two: not until it has rested at the center.
     p.tilt(0, 0.1)
     expect(r.poll([p], 64).actions).toEqual([])
     p.tilt(0, 0.9)
@@ -131,7 +131,7 @@ describe('PadReader', () => {
     expect(at(0)).toEqual([])
     // The first pull reads as down once, which nothing here can tell apart from the stick.
     expect(at(1)).toEqual(['down'])
-    // Let go, passing the centre on its way to -1, and resting there.
+    // Let go, passing the center on its way to -1, and resting there.
     expect([at(0.5), at(0), at(-0.5), at(-1)].flat()).toEqual([])
     for (let i = 0; i < 100; i++) expect(at(-1)).toEqual([])
     // Pulled and let go again: still nothing.

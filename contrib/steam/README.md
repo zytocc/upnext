@@ -5,7 +5,7 @@ UpNext on Steam is free, listed under Player Tools, and uses no Steamworks SDK. 
 | File | What it is |
 |---|---|
 | `build-depots.sh` | Both depots from a release: fetches the tag's x86_64 Linux archive and Windows zip (or takes them from a folder), checks each against its `.sha256`, and lays out `linux/` and `windows/`. |
-| `bundle-linux.py` | The Linux depot: the programs with WebKitGTK and every library they need but those in `linux-exclude.txt`, the launcher, the licences and the third-party notices. |
+| `bundle-linux.py` | The Linux depot: the programs with WebKitGTK and every library they need but those in `linux-exclude.txt`, the launcher, the licenses and the third-party notices. |
 | `fetch-sources.py` | The Ubuntu source packages of every library in the Linux depot, at exactly the versions it carries, as one tar for the release (below). |
 | `linux-exclude.txt` | The libraries the Linux depot leaves to the computer, and why. |
 | `upnext.sh` | The Linux depot's launcher, which Steam runs. |
@@ -17,7 +17,7 @@ UpNext on Steam is free, listed under Player Tools, and uses no Steamworks SDK. 
 
 ## The depots
 
-**Windows:** `upnext.exe`, `upnext-app.exe`, the licences, the third-party notices (`THIRD_PARTY_NOTICES.txt`) and README from the release's zip, and `steam-copy.txt`. Steam runs `upnext-app.exe`, with `--big-screen` for the launch option "UpNext". The app window needs Microsoft's WebView2 Runtime, as the MSI install does.
+**Windows:** `upnext.exe`, `upnext-app.exe`, the licenses, the third-party notices (`THIRD_PARTY_NOTICES.txt`) and README from the release's zip, and `steam-copy.txt`. Steam runs `upnext-app.exe`, with `--big-screen` for the launch option "UpNext". The app window needs Microsoft's WebView2 Runtime, as the MSI install does.
 
 **Linux and SteamOS:**
 

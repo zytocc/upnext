@@ -38,7 +38,7 @@ export function Bar({
   )
 }
 
-/** A running job's overall bar: in the warning colour while a service makes it wait. */
+/** A running job's overall bar: in the warning color while a service makes it wait. */
 export function ProgressBar({ job, label, className = 'mt-2' }: { job: Job; label: string; className?: string }) {
   return <Bar done={job.done} total={job.total} label={label} tone={waitingLane(job) ? 'warn' : 'accent'} className={className} />
 }

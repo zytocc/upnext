@@ -138,8 +138,7 @@ export function SignInRows({ s, save }: { s: Settings; save: SaveFn }) {
           ) : (
             'set the address for other devices above, as https://, first'
           )}
-          . A browser that signs in is paired as its player; to sign an account in as someone who's already here, use Link the next
-          sign-in under Players, and confirm there that the account that signs in is theirs. {locked}
+          . To link an account to a player who's already here, use Link next sign-in under Players. {locked}
         </Note>
       </Row>
 
@@ -166,8 +165,8 @@ export function SignInRows({ s, save }: { s: Settings; save: SaveFn }) {
           </Checkbox>
         </div>
         <Note>
-          From these addresses UpNext takes the client's address, HTTPS and the host from the proxy's headers, and never who's playing.
-          With the login on, anyone the proxy lets through lands on Who's playing, PINs as usual. Only for a proxy that really makes people
+          UpNext trusts the client's address, HTTPS and the host in these proxies' headers.
+          With the login on, anyone the proxy lets through can choose a player; PINs still apply. Use it only for a proxy that makes people
           sign in (Authelia, Authentik, oauth2-proxy) or a tailnet's <span className="font-mono text-[12px]">tailscale serve</span>, with
           UpNext reachable only through it; never with Tailscale Funnel or another proxy open to anyone.
         </Note>

@@ -213,8 +213,12 @@ async fn connection_add(
     check_local(&caller, &body.settings)?;
     steam_id_free_in(&state, me, &body.settings)?;
     let id = state.db.add_connection(me, &body.kind, &body.settings).map_err(bad)?;
-    let made =
-        state.db.connections_of(me)?.into_iter().find(|c| c.id == id).ok_or_else(|| ApiError::not_found("the connection vanished"))?;
+    let made = state
+        .db
+        .connections_of(me)?
+        .into_iter()
+        .find(|c| c.id == id)
+        .ok_or_else(|| ApiError::not_found("the connection was removed; reload the page"))?;
     Ok((StatusCode::CREATED, Json(made)))
 }
 
@@ -369,7 +373,7 @@ async fn ai_add(
         state.db.set_library_ai(id)?;
     }
     let made = state.db.ai_accounts_for(me)?.into_iter().find(|a| a.id == id);
-    Ok((StatusCode::CREATED, Json(made.ok_or_else(|| ApiError::not_found("the account vanished"))?)))
+    Ok((StatusCode::CREATED, Json(made.ok_or_else(|| ApiError::not_found("the account was removed; reload the page"))?)))
 }
 
 #[utoipa::path(put, path = "/ai-accounts/{id}", tag = "ai",

@@ -126,10 +126,8 @@ export function Wishlist({
     <>
       <div className="flex max-w-[900px] flex-col gap-2 pb-2 text-[15.5px] leading-[1.6] text-muted">
         <p className="m-0 text-[17px]">
-          Games you don’t own. UpNext suggests the ones from series that mean something to you: {plural(rules?.series_hours ?? 10, 'hour')} or more
-          played across the series, an entry beaten, or a favourite. Each is on Steam’s store and rated well by{' '}
-          {rules?.min_positive ?? 80}% or more of at least {plural(rules?.min_reviews ?? 50, 'player')}, with up to {rules?.per_series ?? 3} from a
-          series waiting at once.
+          Games you don’t own, from series you like: {plural(rules?.series_hours ?? 10, 'hour')} or more
+          played across the series, an entry beaten, or a favorite.  At least {rules?.min_positive ?? 80}% of {plural(rules?.min_reviews ?? 50, 'player')} or more rate each one well on Steam.
           {!steam_account && (
             <>
               {' '}
@@ -167,7 +165,7 @@ export function Wishlist({
                 Not interested
               </button>
               <button type="button" className={link} disabled={busy.has(e.id)} onClick={() => onAnswer(e, 'owned_elsewhere')}>
-                I own it elsewhere
+                Owned elsewhere
               </button>
             </WishRow>
           ))}
@@ -209,7 +207,7 @@ export function Wishlist({
                   {e.on_steam ? 'Remove here' : 'Remove'}
                 </button>
                 <button type="button" className={link} disabled={busy.has(e.id)} onClick={() => onAnswer(e, 'owned_elsewhere')}>
-                  I own it elsewhere
+                  Owned elsewhere
                 </button>
               </WishRow>
             )

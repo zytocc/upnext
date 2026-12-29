@@ -2,7 +2,7 @@ import type { Status } from '../../types'
 import { cx } from '../../lib/format'
 import { STATUS_DOT, STATUS_WORD } from './status'
 
-/** Status as a coloured dot and a word. */
+/** Status as a colored dot and a word. */
 export function StatusDot({ status, className }: { status: Status; className?: string }) {
   return (
     <span className={cx('inline-flex items-center gap-2', className)}>

@@ -6,7 +6,7 @@
 @import "@fontsource/martian-mono/500.css";
 
 /* Three themes, one set of tokens. Arcade is the default; the theme lives in
-   <html data-theme> (see lib/theme.ts). Tailwind colours point at these
+   <html data-theme> (see lib/theme.ts). Tailwind colors point at these
    variables, so `bg-ground`, `text-muted`, `border-line` follow the theme. */
 :root,
 :root[data-theme="arcade"] {

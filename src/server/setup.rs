@@ -45,7 +45,7 @@ pub const STEPS: [&str; 13] =
 const PLAYER_KEY: &str = "setup.player";
 
 /// A new player's own short setup (`docs/players.md`), in order: their name
-/// and colour, the games offered to them, the AI, the taste questions, and
+/// and color, the games offered to them, the AI, the taste questions, and
 /// the tour's offer. `PUT /setup` takes one of these as `player_step`.
 pub const PLAYER_STEPS: [&str; 5] = ["you", "games", "ai", "taste", "done"];
 
@@ -126,7 +126,7 @@ pub struct SetupState {
     pub setup: SetupProgress,
     /// The request's player's tour (each player has their own).
     pub tour: SetupProgress,
-    /// The one-time "Show me around" offer: the tour hasn't been taken or
+    /// The one-time "Take the tour" offer: the tour hasn't been taken or
     /// turned down, neither the wizard nor the player's own setup is
     /// showing, and the library has games to show (an empty one gets the
     /// offer once a sync brings some).
@@ -218,7 +218,7 @@ pub struct SteamFound {
     /// Games the local client's caches list for this account, before any
     /// sync. For an account other than the one signed in to Steam last,
     /// only those it played or installed: Steam keeps that account's
-    /// licences alone.
+    /// licenses alone.
     pub local_games: Option<usize>,
     /// The Web API key and SteamID are both set.
     pub web_api: bool,

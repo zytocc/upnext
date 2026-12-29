@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import type { GameView, GamesQuery } from '../types'
@@ -165,14 +166,18 @@ export function LibraryPage() {
         )}
 
         {!isLoading && !error && items.length === 0 && (
-          <p className="py-16 text-center text-muted">
-            Nothing here.{' '}
-            {(anyFilter || q) && (
-              <button type="button" onClick={clearFilters} className="sentence-link">
-                Clear the filters
+          <div className="flex flex-col items-center gap-4 py-16 text-muted">
+            <p className="m-0">{anyFilter || q ? 'No games match.' : 'No games yet.'}</p>
+            {anyFilter || q ? (
+              <button type="button" onClick={clearFilters} className="btn-outline">
+                Clear filters
               </button>
+            ) : (
+              <Link to="/settings#accounts" className="btn-outline">
+                Connect a store
+              </Link>
             )}
-          </p>
+          </div>
         )}
 
         {hasMore && (

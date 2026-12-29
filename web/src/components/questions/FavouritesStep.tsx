@@ -37,7 +37,7 @@ export function FavouritesStep({
         desc={
           fewPlayed
             ? 'Your stores report little playtime (Epic and Amazon games through Heroic report none), so search your library for games you love. Choose as many as you like; a vague request like “anything” leans on them most.'
-            : 'Your most-played games, recent play weighted up. Choose your favourites, as many as you like; a vague request like “anything” leans on them most.'
+            : 'Your most-played games, recent play weighted up. Choose your favorites, as many as you like; a vague request like “anything” leans on them most.'
         }
       />
       {mostPlayed.length > 0 && (
@@ -52,7 +52,7 @@ export function FavouritesStep({
                   disabled={busy.has(`fav:${g.id}`)}
                   onClick={() => onToggle(g)}
                   className="group flex w-full flex-col gap-1.5 text-left"
-                  aria-label={`${g.name}: ${on ? 'a favourite' : 'make it a favourite'}`}
+                  aria-label={`${g.name}: ${on ? 'a favorite' : 'make it a favorite'}`}
                 >
                   <span className={cx('relative block rounded-[10px] p-[3px] transition', on ? 'bg-accent' : 'bg-transparent')}>
                     <Cover game={g} className={cx('w-full rounded-[8px] transition', !on && 'group-hover:opacity-80')} titleSize="text-[11px]" />

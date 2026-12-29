@@ -118,11 +118,11 @@ impl LiveJob {
     /// Stop at the next check, as if the UI had asked.
     pub fn cancel_now(&self) {
         self.cancel.store(true, Ordering::Relaxed);
-        self.with(|s| s.progress.message = "Cancelling…".into());
+        self.with(|s| s.progress.message = "Canceling…".into());
     }
 
     /// End the job with how its work went: done with a summary ("2,000
-    /// games, 3 new"), or failed, or cancelled when it stopped after a cancel.
+    /// games, 3 new"), or failed, or canceled when it stopped after a cancel.
     pub fn finish(&self, result: std::result::Result<String, &anyhow::Error>) -> JobStatus {
         self.ended.store(true, Ordering::Relaxed);
         let (status, summary, error) = match result {
@@ -135,7 +135,7 @@ impl LiveJob {
         }
         let (mut progress, lines, failures) = self.take();
         if status != JobStatus::Done {
-            let why = if status == JobStatus::Cancelled { "the run was cancelled" } else { "the run failed" };
+            let why = if status == JobStatus::Cancelled { "the run was canceled" } else { "the run failed" };
             crate::db::stop_unfinished_lanes(&mut progress.lanes, why);
         }
         let end = JobEnd { status, summary: summary.as_deref(), error: error.as_deref() };
@@ -368,7 +368,7 @@ mod tests {
         job.finish(Ok("done".into()));
     }
 
-    /// A cancelled run's lanes don't stay "running": the finished
+    /// A canceled run's lanes don't stay "running": the finished
     /// ones stay done, the rest stop with the reason.
     #[tokio::test]
     async fn a_cancelled_run_stops_its_unfinished_lanes() {
@@ -385,8 +385,8 @@ mod tests {
             states,
             [
                 ("Wikidata", LaneState::Done, None),
-                ("Steam store", LaneState::Stopped, Some("the run was cancelled")),
-                ("SteamSpy", LaneState::Stopped, Some("the run was cancelled")),
+                ("Steam store", LaneState::Stopped, Some("the run was canceled")),
+                ("SteamSpy", LaneState::Stopped, Some("the run was canceled")),
             ]
         );
     }

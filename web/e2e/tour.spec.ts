@@ -62,7 +62,7 @@ for (const width of [1280, 390]) {
       await expect(page.locator('[data-tour="lineup"]')).toHaveAttribute('data-state', 'empty')
     }
     await page.goto('/settings')
-    await page.getByRole('link', { name: 'Show me around' }).click()
+    await page.getByRole('link', { name: 'Take the tour' }).click()
     const tour = page.getByRole('dialog', { name: TITLES[0] })
     await expect(tour).toBeVisible()
     await expect(page).toHaveURL(/\/$/)
@@ -101,7 +101,7 @@ test('the one-time offer, and Esc to leave', async ({ page }) => {
   await page.request.put('/api/v1/setup', { data: { tour: 'open' } })
   await page.goto('/library')
   const offer = page.getByRole('region', { name: 'Tour' })
-  await offer.getByRole('button', { name: 'Show me around' }).click()
+  await offer.getByRole('button', { name: 'Take the tour' }).click()
   await expect(page.getByRole('dialog', { name: TITLES[0] })).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
   await page.keyboard.press('ArrowRight')

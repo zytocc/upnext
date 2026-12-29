@@ -33,7 +33,7 @@ pub fn for_picks(db: &Db, p: PlayerId, games: &[GameView]) -> Result<Vec<WishGam
 /// The AI's suggestion, checked: it's on Steam's store (a close match by
 /// name, a page of type game, rated as well as the wishlist's suggestions
 /// must be), you don't own it on any store UpNext syncs, you haven't
-/// answered it before (Not interested, I own it elsewhere, or it's on your
+/// answered it before (Not interested, Owned elsewhere, or it's on your
 /// wishlist already), and it isn't a hard no. A suggestion already waiting
 /// on the Lists page is shown as it is. Passed, it waits there as a
 /// suggestion from this lineup. Err says why it wasn't shown.

@@ -18,7 +18,7 @@ pub const BATCH: usize = 8;
 /// Kinds of owned entries that sit outside the main line.
 pub const SIDE_KINDS: [&str; 7] = ["spin-off", "remaster", "duplicate", "expansion", "multiplayer", "tool", "other"];
 
-/// Normalised grouping key: "The Witcher", "Witcher" and "The Witcher series" match.
+/// Normalized grouping key: "The Witcher", "Witcher" and "The Witcher series" match.
 pub fn series_key(name: &str) -> String {
     let decoded = decode_entities(name).to_lowercase();
     let mut s = decoded.trim().to_string();

@@ -107,11 +107,10 @@ export function CollectionsPage() {
         <div className="max-w-[640px] py-10">
           <p className="font-display text-[22px] font-bold">No series yet</p>
           <p className="mt-2 text-[15.5px] leading-[1.6] text-muted">
-            Series come from enrichment. Turn on series (and series guides, if you want tips on where to start) and run it,
-            and any series you own two or more games from shows up here.
+            Turn on series in Settings and run enrichment. A series shows up here when you own two or more of its games.
           </p>
           <Link to="/settings#data" className="btn-outline mt-5 h-11">
-            Go to enrichment
+            Open Settings
           </Link>
         </div>
       )}

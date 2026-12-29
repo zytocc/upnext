@@ -120,7 +120,7 @@ impl Pins {
                 if !left.is_zero() {
                     return Err(ApiError(
                         StatusCode::TOO_MANY_REQUESTS,
-                        format!("too many wrong PINs: try again in {}", crate::enrich::plural(left.as_secs().max(1), "second", "seconds")),
+                        format!("Too many wrong PINs. Try again in {}.", crate::enrich::plural(left.as_secs().max(1), "second", "seconds")),
                     ));
                 }
                 lock.until = None;
@@ -143,8 +143,8 @@ impl Pins {
             return Ok(());
         }
         match locked_now {
-            Some(wait) => Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("wrong PIN: locked for {} seconds", wait.as_secs()))),
-            None => Err(ApiError::forbidden("wrong PIN")),
+            Some(wait) => Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Wrong PIN. Try again in {} seconds.", wait.as_secs()))),
+            None => Err(ApiError::forbidden("Wrong PIN. Try again.")),
         }
     }
 
@@ -392,7 +392,7 @@ pub struct PlayerView {
     /// The identity provider whose account signs in as them, when one is
     /// linked.
     pub oidc: Option<String>,
-    /// While "Link the next sign-in" waits for them: until when (Unix seconds).
+    /// While "Link next sign-in" waits for them: until when (Unix seconds).
     pub oidc_link_until: Option<i64>,
     /// The new account waiting to be confirmed as this player, while "Link
     /// the next sign-in" waits. Only the computer UpNext
@@ -443,14 +443,14 @@ async fn list(State(state): State<AppState>, caller: Option<Extension<Caller>>, 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 struct AddBody {
     name: String,
-    /// `#rrggbb`; the next of the built-in colours when left out.
+    /// `#rrggbb`; the next of the built-in colors when left out.
     colour: Option<String>,
 }
 
 #[utoipa::path(post, path = "/players", tag = "players",
     description = "Add a player. They see what is shared with everyone at once, without anyone else's hours.",
     request_body = AddBody,
-    responses((status = 201, body = PlayerView), (status = 400, description = "No name, a taken one, or a bad colour"),
+    responses((status = 201, body = PlayerView), (status = 400, description = "No name, a taken one, or a bad color"),
         (status = 403, description = "A token bound to a player")))]
 async fn add(
     State(state): State<AppState>,
@@ -475,10 +475,10 @@ struct ChangeBody {
 }
 
 #[utoipa::path(put, path = "/players/{id}", tag = "players",
-    description = "Rename or recolour a player, or make them the default player.",
+    description = "Rename or recolor a player, or make them the default player.",
     params(("id" = i64, Path, description = "Player id")),
     request_body = ChangeBody,
-    responses((status = 200, body = PlayerView), (status = 400, description = "A taken name or a bad colour"),
+    responses((status = 200, body = PlayerView), (status = 400, description = "A taken name or a bad color"),
         (status = 403, description = "A token bound to a player"), (status = 404, description = "No such player")))]
 async fn change(
     State(state): State<AppState>,

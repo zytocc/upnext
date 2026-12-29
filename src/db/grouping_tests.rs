@@ -1,4 +1,4 @@
-//! Title grouping, merge, split and Steam-match behaviour, against a real
+//! Title grouping, merge, split and Steam-match behavior, against a real
 //! (temporary) database. Several cases are regressions found while grouping was built.
 
 use super::*;

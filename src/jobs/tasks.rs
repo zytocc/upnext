@@ -593,7 +593,7 @@ mod tests {
         assert_eq!(due(&slots, T0 + 300), None);
         assert_eq!(next(&details, &slots), Next::After(Task::Sync));
 
-        // A sync that failed or was cancelled starts nothing.
+        // A sync that failed or was canceled starts nothing.
         let failed = ran(sync, T0 + DAY, sync.last_done_at);
         assert_eq!(due(&[failed, details], T0 + DAY + 60), None);
 

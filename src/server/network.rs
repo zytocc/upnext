@@ -339,7 +339,7 @@ async fn connect_status(State(state): State<AppState>) -> Result<Json<Connection
     let answer: Value = res.json().await.unwrap_or_default();
     let mut slot = state.remote.connecting.lock();
     let Some(o) = slot.as_ref().filter(|o| o.id == id) else {
-        return Err(ApiError::not_found("the request was cancelled"));
+        return Err(ApiError::not_found("the request was canceled"));
     };
     if gone {
         let shown = view(o, ConnectStatus::Expired);

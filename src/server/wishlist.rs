@@ -96,7 +96,7 @@ async fn wishlist_post(State(state): State<AppState>, Me(me): Me, Json(body): Js
                 AddError::Other(e) => e.into(),
             })?;
         }
-        _ => return Err(ApiError::bad("send an id or a name")),
+        _ => return Err(ApiError::bad("send the game's id or its name")),
     }
     wishlist_get(State(state), Me(me)).await
 }
@@ -109,7 +109,7 @@ struct StateBody {
 
 /// Answers a suggestion, or changes a wishlisted game's state.
 #[utoipa::path(put, path = "/wishlist/{id}", tag = "library", operation_id = "wishlist_set",
-    description = "Answers a suggestion (Add to wishlist, Not interested, I own it elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`.",
+    description = "Answers a suggestion (Add to wishlist, Not interested, Owned elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`.",
     params(("id" = i64, Path, description = "Wishlist entry id")),
     request_body = StateBody,
     responses((status = 200, body = Object, description = "The wishlist, as `GET /wishlist`"),

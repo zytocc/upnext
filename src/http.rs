@@ -342,7 +342,7 @@ pub fn make_private(path: &std::path::Path) {
 mod tests {
     use super::*;
 
-    /// The code-health review's B-STORES-10: a `Retry-After` is honoured up to twice
+    /// The code-health review's B-STORES-10: a `Retry-After` is honored up to twice
     /// the backoff's longest wait, so one that asks for a day can't hold a
     /// lane for a day; a date or nonsense counts as no header.
     #[test]

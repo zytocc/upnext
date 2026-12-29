@@ -3438,7 +3438,7 @@
         "tags": [
           "jobs"
         ],
-        "description": "Ask the running job to stop, here or in a terminal. It stops at its next check and ends cancelled.",
+        "description": "Ask the running job to stop, here or in a terminal. It stops at its next check and ends canceled.",
         "operationId": "jobs_cancel",
         "parameters": [
           {
@@ -6189,7 +6189,7 @@
         "tags": [
           "taste"
         ],
-        "description": "Something you said: a favourite, a like, dislike or hard no, or a habit.",
+        "description": "Something you said: a favorite, a like, dislike or hard no, or a habit.",
         "operationId": "taste_statement_create",
         "parameters": [
           {
@@ -7847,7 +7847,7 @@
         "tags": [
           "devices"
         ],
-        "description": "Where the identity provider sends the browser back. The code is traded for the ID token, which is checked (signature, issuer, audience, expiry, nonce). The account's player is the one linked to it, else the player armed with \"Link the next sign-in\", else a new one when `oidc_auto_provision` is on; with `oidc_allowed_groups` set, the token's `groups` must hold one of them. The browser gets a device token bound to that player (kind `oidc`, full scope) in the cookie pairing sets, and goes to `/`; on any failure, to `/#signin_error=…`.",
+        "description": "Where the identity provider sends the browser back. The code is traded for the ID token, which is checked (signature, issuer, audience, expiry, nonce). The account's player is the one linked to it, else the player armed with \"Link next sign-in\", else a new one when `oidc_auto_provision` is on; with `oidc_allowed_groups` set, the token's `groups` must hold one of them. The browser gets a device token bound to that player (kind `oidc`, full scope) in the cookie pairing sets, and goes to `/`; on any failure, to `/#signin_error=…`.",
         "operationId": "oidc_callback",
         "parameters": [
           {
@@ -8888,7 +8888,7 @@
         "tags": [
           "library"
         ],
-        "description": "Answers a suggestion (Add to wishlist, Not interested, I own it elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`.",
+        "description": "Answers a suggestion (Add to wishlist, Not interested, Owned elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`.",
         "operationId": "wishlist_set",
         "parameters": [
           {
@@ -11887,7 +11887,7 @@
             }
           },
           "400": {
-            "description": "No name, a taken one, or a bad colour",
+            "description": "No name, a taken one, or a bad color",
             "content": {
               "application/json": {
                 "schema": {
@@ -11946,7 +11946,7 @@
         "tags": [
           "players"
         ],
-        "description": "Rename or recolour a player, or make them the default player.",
+        "description": "Rename or recolor a player, or make them the default player.",
         "operationId": "change",
         "parameters": [
           {
@@ -11981,7 +11981,7 @@
             }
           },
           "400": {
-            "description": "A taken name or a bad colour",
+            "description": "A taken name or a bad color",
             "content": {
               "application/json": {
                 "schema": {
@@ -12776,7 +12776,7 @@
         "tags": [
           "players"
         ],
-        "description": "\"Link the next sign-in\": for ten minutes, an account at the identity provider that no player is linked to, signing in, waits to be confirmed as this player (`POST /players/{id}/oidc/confirm`) instead of making a new one; a newer one replaces it. One player at a time. Only on the computer UpNext runs on, with the player's PIN when they have one.",
+        "description": "\"Link next sign-in\": for ten minutes, an account at the identity provider that no player is linked to, signing in, waits to be confirmed as this player (`POST /players/{id}/oidc/confirm`) instead of making a new one; a newer one replaces it. One player at a time. Only on the computer UpNext runs on, with the player's PIN when they have one.",
         "operationId": "oidc_link",
         "parameters": [
           {
@@ -12886,7 +12886,7 @@
         "tags": [
           "players"
         ],
-        "description": "End \"Link the next sign-in\" for this player, with any account waiting to be confirmed. Only on the computer UpNext runs on.",
+        "description": "End \"Link next sign-in\" for this player, with any account waiting to be confirmed. Only on the computer UpNext runs on.",
         "operationId": "oidc_disarm",
         "parameters": [
           {
@@ -12970,7 +12970,7 @@
         "tags": [
           "players"
         ],
-        "description": "Confirm that the account waiting for \"Link the next sign-in\" (the player's `oidc_waiting`) is this player: it is linked, the link ends, and the account signs in as them from then on. An account the player had before is unlinked, and the browsers it signed in as them are signed out. Only on the computer UpNext runs on, with the player's PIN again when they have one.",
+        "description": "Confirm that the account waiting for \"Link next sign-in\" (the player's `oidc_waiting`) is this player: it is linked, the link ends, and the account signs in as them from then on. An account the player had before is unlinked, and the browsers it signed in as them are signed out. Only on the computer UpNext runs on, with the player's PIN again when they have one.",
         "operationId": "oidc_confirm",
         "parameters": [
           {
@@ -13076,7 +13076,7 @@
         "tags": [
           "players"
         ],
-        "description": "Unlink the player's account at the identity provider, end a \"Link the next sign-in\" waiting for them, and sign out the browsers that account signed in as them. Only on the computer UpNext runs on.",
+        "description": "Unlink the player's account at the identity provider, end a \"Link next sign-in\" waiting for them, and sign out the browsers that account signed in as them. Only on the computer UpNext runs on.",
         "operationId": "oidc_unlink",
         "parameters": [
           {
@@ -14295,7 +14295,7 @@
               "string",
               "null"
             ],
-            "description": "`#rrggbb`; the next of the built-in colours when left out."
+            "description": "`#rrggbb`; the next of the built-in colors when left out."
           }
         }
       },
@@ -15825,7 +15825,7 @@
             "description": "A like, dislike or hard no turned into another of those."
           },
           "why": {
-            "description": "A favourite's reasons, or a habit's answer."
+            "description": "A favorite's reasons, or a habit's answer."
           },
           "note": {
             "type": [
@@ -17821,7 +17821,7 @@
       },
       "MostPlayed": {
         "type": "object",
-        "description": "A most-played game, and its favourite's id when it is one.",
+        "description": "A most-played game, and its favorite's id when it is one.",
         "required": [
           "game"
         ],
@@ -19029,7 +19029,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "While \"Link the next sign-in\" waits for them: until when (Unix seconds)."
+            "description": "While \"Link next sign-in\" waits for them: until when (Unix seconds)."
           },
           "oidc_waiting": {
             "oneOf": [
@@ -20309,7 +20309,7 @@
               "string",
               "null"
             ],
-            "description": "The slug of its GOG store page (\"portal_2\"), which GOG's catalogue\nturns into the product id when Wikidata has none."
+            "description": "The slug of its GOG store page (\"portal_2\"), which GOG's catalog\nturns into the product id when Wikidata has none."
           },
           "cover": {
             "type": [
@@ -20633,7 +20633,7 @@
           },
           "tour_offer": {
             "type": "boolean",
-            "description": "The one-time \"Show me around\" offer: the tour hasn't been taken or\nturned down, neither the wizard nor the player's own setup is\nshowing, and the library has games to show (an empty one gets the\noffer once a sync brings some)."
+            "description": "The one-time \"Take the tour\" offer: the tour hasn't been taken or\nturned down, neither the wizard nor the player's own setup is\nshowing, and the library has games to show (an empty one gets the\noffer once a sync brings some)."
           },
           "player_needed": {
             "type": "boolean",
@@ -21132,7 +21132,7 @@
                   "integer",
                   "null"
                 ],
-                "description": "Games the local client's caches list for this account, before any\nsync. For an account other than the one signed in to Steam last,\nonly those it played or installed: Steam keeps that account's\nlicences alone.",
+                "description": "Games the local client's caches list for this account, before any\nsync. For an account other than the one signed in to Steam last,\nonly those it played or installed: Steam keeps that account's\nlicenses alone.",
                 "minimum": 0
               },
               "web_api": {

@@ -28,7 +28,7 @@ pub struct GogReviews {
 
 const API: &str = "https://api.gog.com";
 const REVIEWS: &str = "https://reviews.gog.com";
-/// The store's catalogue search, what gog.com's own store pages call.
+/// The store's catalog search, what gog.com's own store pages call.
 const CATALOG: &str = "https://catalog.gog.com";
 
 pub struct GogMetaClient {
@@ -91,7 +91,7 @@ impl GogMetaClient {
     /// The product id of the store page `game/<slug>`, from GOG's store
     /// catalogue: one search for the slug's words, then the product whose
     /// slug is exactly this one, never the nearest title. `Ok(None)` when the
-    /// catalogue lists no such product (taken off sale, renamed, or sold only
+    /// catalog lists no such product (taken off sale, renamed, or sold only
     /// in an edition).
     pub async fn id_by_slug(&self, slug: &str) -> Result<Option<String>> {
         let words = slug.replace('_', " ");
@@ -106,8 +106,8 @@ impl GogMetaClient {
             ])
         })
         .await?;
-        let v: Value = resp.json().await.context("GOG's catalogue returned non-JSON")?;
-        let products = v.get("products").and_then(Value::as_array).context("GOG's catalogue answer has no products")?;
+        let v: Value = resp.json().await.context("GOG's catalog returned non-JSON")?;
+        let products = v.get("products").and_then(Value::as_array).context("GOG's catalog answer has no products")?;
         Ok(id_with_slug(products, slug))
     }
 
@@ -138,7 +138,7 @@ pub fn store_slug(page: &str) -> Option<&str> {
     (!slug.is_empty() && slug.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')).then_some(slug)
 }
 
-/// The numeric id of the product with exactly this slug among a catalogue
+/// The numeric id of the product with exactly this slug among a catalog
 /// search's products (GOG sends ids as strings or numbers).
 fn id_with_slug(products: &[Value], slug: &str) -> Option<String> {
     let p = products.iter().find(|p| p.get("slug").and_then(Value::as_str) == Some(slug))?;

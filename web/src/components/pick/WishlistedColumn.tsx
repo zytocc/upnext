@@ -5,7 +5,7 @@ import { wishCover, wishMeta } from './text'
 import { Cover } from '../Cover'
 
 /** A wishlisted game you don't own in the lineup: marked Not
- *  owned, with the one thing to do about it, "Switch with owned game",
+ *  owned, with the one thing to do about it, "Switch to owned",
  *  which puts the owned game the pick chose with it in its place. */
 export function WishlistedColumn({
   pick,
@@ -57,7 +57,7 @@ export function WishlistedColumn({
       {pick.alternate && (
         <div className="mt-1.5 flex flex-col items-start gap-2">
           <button type="button" className="btn-ink" disabled={busy} onClick={onSwitch}>
-            {switching ? 'Switching…' : 'Switch with owned game'}
+            {switching ? 'Switching…' : 'Switch to owned'}
           </button>
           <p className="m-0 text-[13.5px] text-dim">You'd get {pick.alternate.name}, from your library.</p>
         </div>

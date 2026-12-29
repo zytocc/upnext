@@ -153,7 +153,7 @@ function AskPage({ onPaired, onTypeCode }: { onPaired: () => void; onTypeCode: (
             </p>
           )}
           <button type="button" className="btn-accent mt-6 w-full" disabled={ask.isPending} onClick={() => ask.mutate()}>
-            {ask.isPending ? 'Asking…' : 'Ask to be allowed'}
+            {ask.isPending ? 'Asking…' : 'Ask for access'}
           </button>
           {error && (
             <p className="mt-3 mb-0 text-[14px] text-bad" role="alert">
@@ -166,7 +166,7 @@ function AskPage({ onPaired, onTypeCode }: { onPaired: () => void; onTypeCode: (
         <p className="mt-3 text-[15px] text-muted">Setup carries on here once this device is in.</p>
       )}
       <button type="button" className="btn-quiet mt-6 px-0 text-[14px] text-dim underline hover:text-ink" onClick={onTypeCode}>
-        Type a code instead
+        Enter a code
       </button>
       <p className="mt-6 text-[13px] text-dim">Once in, this browser stays signed in until the device is revoked in Settings.</p>
     </Frame>
@@ -240,7 +240,7 @@ function CodePage({ onPaired, onAsk }: { onPaired: () => void; onAsk: () => void
         )}
       </form>
       <button type="button" className="btn-quiet mt-6 px-0 text-[14px] text-dim underline hover:text-ink" onClick={onAsk}>
-        Ask the computer instead
+        Ask the computer
       </button>
       <p className="mt-6 text-[13px] text-dim">
         {container ? 'A code works once: the one in the log for an hour, a new one for five minutes.' : 'The code works once, for five minutes.'} Once paired, this browser stays signed in until the device is revoked in Settings.

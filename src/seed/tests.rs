@@ -228,7 +228,7 @@ fn a_corrupt_file_or_a_bad_checksum_is_refused() {
     let newer = header_for(&[line], 1).replace(r#""upnext_seed":1"#, r#""upnext_seed":2"#);
     assert!(refused(&raw_file(&newer, &[line])).contains("update UpNext"));
     let licence = header_for(&[line], 1).replace("CC0-1.0", "CC-BY-SA-4.0");
-    assert!(refused(&raw_file(&licence, &[line])).contains("licence"));
+    assert!(refused(&raw_file(&licence, &[line])).contains("license"));
 }
 
 #[tokio::test]

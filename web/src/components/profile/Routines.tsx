@@ -57,8 +57,8 @@ export function RoutinesSection() {
     <Section id="routines" title="Routines" desc="Personal. Named sessions the Pick page offers, so picks fit the night you’re having">
       <div className="mt-4 flex max-w-[860px] flex-col gap-4 text-[15.5px] leading-[1.6]">
         <p className="m-0 text-muted">
-          Put together when you play, who with, where, on what and for how long, like “Friday with friends: evenings, at a desk, keyboard and mouse, two hours”.
-          The Pick page shows them as chips and chooses the one that fits the time; picks then fit it, so a night with friends doesn’t get a long single-player game.
+          When you play, who with, where, on what and for how long, like “Friday with friends: evenings, at a desk, keyboard and mouse, two hours”.
+          The Pick page chooses the one that fits the time, and picks fit it.
         </p>
         {routines.isError && <p className="m-0 text-sm text-bad">Couldn’t load your routines: {errorText(routines.error)}</p>}
         {list.length > 0 && (

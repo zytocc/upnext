@@ -1,7 +1,7 @@
 //! The published backlog verdicts (`docs/verdicts/snapshot.md`), version
 //! 1, following the shared data's format (`seed.rs`):
 //! - `verdicts.json`, the [`Manifest`], under a stable name: the snapshot's
-//!   date, counts and licence, and each file's name, size and SHA-256.
+//!   date, counts and license, and each file's name, size and SHA-256.
 //! - `verdicts-summary-<date>.jsonl.gz`: gzip'd JSON lines, a [`Header`]
 //!   first, then one [`GameSummary`] per game with at least [`SHOW_AT`]
 //!   verdicts. This is what installs download, always whole, so the host
@@ -256,7 +256,7 @@ pub fn read_manifest(raw: &[u8]) -> Result<Manifest, Refused> {
     };
     format_ok(m.upnext_verdicts)?;
     if m.licence != LICENCE {
-        return refuse(format!("those verdicts say their licence is {:?}; UpNext reads only {LICENCE} verdicts", m.licence));
+        return refuse(format!("those verdicts say their license is {:?}; UpNext reads only {LICENCE} verdicts", m.licence));
     }
     if !is_date(&m.date) {
         return refuse(format!("the verdicts' date isn't a date: {:?}", m.date));
@@ -312,7 +312,7 @@ fn unpack(gz: &[u8], kind: Kind) -> Result<(Header, Lines), Refused> {
         return refuse(format!("that is the verdicts' {:?} file, not the {kind:?} file", header.kind));
     }
     if header.licence != LICENCE {
-        return refuse(format!("those verdicts say their licence is {:?}; UpNext reads only {LICENCE} verdicts", header.licence));
+        return refuse(format!("those verdicts say their license is {:?}; UpNext reads only {LICENCE} verdicts", header.licence));
     }
     if !is_date(&header.date) {
         return refuse(format!("the verdicts' date isn't a date: {:?}", header.date));
@@ -446,7 +446,7 @@ pub fn read_summary(gz: &[u8]) -> Result<Summary, Refused> {
             return refuse(format!("lines {was} and {at} are the same game"));
         }
         if g.n < SHOW_AT {
-            return refuse(format!("line {at} summarises {} verdicts; a summary needs at least {SHOW_AT}", g.n));
+            return refuse(format!("line {at} summarizes {} verdicts; a summary needs at least {SHOW_AT}", g.n));
         }
         check_counts(at, &mut g, answers)?;
         if g.texts.len() > TEXTS_PER_GAME {

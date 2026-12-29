@@ -16,7 +16,7 @@ export const OVERRIDES: {
   label: string
   /** One line under the label in the Mark as menu. */
   hint: (lines: StatusLines) => string
-  /** Dot colour class. */
+  /** Dot color class. */
   dot: string
   /** The menus that offer it. */
   kinds: GameKind[]

@@ -27,7 +27,7 @@ pub async fn show(cfg: &Config, update: bool) -> Result<()> {
         }
     };
 
-    println!("{}", bold("Favourites"));
+    println!("{}", bold("Favorites"));
     none(p.favourites.is_empty());
     for f in &p.favourites {
         let why: Vec<&str> = f.why.iter().map(|c| c.label.as_str()).collect();

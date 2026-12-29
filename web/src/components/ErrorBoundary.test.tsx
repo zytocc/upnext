@@ -31,7 +31,7 @@ describe('ErrorBoundary', () => {
         <Broken />
       </ErrorBoundary>,
     )
-    expect(screen.getByRole('alert').textContent).toContain('Something went wrong on this page.')
+    expect(screen.getByRole('alert').textContent).toContain('This page stopped working.')
     expect(screen.getByText('a page that breaks')).toBeTruthy()
     expect(reload).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))

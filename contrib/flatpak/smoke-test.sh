@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs a Flatpak bundle of UpNext for the current user and runs it in its
-# sandbox: `upnext --version` and the licence files, then
+# sandbox: `upnext --version` and the license files, then
 # `upnext serve` on a free port with a made-up library, checking that it
 # answers, names the commit generate-sources.sh found and serves the
 # third-party notices, that it knows it runs in a
@@ -68,7 +68,7 @@ flatpak install --user -y --noninteractive --bundle "$bundle"
 run() { flatpak run --command=upnext "$APP_ID" "$@"; }
 
 run --version
-# UpNext's licences and the third-party notices, where Flatpak keeps an app's.
+# UpNext's licenses and the third-party notices, where Flatpak keeps an app's.
 for f in LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.txt; do
   flatpak run --command=test "$APP_ID" -s "/app/share/licenses/$APP_ID/$f" || { echo "the Flatpak has no /app/share/licenses/$APP_ID/$f" >&2; exit 1; }
 done

@@ -105,11 +105,11 @@ export function BigSetupPage() {
               Start
             </button>
             <button type="button" className="big-btn-outline" onClick={() => setBigScreen(false)}>
-              The full setup, with a keyboard
+              Use full setup
             </button>
             {canSwitch() && (
               <button type="button" className="big-btn-outline" onClick={() => navigate('/connect')}>
-                Use the library on another computer
+                Use another computer
               </button>
             )}
           </Buttons>
@@ -192,8 +192,7 @@ function Ai({ setup, onPhone, onNext, onBack }: { setup: SetupInfo; onPhone: () 
           <p className="m-0">The AI is set up, so each pick says why it fits.</p>
         ) : (
           <p className="m-0">
-            Picks work without one: UpNext ranks your games itself. An AI adds why each one fits and summaries of what players say, and
-            setting one up means typing a key or signing in.
+            Without one, UpNext ranks your games itself. An AI adds why each one fits and what players say. Setting one up means typing a key or signing in.
           </p>
         )}
       </Head>
@@ -203,7 +202,7 @@ function Ai({ setup, onPhone, onNext, onBack }: { setup: SetupInfo; onPhone: () 
         </button>
         {setup.environment.client_local && (
           <button type="button" className="big-btn-outline" onClick={onPhone}>
-            Finish on your phone or computer
+            Use another device
           </button>
         )}
         <button type="button" className="big-btn-outline" onClick={onBack}>
@@ -269,11 +268,10 @@ function Phone({ setup, s, onBack, onNext }: { setup: SetupInfo; s: Settings; on
   }
   return (
     <>
-      <Head title="Finish on your phone or computer">
+      <Head title="Use another device">
         {!reachable ? (
           <p className="m-0">
-            UpNext only listens on this computer now. Let other devices on your network reach it; a phone or computer still needs this
-            computer’s code before it can use UpNext.
+            Only this computer can use UpNext now. Each phone or computer you add still needs a code from here.
           </p>
         ) : !shown ? (
           <p className="m-0">A code for your phone or computer: its QR code opens setup there, paired, with nothing to type.</p>
@@ -321,7 +319,7 @@ function Phone({ setup, s, onBack, onNext }: { setup: SetupInfo; s: Settings; on
             disabled={s.listen.forced}
             onClick={() => void save({ allow_other_devices: true }, 'Other devices can reach UpNext')}
           >
-            Let other devices reach UpNext
+            Allow other devices
           </button>
         ) : (
           <button type="button" className="big-btn-accent" data-focus-first="" disabled={start.isPending || askingPin} onClick={showCode}>
@@ -371,7 +369,7 @@ function Done({
       {here && <AddToSteam />}
       <Buttons>
         <button type="button" className="big-btn-accent" data-focus-first="" onClick={() => onDone(true)}>
-          Show me around
+          Take the tour
         </button>
         <button type="button" className="big-btn-outline" onClick={() => onDone(false)}>
           Start picking

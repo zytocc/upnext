@@ -42,7 +42,7 @@ Both last through later syncs and regrouping. To find a title to merge with, sea
 
 `{"ids": [9, 412]}`: two or more title ids, the first being the one that stays. Answers with the merged `GameView`.
 
-The title that stays keeps its own name, Steam appid, status, note, ending switch and Play later. Another title's status, note or switch is taken only where it has none. Ratings, reasons, favourites and the like follow the same rule or move across.
+The title that stays keeps its own name, Steam appid, status, note, ending switch and Play later. Another title's status, note or switch is taken only where it has none. Ratings, reasons, favorites and the like follow the same rule or move across.
 
 `400` for fewer than two ids or an id named twice. `404`, with nothing merged, for a title the player doesn't see or one that isn't there.
 

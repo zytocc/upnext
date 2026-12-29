@@ -61,7 +61,7 @@ CI runs all five. Besides the service itself, the tests check it against the app
 
 ## Dependencies
 
-Every npm package here is a development tool, pinned to an exact version: wrangler, Miniflare and workerd, esbuild, Vitest, TypeScript, oxlint, and the Workers and Node type definitions. None is bundled into the deployed Worker, which is only this folder's code and the contract file. `npm run licenses` allows the same licences as the UI's build tools, plus one exception: Miniflare depends on sharp, whose prebuilt libvips binaries are LGPL-3.0-or-later. They run only on a developer's machine or in CI and are never distributed.
+Every npm package here is a development tool, pinned to an exact version: wrangler, Miniflare and workerd, esbuild, Vitest, TypeScript, oxlint, and the Workers and Node type definitions. None is bundled into the deployed Worker, which is only this folder's code and the contract file. `npm run licenses` allows the same licenses as the UI's build tools, plus one exception: Miniflare depends on sharp, whose prebuilt libvips binaries are LGPL-3.0-or-later. They run only on a developer's machine or in CI and are never distributed.
 
 ## Deploying
 

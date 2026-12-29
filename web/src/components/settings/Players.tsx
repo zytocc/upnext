@@ -13,7 +13,7 @@ import { keys } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
 /** Settings › Players: everyone who plays here, adding, renaming,
- *  recolouring and removing them, the default player, and your own PIN. */
+ *  recoloring and removing them, the default player, and your own PIN. */
 export function PlayersSection({ thisComputer }: { thisComputer: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()
@@ -163,7 +163,7 @@ function PlayerRow({
             }}
           />
           <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={`${possessive(player.name)} colour`}>
-            <span className="w-16 shrink-0 text-[13.5px] text-dim">Colour</span>
+            <span className="w-16 shrink-0 text-[13.5px] text-dim">Color</span>
             {COLOURS.map((c) => (
               <button
                 key={c}
@@ -225,7 +225,7 @@ function PlayerRow({
 }
 
 /** Linking a player to an account at the identity provider:
- *  while "Link the next sign-in" waits (ten minutes), a new account that
+ *  while "Link next sign-in" waits (ten minutes), a new account that
  *  signs in waits to be confirmed here as this player, with their PIN; it's
  *  never linked just for signing in first. Unlinking signs out the browsers
  *  that account signed in. */
@@ -255,7 +255,7 @@ function SignInLink({ player, provider }: { player: Player; provider: string }) 
     },
     onError: fail("Couldn't link"),
   })
-  const disarm = useMutation({ mutationFn: () => api.disarmOidc(player.id), onSuccess: done, onError: fail("Couldn't stop it") })
+  const disarm = useMutation({ mutationFn: () => api.disarmOidc(player.id), onSuccess: done, onError: fail("Couldn't cancel the link") })
   const unlink = useMutation({
     mutationFn: () => api.unlinkOidc(player.id),
     onSuccess: () => {
@@ -300,10 +300,10 @@ function SignInLink({ player, provider }: { player: Player; provider: string }) 
         {pinField}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-outline" disabled={confirm.isPending || !pinReady} onClick={() => confirm.mutate(waiting.subject)}>
-            It's {player.name}
+            Confirm
           </button>
           <TextButton disabled={disarm.isPending} onClick={() => disarm.mutate()}>
-            Not them
+            Reject
           </TextButton>
         </div>
       </div>
@@ -326,7 +326,7 @@ function SignInLink({ player, provider }: { player: Player; provider: string }) 
     <div className="flex flex-wrap items-center gap-3">
       {pinField}
       <button type="button" className="btn-outline" disabled={link.isPending || !pinReady} onClick={() => link.mutate()}>
-        Link the next sign-in
+        Link next sign-in
       </button>
       <span className="text-[13.5px] text-dim">
         So {possessive(player.name)} account at {provider} plays as them: they sign in on their device, and you confirm it's them here.

@@ -1,10 +1,10 @@
-// Checks the licence of every npm package in the service's package-lock.json,
+// Checks the license of every npm package in the service's package-lock.json,
 // as web/scripts/licenses.mjs does for the UI. No npm package ships in the
 // deployed Worker: its bundle is the service's own code and the contract file
 // (`npx wrangler deploy --dry-run --outdir dist` shows it), so every package
 // here is a tool that runs only on a developer's machine or in CI. Prints a
-// count per licence; exits 1 on anything not allowed, or a package with no
-// licence. `npm run licenses`; CI runs it.
+// count per license; exits 1 on anything not allowed, or a package with no
+// license. `npm run licenses`; CI runs it.
 import { readFileSync } from 'node:fs'
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
@@ -36,7 +36,7 @@ for (const [path, pkg] of Object.entries(lock.packages)) {
   const key = `${licence ?? '(none)'}${pkg.dev ? '' : ' (not dev)'}`
   counts.set(key, (counts.get(key) ?? 0) + 1)
   // Everything here must be a development dependency: the Worker ships none.
-  if (!pkg.dev || !licence || !allowed(name, licence)) bad.push(`${name}@${pkg.version}: ${licence ?? 'no licence'}${pkg.dev ? '' : ', not a dev dependency'}`)
+  if (!pkg.dev || !licence || !allowed(name, licence)) bad.push(`${name}@${pkg.version}: ${licence ?? 'no license'}${pkg.dev ? '' : ', not a dev dependency'}`)
 }
 
 for (const [key, n] of [...counts].sort((a, b) => b[1] - a[1])) console.log(`${String(n).padStart(4)}  ${key}`)

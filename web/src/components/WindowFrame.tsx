@@ -198,7 +198,7 @@ function WindowButton({ label, close = false, onClick, children }: { label: stri
       onClick={onClick}
       className={cx(
         'flex w-[46px] items-center justify-center transition-colors focus-visible:outline-offset-[-2px]',
-        // Close turns red like every other window's; the others take the UI's raised colour.
+        // Close turns red like every other window's; the others take the UI's raised color.
         close ? 'hover:bg-[#c42b1c] hover:text-white active:bg-[#b22a1c] active:text-white' : 'hover:bg-raised active:bg-raised-2',
       )}
     >

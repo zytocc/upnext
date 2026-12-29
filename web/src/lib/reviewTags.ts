@@ -12,7 +12,7 @@ export function scaleOf(vocab: ReviewVocabulary | undefined, name: string): Revi
   return vocab?.scales.find((s) => s.name === name) ?? vocab?.sets.find((s) => s.name === name)
 }
 
-/** Text marker and meaning of a verdict, so it never rests on colour alone. */
+/** Text marker and meaning of a verdict, so it never rests on color alone. */
 export const VERDICT: Record<Verdict, { mark: string; says: string; className: string }> = {
   praised: { mark: '+', says: 'Players praise', className: 'text-good' },
   criticized: { mark: '−', says: 'Players criticize', className: 'text-bad' },

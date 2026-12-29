@@ -269,7 +269,7 @@ async fn codes_end_after_five_wrong_tries_or_five_minutes() {
     let current = app.ask(HERE, Req { host: "127.0.0.1:8787", ..req("GET", "/api/pairing") }).await;
     assert_eq!(current.body, Value::Null);
 
-    // A new code ends the last; a cancelled one is gone.
+    // A new code ends the last; a canceled one is gone.
     let first = app.pairing_code().await["code"].as_str().unwrap().to_string();
     let second = app.pairing_code().await["code"].as_str().unwrap().to_string();
     if first != second {

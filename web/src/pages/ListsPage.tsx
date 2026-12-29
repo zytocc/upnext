@@ -59,7 +59,7 @@ const EMPTY: Record<ListKey, string> = {
   done: 'Nothing marked as beaten yet. Use Mark as… › Beat it when you finish something.',
   shelved: "Nothing shelved. A game you started and haven't finished lands here once it's been untouched for a while.",
   abandoned: 'Nothing abandoned.',
-  still_playing: 'Nothing marked as still playing. It’s for endless games you go back to now and then.',
+  still_playing: 'Nothing marked as still playing. Use this for endless games.',
   burnt_out: 'Nothing burnt out.',
   hidden: 'Nothing marked not for you.',
 }
@@ -224,17 +224,15 @@ export function ListsPage() {
             <span className="text-ink">
               {waiting} abandoned {waiting === 1 ? 'game' : 'games'}
             </span>{' '}
-            you might give another go: you haven’t answered for {waiting === 1 ? 'it' : 'them'} since you last played. For each, UpNext
-            reads the player reviews written since you stopped and checks them against why you stopped; the ones where things changed come
+            you might give another go. UpNext checks the reviews written since you stopped against why you stopped. Games that changed come
             first.
           </p>
           <p className="m-0">
-            Willing to try again puts it back on your shelf, and turning it down once in picks ends it for good. Still no keeps it out of
-            picks for good. Not for me means it’s never recommended again.
+            Willing to try again puts a game back on your shelf. Still no keeps it out of picks. Not for me means it’s never recommended again.
           </p>
           {ai && !ai.available ? (
             <p className="m-0">
-              No AI is set up, so UpNext can’t read the reviews for you; your reasons and answers still work.{' '}
+              No AI is set up, so UpNext can’t read the reviews.{' '}
               <Link to="/settings#picks" className="text-ink underline decoration-underline underline-offset-4">
                 Set one up
               </Link>

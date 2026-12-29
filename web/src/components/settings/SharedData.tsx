@@ -28,15 +28,15 @@ export function SharedDataRow() {
     setUrl('')
     toast.success(...appliedToast(r))
   }
-  const apply = useMutation({ mutationFn: (to?: string) => api.applySeed(to), onSuccess: applied, onError: (e) => toast.error("Couldn't apply it", errorText(e)) })
-  const upload = useMutation({ mutationFn: api.uploadSeed, onSuccess: applied, onError: (e) => toast.error("Couldn't apply that file", errorText(e)) })
+  const apply = useMutation({ mutationFn: (to?: string) => api.applySeed(to), onSuccess: applied, onError: (e) => toast.error("Couldn't apply the shared data", errorText(e)) })
+  const upload = useMutation({ mutationFn: api.uploadSeed, onSuccess: applied, onError: (e) => toast.error("Couldn't apply the file", errorText(e)) })
   const remove = useMutation({
     mutationFn: api.removeSeed,
     onSuccess: (r) => {
       changed()
       toast.success('Stopped using shared data', `${plural(r.removed, 'summary', 'summaries')} removed; your AI writes its own on the next summaries run.`)
     },
-    onError: (e) => toast.error("Couldn't remove it", errorText(e)),
+    onError: (e) => toast.error("Couldn't remove the shared data", errorText(e)),
   })
   const busy = apply.isPending || upload.isPending || remove.isPending
 
@@ -103,8 +103,8 @@ export function SharedDataRow() {
             </button>
           </form>
           <p className="m-0 text-[13.5px] text-dim">
-            Your own summaries stay when your AI wrote them with the same prompt or a newer one. Ones written with an older prompt are replaced, and
-            stopping later leaves those games without a summary until your AI writes it again. Games you add later get theirs after a sync
+            Summaries your AI wrote with an older prompt are replaced. If you stop later, those games have no summary
+            until your AI writes one. Games you add get theirs after a sync
             {s.kept ? '' : ', once data is applied'}.
           </p>
           {s.applies.length > 0 && (

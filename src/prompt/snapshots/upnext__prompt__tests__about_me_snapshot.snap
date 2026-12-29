@@ -4,7 +4,7 @@ expression: "format!(\"== about me\\n{about}\\n== user\\n{}\\n== system\\n{}\", 
 ---
 == about me
 ## About me
-Favourites, and why I love them:
+Favorites, and why I love them:
 - Hollow Knight: exploration, Metroidvania, "the Watcher Knights!"
 I like: cozy games
 I dislike: hard games
@@ -33,7 +33,7 @@ Rules:
 - "endless" games have no ending, and staples are games they've played for a long time: pitch these as a session, never as something to finish. Staples suit requests for something familiar or a comfort game.
 - What they said about a game in an earlier lineup ("too long") counts against it unless the request wants just that.
 - About me is a signal, not a template: when the request asks for something different, follow the request. Hard nos always hold: never pick a game that is one, whatever the request.
-- A vague request ("anything", "surprise me", "something good", or none at all) leans on About me: games like their favourites, for the reasons they love them, and like the ones they stick with, away from what they drift from or dislike. Each reason names the favourite, like or pattern it follows. When it says "with one change of pace", make the last pick a change of pace instead: a well-regarded game outside their favourites, likes and the patterns they stick with (one they'd usually drift from is fine; never a hard no), whose reason says it's a change of pace and why it could still land.
+- A vague request ("anything", "surprise me", "something good", or none at all) leans on About me: games like their favorites, for the reasons they love them, and like the ones they stick with, away from what they drift from or dislike. Each reason names the favorite, like or pattern it follows. When it says "with one change of pace", make the last pick a change of pace instead: a well-regarded game outside their favorites, likes and the patterns they stick with (one they'd usually drift from is fine; never a hard no), whose reason says it's a change of pace and why it could still land.
 - Prefer variety unless the request narrows it. A great niche fit beats a generic hit.
 - Each reason: 1-2 specific sentences on why it fits this request and this person. No fluff, no restating numbers.
 - They play on Linux: native and platinum/gold run well; silver/bronze have problems; borked doesn't run. Avoid silver/bronze/borked unless asked; no value means unknown, not bad.

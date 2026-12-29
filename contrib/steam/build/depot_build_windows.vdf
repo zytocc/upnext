@@ -1,4 +1,4 @@
-// The Windows depot: the two programs, the licences and the marker file.
+// The Windows depot: the two programs, the licenses and the marker file.
 "DepotBuild"
 {
 	"DepotID" "@WINDOWS_DEPOT_ID@"

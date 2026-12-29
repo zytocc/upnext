@@ -74,7 +74,7 @@ describe('Backlog verdicts on the game page', () => {
     const accept = vi.spyOn(api, 'acceptVerdictConsent').mockResolvedValue({ ...consent, current: true, accepted: 1 })
     const send = vi.spyOn(api, 'sendVerdict').mockResolvedValue({ verdict: sent, message: 'Sent. It shows with the next daily update.' })
     const user = setup(form())
-    await user.click(await screen.findByRole('button', { name: 'Write a backlog verdict' }))
+    await user.click(await screen.findByRole('button', { name: 'Write a verdict' }))
     expect(await screen.findByText('from your mark')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Finished it' }).getAttribute('aria-pressed')).toBe('true')
     // Worth it is needed before anything can be sent.
@@ -98,7 +98,7 @@ describe('Backlog verdicts on the game page', () => {
       .spyOn(api, 'sendVerdict')
       .mockRejectedValue(new ApiError(400, 'the verdict has problems', [{ field: 'hours', why: 'pick an answer from the list' }]))
     const user = setup(form({ answers: { outcome: 'finished', worth: 'yes' }, consent: { ...consent, current: true } }))
-    await user.click(await screen.findByRole('button', { name: 'Write a backlog verdict' }))
+    await user.click(await screen.findByRole('button', { name: 'Write a verdict' }))
     const box = await screen.findByRole('textbox', { name: /anything else/i })
     expect(screen.getByText('Public, CC0: anyone can read and reuse what you type.')).toBeTruthy()
     await user.type(box, 'see www.example.com')
@@ -134,6 +134,6 @@ describe('Backlog verdicts on the game page', () => {
   it("says why a game can't have a verdict", async () => {
     setup(form({ cant_send: 'Verdicts are for games with a Steam or GOG page; this one has neither.' }))
     expect(await screen.findByText(/has neither/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Write a backlog verdict' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Write a verdict' })).toBeNull()
   })
 })

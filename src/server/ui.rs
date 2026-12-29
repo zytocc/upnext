@@ -57,7 +57,7 @@ pub fn missing_asset() -> Response {
         .into_response()
 }
 
-/// The licences and notices of everything built into UpNext, made by
+/// The licenses and notices of everything built into UpNext, made by
 /// contrib/notices/generate.mjs. Every build carries them, with or without
 /// the web UI, and Settings › About links to them.
 const NOTICES: &str = include_str!("../../THIRD_PARTY_NOTICES.txt");
@@ -115,7 +115,7 @@ mod tests {
     }
 
     /// The notices name the crates and npm packages built in, and give
-    /// their licence texts.
+    /// their license texts.
     #[tokio::test]
     async fn the_notices_cover_the_crates_and_the_ui() {
         let page = notices().await;

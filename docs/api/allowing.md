@@ -10,7 +10,7 @@ In place of typing a code, a device can ask, and someone at the computer allows 
 {"id": "9c1e…", "secret": "…", "match_code": "4821", "expires_at": 1790000120, "computer": "den", "computer_id": "4f2a9c01d3e85b67"}
 ```
 
-The device shows the four-digit `match_code`, and the computer shows it too, so nobody allows a neighbour's request by mistake.
+The device shows the four-digit `match_code`, and the computer shows it too, so nobody allows a neighbor's request by mistake.
 
 Needs no token, but only from a private address (`403` from any other, HTTPS included): the client's own, or, through a proxy listed in `trusted_proxies` ([Proxies](proxies.md)), the client's as the proxy names it. Through a proxy that isn't listed it's `403` whatever the address. Pair with a code instead, or list the proxy.
 

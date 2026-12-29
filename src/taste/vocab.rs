@@ -279,7 +279,7 @@ pub fn aspect_reason(aspect: &str) -> &'static str {
     }
 }
 
-/// What a game can be loved for, as a favourite's reasons: what players
+/// What a game can be loved for, as a favorite's reasons: what players
 /// praise about it ("the story"), then its moods and what it asks of you,
 /// then its strongest tags. Aspects that are only ever complaints (bugs,
 /// monetization) aren't reasons.

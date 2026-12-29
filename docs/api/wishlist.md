@@ -4,7 +4,7 @@ Games you don't own: suggestions from the series you've played, games you add by
 
 ## Where rows come from
 
-- **Your series** (`source: "collection"`): entries of a series you don't own, where the series means something to you (many hours played, or one of its games beaten or a favourite). The reason names that history. Most-played series first, with a few suggestions per series and a cap in all.
+- **Your series** (`source: "collection"`): entries of a series you don't own, where the series means something to you (many hours played, or one of its games beaten or a favorite). The reason names that history. Most-played series first, with a few suggestions per series and a cap in all.
 - **Your Steam wishlist** (`source: "steam"`, `on_steam: true`), read for your SteamID. A game on it is never a suggestion: a suggestion that turns up there is wishlisted. A game taken off it on Steam loses `on_steam`, and one that only came from Steam is dismissed. UpNext never writes to Steam.
 - **By name** (`source: "manual"`), from `POST /api/wishlist`, found with Steam's store search.
 - **A lineup** (`source: "pick"`, `batch_id` the lineup): the AI's suggestion of a game you don't own.
@@ -14,7 +14,7 @@ Games you don't own: suggestions from the series you've played, games you add by
 - it's a game on Steam's store;
 - 80% or more of at least 50 Steam reviews are positive;
 - you don't own it on any store UpNext syncs (by Steam appid, then by name with editions folded in);
-- you haven't answered it (wishlisted, Not interested, I own it elsewhere);
+- you haven't answered it (wishlisted, Not interested, Owned elsewhere);
 - it isn't a hard no.
 
 ## The `wishlist` task
@@ -41,7 +41,7 @@ Games you don't own: suggestions from the series you've played, games you add by
  "review_desc": "Overwhelmingly Positive", "tags": ["FPS", "Action", "Sci-fi"]}
 ```
 
-States: `suggested`, `wishlisted`, `dismissed` (Not interested: never suggested again), `owned_elsewhere` (I own it elsewhere: counts as owned from then on) and `in_library` (a sync found it, with its `title_id`). `wishlisted_at` is when it went on the wishlist, here or on Steam.
+States: `suggested`, `wishlisted`, `dismissed` (Not interested: never suggested again), `owned_elsewhere` (Owned elsewhere: counts as owned from then on) and `in_library` (a sync found it, with its `title_id`). `wishlisted_at` is when it went on the wishlist, here or on Steam.
 
 ## POST /api/wishlist
 

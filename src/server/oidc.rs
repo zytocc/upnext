@@ -8,7 +8,7 @@
 //!   browser by a cookie as Steam's sign-in is.
 //! - `GET /oidc/callback` is where the provider sends it back: the code is
 //!   traded for the ID token, which is checked (`crate::oidc`). A linked
-//!   account is its player. While "Link the next sign-in" waits for a
+//!   account is its player. While "Link next sign-in" waits for a
 //!   player, a new account waits too, to be confirmed on this computer as
 //!   that player (`POST /players/{id}/oidc/confirm`, with their PIN), and
 //!   signs in again once it is. Otherwise a new account makes a new player
@@ -66,7 +66,7 @@ pub fn routes() -> Router<AppState> {
 }
 
 /// What the server keeps in memory: sign-ins on their way, the provider
-/// as discovery found it, and the player "Link the next sign-in" waits for.
+/// as discovery found it, and the player "Link next sign-in" waits for.
 #[derive(Default)]
 pub struct SignIns {
     waiting: Mutex<HashMap<String, Waiting>>,
@@ -74,7 +74,7 @@ pub struct SignIns {
     link: Mutex<Option<Armed>>,
 }
 
-/// "Link the next sign-in": the player, since when, and the new account
+/// "Link next sign-in": the player, since when, and the new account
 /// that signed in since, waiting to be confirmed as them on this computer.
 /// It is never linked without that: whoever signs in first might not be
 /// the person meant.
@@ -114,7 +114,7 @@ struct Waiting {
 }
 
 impl SignIns {
-    /// Until when "Link the next sign-in" waits for player `p`, when it does.
+    /// Until when "Link next sign-in" waits for player `p`, when it does.
     pub fn link_until(&self, p: PlayerId) -> Option<i64> {
         let link = self.link.lock().unwrap_or_else(|e| e.into_inner());
         let a = link.as_ref().filter(|a| a.player == p)?;
@@ -152,7 +152,7 @@ impl SignIns {
         link.take()?.account
     }
 
-    /// End "Link the next sign-in" for player `p`, with any account waiting.
+    /// End "Link next sign-in" for player `p`, with any account waiting.
     fn disarm(&self, p: PlayerId) {
         let mut link = self.link.lock().unwrap_or_else(|e| e.into_inner());
         if link.as_ref().is_some_and(|a| a.player == p) {
@@ -329,7 +329,7 @@ struct CallbackQuery {
 #[utoipa::path(get, path = "/oidc/callback", tag = "devices", operation_id = "oidc_callback", security(()),
     description = "Where the identity provider sends the browser back. The code is traded for the ID token, which is \
         checked (signature, issuer, audience, expiry, nonce). The account's player is the one linked to it, else the \
-        player armed with \"Link the next sign-in\", else a new one when `oidc_auto_provision` is on; with \
+        player armed with \"Link next sign-in\", else a new one when `oidc_auto_provision` is on; with \
         `oidc_allowed_groups` set, the token's `groups` must hold one of them. The browser gets a device token bound to \
         that player (kind `oidc`, full scope) in the cookie pairing sets, and goes to `/`; on any failure, to \
         `/#signin_error=…`.",
@@ -353,7 +353,7 @@ async fn callback(
         Ok(SignedIn::Waiting(player)) => {
             tracing::info!("a new account signed in with the identity provider and waits to be confirmed as player {player}");
             let say = "this account waits to be confirmed: on the computer UpNext runs on, Settings › Players, confirm it's \
-                the player Link the next sign-in is waiting for, then sign in again here";
+                the player Link next sign-in is waiting for, then sign in again here";
             Redirect::to(&format!("/#signin_waiting={}", crate::oidc::form_encode(say))).into_response()
         }
         Err(why) => failed(&why).into_response(),
@@ -415,7 +415,7 @@ async fn signed_in(state: &AppState, headers: &HeaderMap, q: &CallbackQuery) -> 
             None => {
                 return Err(format!(
                     "your {} account isn't linked to a player here yet: on the computer UpNext runs on, Settings › Players, \
-                     choose Link the next sign-in for your player, then sign in again",
+                     choose Link next sign-in for your player, then sign in again",
                     s.name
                 ));
             }
@@ -470,7 +470,7 @@ struct LinkBody {
 }
 
 #[utoipa::path(post, path = "/players/{id}/oidc/link", tag = "players", operation_id = "oidc_link",
-    description = "\"Link the next sign-in\": for ten minutes, an account at the identity provider that no player is \
+    description = "\"Link next sign-in\": for ten minutes, an account at the identity provider that no player is \
         linked to, signing in, waits to be confirmed as this player (`POST /players/{id}/oidc/confirm`) instead of \
         making a new one; a newer one replaces it. One player at a time. Only on the computer UpNext runs on, with the \
         player's PIN when they have one.",
@@ -498,7 +498,7 @@ async fn arm(
 }
 
 #[utoipa::path(delete, path = "/players/{id}/oidc/link", tag = "players", operation_id = "oidc_disarm",
-    description = "End \"Link the next sign-in\" for this player, with any account waiting to be confirmed. Only on the \
+    description = "End \"Link next sign-in\" for this player, with any account waiting to be confirmed. Only on the \
         computer UpNext runs on.",
     params(("id" = i64, Path, description = "Player id")),
     responses((status = 200, body = PlayerView), (status = 403, description = "From another device"),
@@ -521,7 +521,7 @@ struct ConfirmBody {
 }
 
 #[utoipa::path(post, path = "/players/{id}/oidc/confirm", tag = "players", operation_id = "oidc_confirm",
-    description = "Confirm that the account waiting for \"Link the next sign-in\" (the player's `oidc_waiting`) is this \
+    description = "Confirm that the account waiting for \"Link next sign-in\" (the player's `oidc_waiting`) is this \
         player: it is linked, the link ends, and the account signs in as them from then on. An account the player had \
         before is unlinked, and the browsers it signed in as them are signed out. Only on the computer UpNext \
         runs on, with the player's PIN again when they have one.",
@@ -566,7 +566,7 @@ fn sign_out_browsers(state: &AppState, p: PlayerId) -> anyhow::Result<()> {
 }
 
 #[utoipa::path(delete, path = "/players/{id}/oidc", tag = "players", operation_id = "oidc_unlink",
-    description = "Unlink the player's account at the identity provider, end a \"Link the next sign-in\" waiting for \
+    description = "Unlink the player's account at the identity provider, end a \"Link next sign-in\" waiting for \
         them, and sign out the browsers that account signed in as them. Only on the computer UpNext runs on.",
     params(("id" = i64, Path, description = "Player id")),
     responses((status = 200, body = PlayerView), (status = 403, description = "From another device"),

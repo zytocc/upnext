@@ -13,6 +13,7 @@ All notable changes to UpNext are listed here. The format follows [Keep a Change
 ### Changed
 
 - The documentation is shorter and simpler, with fewer pages.
+- Text in the app is shorter and in American English, and errors say which action failed.
 - The Windows programs carry the Visual C++ runtime inside them, so they no longer need the Visual C++ Redistributable installed.
 
 ## [0.1.2] - 2026-10-26
@@ -32,7 +33,7 @@ All notable changes to UpNext are listed here. The format follows [Keep a Change
 - A pick answer with a few bad entries no longer fails the pick; the bad ones are skipped. "It's too ___" keeps the AI's swap when one of its extras doesn't fit.
 - OpenAI's own endpoint, and routers that pass its strict mode on, take UpNext's schema on the first request.
 - The Lists page shows every game of a long list, not only the first 1,000.
-- Cancelling a library sync stops it before the next library and ends it as cancelled.
+- Canceling a library sync stops it before the next library and ends it as canceled.
 - A Steam account with only free games syncs as an empty library instead of reading as a private profile.
 - A GOG sync whose library page comes back incomplete fails and leaves the library as it was.
 - Requests run as the right player when their settings can't be read for a moment.

@@ -51,8 +51,8 @@ async function pickShot(page: Page, path: string) {
   // The server remembers the answer, so only a run's first shot sees it.
   const tour = page.getByRole('region', { name: 'Tour' })
   await page.waitForLoadState('networkidle')
-  const noThanks = tour.getByRole('button', { name: 'No thanks' })
-  if (await noThanks.isVisible()) await noThanks.click()
+  const skip = tour.getByRole('button', { name: 'Skip' })
+  if (await skip.isVisible()) await skip.click()
   await expect(tour).toHaveCount(0)
   await page.getByLabel('What are you in the mood for?').fill('About an hour, something calm with a bit of story')
   await page.getByRole('button', { name: 'Curate', exact: true }).click()

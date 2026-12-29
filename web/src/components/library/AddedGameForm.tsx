@@ -167,7 +167,7 @@ export function AddedGameForm({
           {save.isPending ? 'Saving…' : editing ? 'Save' : 'Add it'}
         </button>
         <button type="button" className="btn-quiet min-h-11 px-2" disabled={save.isPending} onClick={onCancel}>
-          Never mind
+          Cancel
         </button>
       </div>
     </form>

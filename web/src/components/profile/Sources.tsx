@@ -27,7 +27,7 @@ const DELETE_TEXT: Partial<Record<TasteSourceId, string>> = {
   reactions:
     'This forgets what you did with every pick and how you rated it, why you stopped each game, and your Second Chance answers. Games you turned down can come back to picks. History keeps its lineups, without what you did with them.',
   answers:
-    'This deletes your favourites, likes, dislikes, hard nos, habits and routines, and brings back the patterns you said weren’t right.',
+    'This deletes your favorites, likes, dislikes, hard nos, habits and routines, and brings back the patterns you said weren’t right.',
   diary: 'This deletes every hour and launch the play diary recorded. It stays on or off as it is.',
   ratings: 'This clears your rating on every game you rated. How you rated picks stays, with your reactions.',
   wishlist:
@@ -146,7 +146,7 @@ export function SourcesSection({
     .filter((n) => ratings.by[String(n)])
     .map((n) => `${ratings.by[String(n)]} “${STAR_WORDS[n - 1]}”`)
   const answerText = [
-    count(answers.favourites, 'favourite', 'favourites'),
+    count(answers.favourites, 'favorite', 'favorites'),
     count(answers.likes, 'like', 'likes'),
     count(answers.dislikes, 'dislike', 'dislikes'),
     count(answers.hard_nos, 'hard no', 'hard nos'),
@@ -241,9 +241,9 @@ export function SourcesSection({
           stated + answers.not_really ? (
             <>{andList(answerText)}, below. Stated things never fade.</>
           ) : (
-            'Nothing yet. Your favourites, likes, dislikes, hard nos, habits and routines go here, below.'
+            'Nothing yet. Your favorites, likes, dislikes, hard nos, habits and routines go here, below.'
           ),
-          <TextButton onClick={onSeeAnswers}>See it</TextButton>,
+          <TextButton onClick={onSeeAnswers}>See answers</TextButton>,
           true,
           stated + answers.not_really === 0,
         )}

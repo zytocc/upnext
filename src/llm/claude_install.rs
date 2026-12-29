@@ -1,5 +1,5 @@
 //! Claude Code in UpNext's container: installed on request from
-//! Anthropic, never shipped in the image. Claude Code's licence reserves all
+//! Anthropic, never shipped in the image. Claude Code's license reserves all
 //! rights, so a published image can't carry it; each container that asks
 //! (`UPNEXT_INSTALL_CLAUDE=1`, or `upnext install-claude`) fetches it from
 //! Anthropic's release site instead, into its home folder, which is the

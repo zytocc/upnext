@@ -11,7 +11,7 @@ import { errorText } from '../../lib/errors'
 /** The texts shown before "More". */
 const FIRST_TEXTS = 3
 
-/** Each outcome's colour in "How far people got". */
+/** Each outcome's color in "How far people got". */
 const OUTCOME_COLOUR: Record<string, string> = {
   finished: 'bg-good',
   playing: 'bg-accent',
@@ -78,7 +78,7 @@ function TurnOnNote() {
         Turn them on
       </button>
       <button type="button" className="btn-quiet h-9 px-2 text-[13.5px] text-dim" disabled={choose.isPending} onClick={() => choose.mutate(false)}>
-        No thanks
+        Keep them off
       </button>
     </div>
   )

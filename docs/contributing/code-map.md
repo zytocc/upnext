@@ -32,7 +32,7 @@ A change bumps `SCHEMA_VERSION`, changes `SCHEMA`, and adds the step that brings
 
 ## The AI
 
-`src/llm/`: every backend implements `LlmBackend`. Prompts are built in `src/prompt.rs`, `src/digest.rs` and their neighbours, and a pick prompt's request words, ranking and game lines are in `src/prompt/`. Replies are checked against the candidates in `src/recommend.rs`.
+`src/llm/`: every backend implements `LlmBackend`. Prompts are built in `src/prompt.rs`, `src/digest.rs` and their neighbors, and a pick prompt's request words, ranking and game lines are in `src/prompt/`. Replies are checked against the candidates in `src/recommend.rs`.
 
 ## The UI
 

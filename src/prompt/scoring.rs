@@ -65,11 +65,11 @@ pub enum Factor {
     Disliked,
     /// Patterns of games you drift away from, softly.
     Drift,
-    /// Likeness to a favourite.
+    /// Likeness to a favorite.
     Favourites,
     /// Your own rating of the game.
     YourRating,
-    /// Likeness to a game you rated 4 or 5, when it isn't like a favourite.
+    /// Likeness to a game you rated 4 or 5, when it isn't like a favorite.
     RatedHigh,
     /// Likeness to a game you rated 1 or 2, softly.
     RatedLow,
@@ -102,7 +102,7 @@ pub struct Scored {
     pub mentioned: Vec<String>,
     /// Likes on your profile it matched: "Story-driven".
     pub liked: Vec<String>,
-    /// The favourite it's most like, when that counted.
+    /// The favorite it's most like, when that counted.
     pub like: Option<String>,
     /// The game you rated highly it's most like, with its stars, when that counted.
     pub like_rated: Option<(String, u8)>,
@@ -146,7 +146,7 @@ const DISLIKE_POINTS: f64 = 8.0;
 const DRIFT_POINTS: f64 = 5.0;
 /// Dislikes and drift patterns counted per game at most, each.
 const MAX_AGAINST: usize = 2;
-/// Points for each thing a game shares with the favourite it's most like,
+/// Points for each thing a game shares with the favorite it's most like,
 /// from 2 shared things, up to 3 of them: a little.
 const FAVOURITE_POINTS: f64 = 2.0;
 const FAVOURITE_MIN_SHARED: usize = 2;
@@ -155,7 +155,7 @@ const FAVOURITE_MAX_SHARED: usize = 3;
 /// is below: 10 up at 5 stars, 10 down at 1.
 const STAR_POINTS: f64 = 5.0;
 /// Points off for each thing a game shares with the game you rated 1 or 2
-/// it's most like, counted as likeness to a favourite is.
+/// it's most like, counted as likeness to a favorite is.
 const RATED_LOW_POINTS: f64 = 2.0;
 /// Points off for a game rated "Not a fit" as a pick lately.
 const NOT_A_FIT_POINTS: f64 = 8.0;
@@ -406,7 +406,7 @@ impl<'a> Ranking<'a> {
     }
 
     /// Likes up, dislikes and drift patterns down unless the request asks
-    /// for them, and a little for likeness to a favourite.
+    /// for them, and a little for likeness to a favorite.
     fn profile_points(&self, p: &crate::taste::Profile, g: &GameView, s: &mut Scored) {
         use crate::taste::{Sense, about::matches_in, features};
         let f = features(g);
@@ -440,7 +440,7 @@ impl<'a> Ranking<'a> {
             s.like = Some(fav.name.clone());
         }
         // Your ratings: the game's own, then games you rated
-        // highly as favourites (unless a favourite already counted), and
+        // highly as favorites (unless a favorite already counted), and
         // games you rated low softly against.
         if let Some(stars) = g.my_rating {
             s.add(Factor::YourRating, STAR_POINTS * (stars as f64 - 3.0));

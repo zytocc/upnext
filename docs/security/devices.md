@@ -1,6 +1,6 @@
 # Who can reach UpNext
 
-Other devices are kept out until you let them in. [The HTTP API's access rules](../api/access.md) have the precise behaviour.
+Other devices are kept out until you let them in. [The HTTP API's access rules](../api/access.md) have the precise behavior.
 
 ## Tokens and pairing
 

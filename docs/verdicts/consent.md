@@ -1,6 +1,6 @@
 # Consent and keys
 
-Everything published is under **CC0 1.0** (`CC0-1.0`), the licence of UpNext's shared game data. A player sees a consent screen of its own before their first verdict leaves the computer:
+Everything published is under **CC0 1.0** (`CC0-1.0`), the license of UpNext's shared game data. A player sees a consent screen of its own before their first verdict leaves the computer:
 
 > **Your verdict will be public.**
 > Everything you send, the answers and anything you type, is published for anyone to read, copy and reuse, for any purpose, with no credit needed. It's released under CC0 1.0, which puts it in the public domain.
@@ -10,7 +10,7 @@ Everything published is under **CC0 1.0** (`CC0-1.0`), the licence of UpNext's s
 >
 > [ Publish my verdicts under CC0 ] [ Not now ]
 
-The text is consent version 1. Every verdict carries the licence and the version its sender accepted, and the service refuses a verdict without them. A changed text is a new version that every player accepts again. The screen links the service's terms at `/terms`.
+The text is consent version 1. Every verdict carries the license and the version its sender accepted, and the service refuses a verdict without them. A changed text is a new version that every player accepts again. The screen links the service's terms at `/terms`.
 
 A withdrawn verdict is left out of the next snapshot, and that daily run deletes its answers and text. The dated snapshot files are kept six days, so nothing of it stays on the service past a week.
 

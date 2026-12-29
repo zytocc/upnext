@@ -25,7 +25,7 @@ export function BigScreenSection({ s }: { s: Settings }) {
           desc="Large type and one focus that a gamepad, arrow keys or a TV remote moves. Leave it from its Settings or the Buttons help."
           right={
             <button type="button" className="btn-outline" onClick={() => setBigScreen(true)}>
-              Switch to big screen
+              Open big screen
             </button>
           }
         />

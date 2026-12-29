@@ -20,7 +20,7 @@ export function FavouritesSection({
   favourites: TasteFavourite[]
   suggestions: GameView[]
   onOpen: (g: GameView) => void
-  /** Resolves to the new favourite's id, or null when it failed. */
+  /** Resolves to the new favorite's id, or null when it failed. */
   onAdd: (g: GameView) => Promise<number | null>
   onSave: (f: TasteFavourite, why: string[], note: string) => Promise<boolean>
   onRemove: (f: TasteFavourite) => void
@@ -34,7 +34,7 @@ export function FavouritesSection({
   }
 
   return (
-    <Section id="favourites" title="Favourites" desc="Games you love, and why. They never fade.">
+    <Section id="favourites" title="Favorites" desc="Games you love, and why. They never fade.">
       {favourites.length === 0 && (
         <p className="m-0 mt-4 max-w-[760px] text-[15.5px] leading-[1.6] text-muted">
           None yet. Choose a few games you love and say what you love about them; a vague request like “anything” leans on them most.
@@ -61,7 +61,7 @@ export function FavouritesSection({
         {suggestions.length > 0 && (
           <>
             <p className="m-0 text-[15px] text-muted">
-              {favourites.length ? 'More from your most played' : 'From your most played, recent play first'}. Press one to make it a favourite.
+              {favourites.length ? 'More from your most played' : 'From your most played, recent play first'}. Press one to make it a favorite.
             </p>
             <ul aria-label="Your most played" className="m-0 grid list-none grid-cols-3 gap-4 p-0 sm:grid-cols-6">
               {suggestions.slice(0, favourites.length ? 6 : 12).map((g) => (
@@ -205,7 +205,7 @@ export function FindGame({ exclude, onPick, onClose }: { exclude: Set<number>; o
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && onClose()}
           placeholder="Find a game you love…"
-          aria-label="Find a game to make a favourite"
+          aria-label="Find a game to make a favorite"
           className="field min-w-0 flex-1 text-sm"
         />
         <TextButton onClick={onClose}>Done</TextButton>

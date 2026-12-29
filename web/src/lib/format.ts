@@ -124,7 +124,7 @@ export function partOfDay(now: Date = new Date()): string {
   return 'late night'
 }
 
-/** Placeholder cover colour for a game: one of eight theme tones. */
+/** Placeholder cover color for a game: one of eight theme tones. */
 export function toneVar(id: number): string {
   return `var(--tone-${Math.abs(id) % 8})`
 }
@@ -135,7 +135,7 @@ export function linuxLabel(tier: string | null | undefined): string | null {
   return upperFirst(tier)
 }
 
-/** Colour class for a Linux value: runs well, has issues, or neutral. */
+/** Color class for a Linux value: runs well, has issues, or neutral. */
 export function linuxClass(tier: string | null | undefined): string {
   switch (tier) {
     case 'native':

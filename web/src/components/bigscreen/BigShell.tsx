@@ -375,7 +375,7 @@ function ButtonHelp({ onClose, onTour }: { onClose: () => void; onTour?: () => v
       <div className="flex flex-wrap gap-[0.75rem]">
         {onTour && (
           <button type="button" className="big-btn-outline" onClick={onTour}>
-            Show me around
+            Take the tour
           </button>
         )}
         <button type="button" className="big-btn-outline" onClick={() => setBigScreen(false)}>

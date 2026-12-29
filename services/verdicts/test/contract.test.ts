@@ -130,7 +130,7 @@ function fixtureVerdicts(): Published[] {
 }
 
 describe("the snapshot", () => {
-  it("sums up the fixture's verdicts exactly as UpNext's summarise does", () => {
+  it("sums up the fixture's verdicts exactly as UpNext's summarize does", () => {
     const want = lines("verdicts-summary-2026-10-09.jsonl.gz").slice(1);
     const got = summarise(fixtureVerdicts()).map((g) => JSON.stringify(g.texts.length > 0 ? g : { ...g, texts: undefined }));
     expect(got).toEqual(want);

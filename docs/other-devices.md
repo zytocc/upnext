@@ -6,7 +6,7 @@ The computer UpNext runs on needs nothing. Other devices are kept out until you 
 
 A phone or another browser asks, and you allow it:
 
-1. Open UpNext's address on the phone and choose **Ask to be allowed**.
+1. Open UpNext's address on the phone and choose **Ask for access**.
 2. Every UpNext window and browser on the computer it runs on shows "A phone called … wants to use UpNext" with a four-digit number. Check that the phone shows the same number and choose **Allow**. With two or more players, choose whose phone it is first.
 
 `upnext pair requests` and `upnext pair approve 4821` do the same in a terminal.

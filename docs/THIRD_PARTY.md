@@ -11,7 +11,7 @@ The facts come from the services' own pages, or archived copies where a page cou
 
 ## Notices
 
-`THIRD_PARTY_NOTICES.txt` at the repository's root lists everything built into UpNext, with versions, licences and the notice texts each asks to be passed on. Every release carries it, and Settings › About links to it.
+`THIRD_PARTY_NOTICES.txt` at the repository's root lists everything built into UpNext, with versions, licenses and the notice texts each asks to be passed on. Every release carries it, and Settings › About links to it.
 
 ## Decisions
 
@@ -26,6 +26,6 @@ What the terms say about a CC0 release of summaries and tags made from store rev
 
 - **Steam**: content is for "personal, non-commercial use", publishing it needs Valve's written consent, and reviewers license their reviews to Valve only. Summaries UpNext's AI writes are new text, but they're derived from that content, and the contract terms apply whatever the copyright.
 - **GOG**: personal use only, and the ban on "extraction tools".
-- **SteamSpy**: it publishes no licence, so nothing is granted, and its tags come from Steam's user tags.
+- **SteamSpy**: it publishes no license, so nothing is granted, and its tags come from Steam's user tags.
 - **Can't go into a CC0 release at all**: PCGamingWiki (CC BY-NC-SA), ProtonDB's data (ODbL), RAWG ("No data redistribution"), IGDB (no redistribution without an agreement) and HowLongToBeat.
 - **Fine**: Wikidata (CC0).

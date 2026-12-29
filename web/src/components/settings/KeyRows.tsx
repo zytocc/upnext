@@ -70,7 +70,7 @@ export function IgdbRow({ s, save }: { s: Settings; save: SaveFn }) {
       {open && (
         <div className="space-y-2 pb-1">
           <p className="m-0 text-[13px] leading-relaxed text-dim">
-            Fiddly to set up and fine to skip. Make a Twitch app at{' '}
+            Optional. Make a Twitch app at{' '}
             <Ext href="https://dev.twitch.tv/console/apps">dev.twitch.tv/console/apps</Ext> (Twitch wants two-factor on first):
             redirect URL <span className="font-mono text-[11.5px]">https://localhost</span>, category Application Integration,
             client type Confidential. Then copy the client ID and make a new secret.

@@ -4,7 +4,7 @@ import { MISS_REASONS } from '../../lib/ratings'
 
 /** How the evidence list says what a game was. */
 export const OUTCOME: Record<TasteOutcome, string> = {
-  favourite: 'a favourite',
+  favourite: 'a favorite',
   staple: 'one of your staples',
   beaten: 'beaten',
   played_through: 'played through',
@@ -96,7 +96,7 @@ export const CHIP_OFF = 'border-line-strong text-ink hover:bg-raised'
 
 /** What the play diary does, in one plain sentence, wherever it's offered. */
 export const DIARY_SENTENCE =
-  'Once an hour UpNext asks Steam how long you’ve played each game lately and notes the change, so it can tell weeknights from weekends, how long you usually play, and when you play with others.'
+  'Once an hour UpNext asks Steam what you’ve played, and learns when you play, for how long and with whom.'
 
 /** The diary's state in words. */
 export function diaryText(d: DiaryState): string {

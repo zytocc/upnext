@@ -243,7 +243,7 @@ fn best_match(name: &str, v: &Value, min_similarity: f64) -> Option<IgdbGame> {
     })
 }
 
-/// IGDB keywords about the catalogue rather than the game: stores and
+/// IGDB keywords about the catalog rather than the game: stores and
 /// subscriptions it was on, platform features, trade shows, awards,
 /// crowdfunding and middleware ("previously on - stadia pro", "steam
 /// achievements", "pax west 2017", "bink video"). They never become tags.

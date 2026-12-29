@@ -31,7 +31,7 @@ git push -u origin upnext-X.Y.Z
 gh pr create -R microsoft/winget-pkgs --head <you>:upnext-X.Y.Z --title "New version: Zytoc.UpNext version X.Y.Z" --body "UpNext X.Y.Z, from https://github.com/zytocc/upnext/releases/tag/vX.Y.Z"
 ```
 
-The first pull request says "New package" in place of "New version". On a first pull request, Microsoft's CLA bot asks for a comment agreeing to its contributor licence agreement. The checks then label the pull request; one labelled `Needs-Author-Feedback` says in a comment what to change: change the files on the same branch and push.
+The first pull request says "New package" in place of "New version". On a first pull request, Microsoft's CLA bot asks for a comment agreeing to its contributor license agreement. The checks then label the pull request; one labeled `Needs-Author-Feedback` says in a comment what to change: change the files on the same branch and push.
 
 ## Trying the files first
 

@@ -62,8 +62,8 @@ export function HabitsSection({
         <DiaryHabitsBlock diary={diary} minutes={minutes} choices={choices} onSet={onSet} />
         <p className="m-0 text-[13.5px] text-dim">
           {diaryOn
-            ? 'The play diary is on: it notes when you play, hour by hour, and you can turn it off or delete it under Where it comes from. What you say here wins over what it shows.'
-            : 'Nothing here is gathered by itself unless you turn on the play diary, under Where it comes from.'}
+            ? 'The play diary is on. What you say here wins over what it shows.'
+            : 'The play diary, under Where it comes from, can fill these in.'}
         </p>
       </div>
     </Section>

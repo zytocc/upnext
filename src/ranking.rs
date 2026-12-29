@@ -204,10 +204,7 @@ pub fn lineup(input: &PromptInput, said: &[Said], mut screen: Screen) -> Ranked 
     }
     if pace.is_some() && paced {
         let at = by.len().saturating_sub(1 + usize::from(!unread.is_empty()));
-        by.insert(
-            at,
-            "one change of pace, outside your favourites, likes and the patterns you stick with, as the request was vague".into(),
-        );
+        by.insert(at, "one change of pace, outside your favorites, likes and the patterns you stick with, as the request was vague".into());
     }
     Ranked { picks, spares, ranked_by: by, eligible: scored.len() }
 }
@@ -316,7 +313,7 @@ fn reason(g: &GameView, s: &Scored, ranking: &Ranking, sampled_minutes: i64) -> 
         parts.push(format!("{}, which you like", and_list(&labels)));
     }
     if let Some(f) = s.like.as_ref().filter(|_| s.counted(Factor::Favourites)) {
-        parts.push(format!("like {f}, a favourite"));
+        parts.push(format!("like {f}, a favorite"));
     }
     if let Some((name, stars)) = s.like_rated.as_ref().filter(|_| s.counted(Factor::RatedHigh)) {
         parts.push(format!("like {name}, which you rated {stars}/5"));
@@ -404,7 +401,7 @@ fn ranked_by(scored: &[(&GameView, Scored)], ranking: &Ranking, read: &[&str], u
         out.push("what you like, on your profile".into());
     }
     if counted(Factor::Favourites) {
-        out.push("likeness to your favourites".into());
+        out.push("likeness to your favorites".into());
     }
     if counted(Factor::YourRating) {
         out.push("your own ratings of games".into());

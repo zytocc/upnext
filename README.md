@@ -49,7 +49,7 @@ The first time it opens, a short setup asks for your stores and your AI. `upnext
 
 - **One library.** A game you own on two stores shows once.
 - **Picks that fit.** Ask for a length, a mood or "something I can actually finish". Turn a lineup down and say why, rate the picks, or have it decide between two games.
-- **A taste profile you can read and edit.** Favourites, likes and hard nos, each with where it came from, plus routines for nights with friends or on the couch.
+- **A taste profile you can read and edit.** Favorites, likes and hard nos, each with where it came from, plus routines for nights with friends or on the couch.
 - **More ways in.** Second chances for games you abandoned, hidden gems, genres new to you and a roll of the dice.
 - **Everywhere in the house.** A web UI, an app window, a big-screen mode for a controller, an Android app and a command line.
 
@@ -72,11 +72,11 @@ Windows releases are signed from the first release SignPath Foundation accepts; 
 
 **Privacy policy:** UpNext has no accounts and no analytics. [Privacy](docs/privacy.md) lists every service it talks to and what each is sent.
 
-## Licence
+## License
 
-UpNext is licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT licence](LICENSE-MIT), at your option. Unless you say otherwise, any contribution you submit for inclusion in UpNext is licensed the same way.
+UpNext is licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT license](LICENSE-MIT), at your option. Unless you say otherwise, any contribution you submit for inclusion in UpNext is licensed the same way.
 
-Game data comes from the services in [Third-party services](docs/THIRD_PARTY.md), under their own terms. UpNext isn't affiliated with Valve, GOG, Epic, Amazon or any of those services. The libraries, fonts and icons built into UpNext keep their own licences, listed in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Questions are welcome in the [GitHub issues](https://github.com/zytocc/upnext/issues).
+Game data comes from the services in [Third-party services](docs/THIRD_PARTY.md), under their own terms. UpNext isn't affiliated with Valve, GOG, Epic, Amazon or any of those services. The libraries, fonts and icons built into UpNext keep their own licenses, listed in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Questions are welcome in the [GitHub issues](https://github.com/zytocc/upnext/issues).
 
 ## Supporting UpNext
 

@@ -571,10 +571,10 @@ fn system_prompt(input: &PromptInput, wishlist_shown: bool) -> String {
             "- About me is a signal, not a template: when the request asks for something different, follow the request. \
                Hard nos always hold: never pick a game that is one, whatever the request.\n\
              - A vague request (\"anything\", \"surprise me\", \"something good\", or none at all) leans on About me: \
-               games like their favourites, for the reasons they love them, and like the ones they stick with, away from what \
-               they drift from or dislike. Each reason names the favourite, like or pattern it follows. \
+               games like their favorites, for the reasons they love them, and like the ones they stick with, away from what \
+               they drift from or dislike. Each reason names the favorite, like or pattern it follows. \
                When it says \"with one change of pace\", make the last pick a change of pace instead: a well-regarded game \
-               outside their favourites, likes and the patterns they stick with (one they'd usually drift from is fine; never a \
+               outside their favorites, likes and the patterns they stick with (one they'd usually drift from is fine; never a \
                hard no), whose reason says it's a change of pace and why it could still land.\n"
         } else {
             "- The taste list is a signal, not a template: when the request asks for something different, follow the request.\n"

@@ -319,7 +319,7 @@ mod tests {
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    /// Keeps the lanes as last reported, and says whether the run was cancelled.
+    /// Keeps the lanes as last reported, and says whether the run was canceled.
     #[derive(Default)]
     struct Lanes(Mutex<Vec<LaneProgress>>, std::sync::atomic::AtomicBool);
 
@@ -382,7 +382,7 @@ mod tests {
 
     /// A cancel while calls are running: the one already back is counted,
     /// the two that would answer only after many minutes are dropped, and
-    /// the pass ends cancelled at once instead of waiting for them.
+    /// the pass ends canceled at once instead of waiting for them.
     #[tokio::test]
     async fn ai_batches_drop_running_calls_on_a_cancel() {
         let dir = tempfile::tempdir().unwrap();

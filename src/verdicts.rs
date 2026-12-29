@@ -5,7 +5,7 @@
 //! This is the contract both sides share, with no network and no schema:
 //! - [`vocab`]: the questions and their fixed answers, the one source the
 //!   form, validation, the dataset, the labels and the prompt lines come from.
-//! - [`consent`]: the licence and the consent text a player accepts before
+//! - [`consent`]: the license and the consent text a player accepts before
 //!   their first verdict, with its version.
 //! - [`verdict`]: one verdict as it is sent, an allowlist, and its checks
 //!   (the answers against the vocabulary, the typed text against links,

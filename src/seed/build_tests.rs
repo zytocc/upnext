@@ -160,7 +160,7 @@ fn add_game(db: &Db, appid: u32, name: &str) {
     db.put_details(appid, Some(&details)).unwrap();
 }
 
-/// Reviews come from Steam, the GOG ids from Wikidata (and GOG's catalogue,
+/// Reviews come from Steam, the GOG ids from Wikidata (and GOG's catalog,
 /// for a store page without one: `gog_ids_from_store_pages_in_gogs_catalogue`);
 /// a second run asks for neither again.
 #[tokio::test]
@@ -255,7 +255,7 @@ async fn gog_ids_are_product_ids_not_store_pages() {
     assert!(log.0.lock().unwrap().iter().any(|l| l.contains("Wikidata's answer has no results")));
 }
 
-/// A catalogue search's answer: products by id and slug.
+/// A catalog search's answer: products by id and slug.
 fn catalogue(products: &[(&str, &str)]) -> ResponseTemplate {
     let products: Vec<Value> =
         products.iter().map(|(id, slug)| json!({"id": id, "slug": slug, "title": "A game", "productType": "game"})).collect();
@@ -264,7 +264,7 @@ fn catalogue(products: &[(&str, &str)]) -> ResponseTemplate {
 
 /// Wikidata has the GOG store page's slug for many games and a product id
 /// for next to none, so a build from before the slugs were kept asks it
-/// again, and GOG's catalogue gives each page's id: one search per slug,
+/// again, and GOG's catalog gives each page's id: one search per slug,
 /// only an exact slug counts, and an id two games would share goes to
 /// neither. A second run asks nothing again; a failed search is asked
 /// again next run.
@@ -320,7 +320,7 @@ async fn gog_ids_from_store_pages_in_gogs_catalogue() {
     ]);
     assert_eq!(kept, want);
     let lines = log.0.lock().unwrap().join("\n");
-    assert!(lines.contains("GOG ids from GOG's catalogue: 3 of 4 store pages found; 1 not in the catalogue"), "{lines}");
+    assert!(lines.contains("GOG ids from GOG's catalog: 3 of 4 store pages found; 1 not in the catalog"), "{lines}");
     assert!(lines.contains("2 games left without a GOG id: their store page's id is another game's too"), "{lines}");
 
     assert_eq!(gog_ids(&db, &cfg, &clients, &Log::default()).await.unwrap(), (3, 0), "nothing is asked again");
@@ -337,7 +337,7 @@ async fn gog_ids_from_store_pages_in_gogs_catalogue() {
     assert_eq!(gog_ids(&db, &cfg, &down, &log).await.unwrap(), (3, 1));
     let asked: BTreeMap<String, Option<String>> = read_json(&gog_slug_ids_file(&cfg)).unwrap();
     assert!(!asked.contains_key("example_sim") && asked.contains_key("example_shooter"), "{asked:?}");
-    assert!(log.0.lock().unwrap().iter().any(|l| l.starts_with("GOG ids from GOG's catalogue failed")));
+    assert!(log.0.lock().unwrap().iter().any(|l| l.starts_with("GOG ids from GOG's catalog failed")));
 }
 
 /// GOG answers some searches with HTTP 400 every time (the slug
@@ -378,8 +378,8 @@ async fn a_search_gog_refuses_is_a_miss_and_the_run_carries_on() {
         BTreeMap::from([("breach_and_clear".to_string(), None), ("example_two".to_string(), Some("2000000002".to_string()))])
     );
     let lines = log.0.lock().unwrap().join("\n");
-    assert!(lines.contains("GOG's catalogue refused the search for breach_and_clear"), "{lines}");
-    assert!(lines.contains("GOG ids from GOG's catalogue: 1 of 2 store pages found; 0 not in the catalogue"), "{lines}");
+    assert!(lines.contains("GOG's catalog refused the search for breach_and_clear"), "{lines}");
+    assert!(lines.contains("GOG ids from GOG's catalog: 1 of 2 store pages found; 0 not in the catalog"), "{lines}");
     assert!(lines.contains("; 1 search refused by GOG"), "{lines}");
 
     // Not asked again: the mocks above expect one search each.
@@ -397,7 +397,7 @@ async fn a_search_gog_refuses_is_a_miss_and_the_run_carries_on() {
     assert_eq!(gog_ids(&db, &cfg, &moved, &log).await.unwrap(), (1, 1));
     let asked: BTreeMap<String, Option<String>> = read_json(&gog_slug_ids_file(&cfg)).unwrap();
     assert!(!asked.contains_key("example_three"), "{asked:?}");
-    assert!(log.0.lock().unwrap().iter().any(|l| l.starts_with("GOG ids from GOG's catalogue failed")));
+    assert!(log.0.lock().unwrap().iter().any(|l| l.starts_with("GOG ids from GOG's catalog failed")));
 }
 
 /// Stops the job after a number of progress updates.
@@ -413,7 +413,7 @@ impl ProgressSink for StopAfter {
     }
 }
 
-/// A run stopped among the catalogue's searches keeps the answers it had,
+/// A run stopped among the catalog's searches keeps the answers it had,
 /// so the next run asks only the slugs left.
 #[tokio::test]
 async fn a_stopped_catalogue_lookup_keeps_its_answers() {

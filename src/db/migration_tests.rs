@@ -161,7 +161,7 @@ fn a_database_the_development_builds_upgraded_opens() {
 }
 
 /// A database from before the first release isn't opened, backed up or
-/// relabelled; one from a newer UpNext isn't either. The fixtures are in
+/// relabeled; one from a newer UpNext isn't either. The fixtures are in
 /// SQLite's rollback-journal mode, so the file staying byte for byte the
 /// same also shows it wasn't switched to WAL.
 #[test]

@@ -225,7 +225,7 @@ impl Pass for Covers {
 
         // GOG's store image, one product at a time. Wikidata gives next to
         // no entry a product id, so the store page's slug is looked up in
-        // GOG's catalogue for one, until a lookup fails.
+        // GOG's catalog for one, until a lookup fails.
         let mut catalogue = true;
         for e in &todo {
             if found.contains_key(&e.qid) {
@@ -239,7 +239,7 @@ impl Pass for Covers {
                         Ok(Some(id)) => id,
                         Ok(None) => continue,
                         Err(err) => {
-                            run.log(format!("GOG's catalogue failed, so series games without a GOG id get no GOG cover: {err:#}"));
+                            run.log(format!("GOG's catalog failed, so series games without a GOG id get no GOG cover: {err:#}"));
                             catalogue = false;
                             continue;
                         }

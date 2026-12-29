@@ -24,7 +24,7 @@ use serde_json::json;
 const MESSAGE_MAX: usize = 16 * 1024;
 
 /// What another device reads in place of an internal error.
-pub const INTERNAL_ELSEWHERE: &str = "Something went wrong on the server. UpNext's log on the computer it runs on says what.";
+pub const INTERNAL_ELSEWHERE: &str = "The server failed. Its log says why.";
 
 /// Marks an answer whose message is an internal error's own text.
 #[derive(Debug, Clone, Copy)]

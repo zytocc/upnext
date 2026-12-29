@@ -113,7 +113,7 @@ export function jobVerb(job: Job): string {
   }
 }
 
-/** The lane that's waiting on a service, if any: its wait colours the bars. */
+/** The lane that's waiting on a service, if any: its wait colors the bars. */
 export function waitingLane(job: Job) {
   return job.lanes.find((l) => l.state === 'waiting') ?? null
 }
@@ -128,9 +128,9 @@ export function isPartial(job: Job): boolean {
   return job.kind === 'sync' && job.status === 'done' && job.failed > 0
 }
 
-/** How a finished job ended, for its row: "Done: 2,000 games, 3 new", a partial sync's own summary ("Partial: …"), or "Cancelled". */
+/** How a finished job ended, for its row: "Done: 2,000 games, 3 new", a partial sync's own summary ("Partial: …"), or "Canceled". */
 export function resultText(job: Job): string {
-  if (job.status === 'cancelled') return 'Cancelled'
+  if (job.status === 'cancelled') return 'Canceled'
   if (isPartial(job)) return job.summary ?? 'Partial'
   return `Done${job.summary ? `: ${job.summary}` : ''}`
 }

@@ -1,7 +1,7 @@
 //! Background jobs (sync, enrich, backup), their logs and their failures. Whichever
 //! process runs a job (the server or the command line) writes its progress
 //! here every second or so, and both read it, so a job started from a
-//! terminal shows in the UI and can be cancelled from there.
+//! terminal shows in the UI and can be canceled from there.
 
 use super::{Db, PlayerId, now};
 use anyhow::Result;
@@ -614,14 +614,14 @@ impl Db {
         self.with(|c| {
             reap_stale(c)?;
             let Some(job) = running_in(c)? else { return Ok(None) };
-            c.execute("UPDATE jobs SET cancel=1, message='Cancelling…' WHERE id=?1", params![job.id])?;
+            c.execute("UPDATE jobs SET cancel=1, message='Canceling…' WHERE id=?1", params![job.id])?;
             Ok(c.query_row(&format!("SELECT {JOB_COLUMNS} FROM jobs WHERE id=?1"), params![job.id], job_from_row).optional()?)
         })
     }
 
     /// Ask job `id` to stop, if it is still the one running. Whether it was.
     pub fn job_request_cancel_of(&self, id: i64) -> Result<bool> {
-        self.with(|c| Ok(c.execute("UPDATE jobs SET cancel=1, message='Cancelling…' WHERE id=?1 AND status='running'", params![id])? > 0))
+        self.with(|c| Ok(c.execute("UPDATE jobs SET cancel=1, message='Canceling…' WHERE id=?1 AND status='running'", params![id])? > 0))
     }
 
     /// A job's log from after line `after`, at `min` level or above, oldest first.

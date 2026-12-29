@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 /// The format this build reads and writes.
 pub const FORMAT: i64 = 1;
 pub const LICENCE: &str = "CC0-1.0";
-/// What the manifest and the header say about the data's licence.
+/// What the manifest and the header say about the data's license.
 pub const NOTICE: &str = "UpNext's shared game data: AI-written summaries (People say, Vibes) and review tags, \
 dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). \
 It holds no player reviews, store descriptions or personal data. The games' names belong to their owners.";
@@ -158,7 +158,7 @@ pub fn read(gz: &[u8]) -> Result<Seed, Refused> {
         return refuse(format!("that shared data is in format {}, which this UpNext doesn't read", header.upnext_seed));
     }
     if header.licence != LICENCE {
-        return refuse(format!("that shared data says its licence is {:?}; UpNext applies only {LICENCE} data", header.licence));
+        return refuse(format!("that shared data says its license is {:?}; UpNext applies only {LICENCE} data", header.licence));
     }
     if !is_date(&header.date) {
         return refuse(format!("that shared data's date isn't a date: {:?}", header.date));

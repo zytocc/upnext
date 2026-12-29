@@ -2,7 +2,7 @@
 
 ## SteamSpy
 
-`steamspy.com/api.php?request=appdetails`, and `request=all` (the catalogue sorted by owners) only to build the shared game data ([Publishing data](../THIRD_PARTY.md#publishing-data)). The [API page](https://steamspy.com/api.php) publishes no terms or licence. It asks for one request a second, one a minute for `all`, and says the data changes daily, so there's no need to ask more than once a day.
+`steamspy.com/api.php?request=appdetails`, and `request=all` (the catalog sorted by owners) only to build the shared game data ([Publishing data](../THIRD_PARTY.md#publishing-data)). The [API page](https://steamspy.com/api.php) publishes no terms or license. It asks for one request a second, one a minute for `all`, and says the data changes daily, so there's no need to ask more than once a day.
 
 ## HowLongToBeat
 
@@ -14,7 +14,7 @@ It's off by default everywhere: `upnext enrich --with hltb`, its own job, which 
 
 `pcgamingwiki.com/w/api.php` (`action=parse`, wikitext) and `api/appid.php`. The content is under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); see also its [API page](https://www.pcgamingwiki.com/wiki/PCGamingWiki:API). Anonymous Cargo queries are refused, which is why UpNext reads wikitext.
 
-The game sheet's details come partly from its genres, themes, perspectives, pacing and series. The licence asks for the title, source and licence, for non-commercial use, and for adaptations that are shared to be shared alike. Settings › About carries "PCGamingWiki content is available under CC BY-NC-SA 3.0." with the licence link, and the game sheet links the wiki page where there is one. Share-alike and non-commercial mean PCGamingWiki's data can't go into a CC0 release.
+The game sheet's details come partly from its genres, themes, perspectives, pacing and series. The license asks for the title, source and license, for non-commercial use, and for adaptations that are shared to be shared alike. Settings › About carries "PCGamingWiki content is available under CC BY-NC-SA 3.0." with the license link, and the game sheet links the wiki page where there is one. Share-alike and non-commercial mean PCGamingWiki's data can't go into a CC0 release.
 
 ## Wikidata
 
@@ -22,7 +22,7 @@ The game sheet's details come partly from its genres, themes, perspectives, paci
 
 ## libretro thumbnails
 
-`thumbnails.libretro.com/<system>/Named_Boxarts/`, the folder listing of box art the libretro project (RetroArch) gathers in [libretro-thumbnails](https://github.com/libretro/libretro-thumbnails), for games added by hand from an emulator or console (enrich option `libretro`). It sends nothing but the folder's name. Neither the server nor the repository publishes terms or a licence, and the images are the publishers' box art, so UpNext keeps only the file names and a link: the browser loads the cover from libretro's server, as it does store art.
+`thumbnails.libretro.com/<system>/Named_Boxarts/`, the folder listing of box art the libretro project (RetroArch) gathers in [libretro-thumbnails](https://github.com/libretro/libretro-thumbnails), for games added by hand from an emulator or console (enrich option `libretro`). It sends nothing but the folder's name. Neither the server nor the repository publishes terms or a license, and the images are the publishers' box art, so UpNext keeps only the file names and a link: the browser loads the cover from libretro's server, as it does store art.
 
 ## ProtonDB
 

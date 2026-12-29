@@ -51,9 +51,9 @@ export function TaskOptions({
       {!isSync && (
         <p className="m-0 mt-2 text-[13.5px] text-dim">
           <TextButton disabled={!onRefresh} onClick={onRefresh} title={onRefresh ? undefined : 'Another job is running'}>
-            Run now, fetching everything again
+            Fetch everything again
           </TextButton>{' '}
-          · every store page and review again, which is slow for a big library
+          · slow for a big library
         </p>
       )}
     </fieldset>

@@ -1244,7 +1244,7 @@ fn tags_by_source(meta: &TitleMeta, copies: &[(Copy, CopyExtras)]) -> HashMap<St
         }
         v
     };
-    // Rows stored before the import filtered catalogue keywords still have them.
+    // Rows stored before the import filtered catalog keywords still have them.
     let igdb_tags: Vec<String> = meta
         .igdb_keywords
         .iter()

@@ -614,7 +614,7 @@ async fn steams_test_connection_tries_once() {
     assert_eq!(steam.received_requests().await.unwrap().len(), 1, "tried once");
 }
 
-/// "Restart the setup wizard" clears only what was ticked, after a
+/// "Restart setup" clears only what was ticked, after a
 /// backup, and only from this computer.
 #[tokio::test]
 async fn restarting_setup_clears_what_was_chosen_after_a_backup() {

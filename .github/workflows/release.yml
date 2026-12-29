@@ -69,7 +69,7 @@
 #   build-steam-depots with contrib/steam/fetch-sources.py, to the release
 #   once it is published, and publish-steam's wait for it;
 # - the check-notices job, which fails the release when the
-#   committed third-party notices that every artefact carries don't match
+#   committed third-party notices that every artifact carries don't match
 #   what contrib/notices/generate.mjs makes from the tag's lock files, and
 #   the host job's wait for it;
 # - pull requests: the workflow starts only for
@@ -815,10 +815,10 @@ jobs:
             target/steam-sources/upnext-steam-linux-sources.tar.sha256
           if-no-files-found: error
 
-  # The third-party notices every artefact carries (THIRD_PARTY_NOTICES.txt,
+  # The third-party notices every artifact carries (THIRD_PARTY_NOTICES.txt,
   # and the Android app's), regenerated from the tag's lock files and
   # compared with what's committed, as the notices workflow does on main
-  # (added by hand). The artefacts carry the committed files,
+  # (added by hand). The artifacts carry the committed files,
   # so a release whose notices fell behind stops at the host job. No secrets.
   check-notices:
     needs:

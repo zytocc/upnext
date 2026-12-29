@@ -6,7 +6,7 @@
 #
 # It starts the image as compose.yaml does (read-only, no capabilities, no
 # new privileges) with an empty volume, waits for the health
-# check, checks the licences and third-party notices are in the image and
+# check, checks the licenses and third-party notices are in the image and
 # served, pairs with the code from the log the way the host's browser does
 # (a request from another address, naming localhost), checks a token made
 # with `docker exec`, stops it, and checks the database. Then it starts
@@ -107,7 +107,7 @@ echo "$health"
 grep -q '"container":true' <<<"$health" || fail "health doesn't say container"
 [ "$(status GET /api/v1/stats)" = 401 ] || fail "the API answered without a token"
 
-step "the licences and third-party notices"
+step "the licenses and third-party notices"
 for f in LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.txt; do
   docker run --rm --network none --entrypoint test "$image" -s "/usr/share/doc/upnext/$f" || fail "the image has no /usr/share/doc/upnext/$f"
 done

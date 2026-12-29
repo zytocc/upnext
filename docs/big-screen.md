@@ -1,6 +1,6 @@
 # Big screen
 
-Big screen is the same UpNext with large type and one focus you move with a gamepad, the arrow keys or a TV remote, for a Steam Deck, a Windows handheld or a computer on the TV. Turn it on in Settings › Big screen ("Switch to big screen"), by adding `?big=1` to the address, or when UpNext offers it after you first press a gamepad button. Each browser remembers it.
+Big screen is the same UpNext with large type and one focus you move with a gamepad, the arrow keys or a TV remote, for a Steam Deck, a Windows handheld or a computer on the TV. Turn it on in Settings › Big screen ("Open big screen"), by adding `?big=1` to the address, or when UpNext offers it after you first press a gamepad button. Each browser remembers it.
 
 | Pad | Keys | Does |
 | --- | --- | --- |

@@ -105,9 +105,9 @@ describe('What the AI does', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByRole('radio', { name: '300 a day' })).toBeTruthy()
-    expect(container.textContent).toMatch(/Picks and Help me decide run only when you ask, about 30(\.0)?k tokens a pick \(\$0\.150\)\. Below/)
+    expect(container.textContent).toMatch(/Picks and Help me decide run only when you ask, about 30(\.0)?k tokens a pick \(\$0\.150\)\. Everything below/)
     expect(screen.queryByText('Always')).toBeNull()
-    expect(container.textContent).toMatch(/300 a day writes 300 a day until it has caught up/)
+    expect(container.textContent).toMatch(/300 a day spreads out a big library/)
     expect(container.textContent).not.toMatch(/a night/)
   })
 })

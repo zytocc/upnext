@@ -92,7 +92,7 @@ export function LinuxRow({ s, save }: { s: Settings; save: SaveFn }) {
         ? 'On, because this computer runs Linux'
         : "Off, because this computer doesn't run Linux"
       : s.linux_mode === 'on'
-        ? 'On: picks favour games that run well here'
+        ? 'On: picks favor games that run well here'
         : 'Off: no ProtonDB ratings or Linux hints'
 
   return (

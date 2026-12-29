@@ -134,7 +134,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: 'topbar',
     title: 'Keys, and finding this again',
     body: () =>
-      'On a keyboard, / searches your library from any page and 1 to 5 switch tabs. Settings › Setup has Show me around, to take this tour again, and Restart the setup wizard.',
+      'On a keyboard, / searches your library from any page and 1 to 5 switch tabs. Settings › Setup has Take the tour, to take this tour again, and Restart setup.',
   },
 ]
 

@@ -85,7 +85,7 @@ describe('The Abandoned list', () => {
     await screen.findByRole('heading', { name: 'Second chance' })
     expect(screen.queryByRole('button', { name: /^Second chance/ })).toBeNull()
     expect(screen.getByRole('button', { name: /^Abandoned/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText(/you haven’t answered for them since you last played/)).toBeTruthy()
+    expect(screen.getByText(/you might give another go/)).toBeTruthy()
     await screen.findByRole('heading', { name: 'The rest' })
     const rest = within(screen.getByRole('list', { name: 'Abandoned' }))
     expect(rest.getAllByText('Gamma Road').length).toBeGreaterThan(0)

@@ -43,7 +43,7 @@ export function SuggestionCard({ batchId, suggestion }: { batchId: string; sugge
         {g.state === 'suggested' && (
           <>
             <button type="button" className="btn-outline h-10" disabled={answer.isPending} onClick={() => answer.mutate('wishlisted')}>
-              Add to your wishlist
+              Add to wishlist
             </button>
             <button type="button" className={link} disabled={answer.isPending} onClick={() => answer.mutate('dismissed')}>
               Not interested

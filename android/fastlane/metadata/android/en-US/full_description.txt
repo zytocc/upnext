@@ -10,4 +10,4 @@ This app is how a phone, a tablet or an Android TV uses UpNext on your computer.
 
 Games start on the computer, not on the phone. The app talks only to your own computers; it has no account, no ads and no tracking.
 
-UpNext is open source under the MIT or Apache 2.0 licence.
+UpNext is open source under the MIT or Apache 2.0 license.

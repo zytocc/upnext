@@ -83,8 +83,8 @@ export function HiddenGems({
             <span className="text-ink">No hidden gems yet.</span>
           )}{' '}
           They come from {pool} unplayed {pool === 1 ? 'game' : 'games'} that {rules.min_positive}% or more of at least{' '}
-          {plural(rules.min_reviews, 'player')} rate well, with a main story of {plural(rules.max_hours, 'hour')} or less. The AI rates each on how little-known
-          the studio is, how rare its mechanics are and how odd its play is.
+          {plural(rules.min_reviews, 'player')} rate well, with a main story of {plural(rules.max_hours, 'hour')} or less.  The AI rates how little-known
+          the studio is, how rare the mechanics are and how odd the play is.
           {party > 0 && ` ${party} party ${party === 1 ? 'game is' : 'games are'} left out.`}
         </p>
         {ai.available ? (

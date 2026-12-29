@@ -8,7 +8,7 @@
 # Either way it uses dist's x86_64 Linux archive and Windows zip, checks
 # each against its .sha256 file, and makes DIR/linux (bundle-linux.py:
 # the programs, WebKitGTK and the libraries they need, the launcher) and
-# DIR/windows (the two programs, the licences and the third-party notices),
+# DIR/windows (the two programs, the licenses and the third-party notices),
 # each with the marker file that tells UpNext it is the Steam copy. Nothing
 # is uploaded; that is upload.sh. The Linux depot must be made on the system
 # the programs were built on (Ubuntu 22.04 for a release), so the libraries

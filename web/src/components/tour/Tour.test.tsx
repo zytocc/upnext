@@ -24,15 +24,15 @@ describe('The tour’s offer line', () => {
 
   it('offers the setup wizard too while no AI is set up', async () => {
     show(false)
-    const setup = await screen.findByRole('link', { name: 'Run setup to add an AI' })
+    const setup = await screen.findByRole('link', { name: 'Add an AI' })
     expect(setup.getAttribute('href')).toBe('/setup?again=1')
-    expect(screen.getByRole('button', { name: 'Show me around' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Take the tour' })).toBeTruthy()
   })
 
   it('offers only the tour once an AI is set up', async () => {
     show(true)
-    await screen.findByRole('button', { name: 'Show me around' })
+    await screen.findByRole('button', { name: 'Take the tour' })
     await new Promise((r) => setTimeout(r, 0))
-    expect(screen.queryByRole('link', { name: 'Run setup to add an AI' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add an AI' })).toBeNull()
   })
 })

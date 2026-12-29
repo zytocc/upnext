@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- UpNext's AppStream metadata for its Flatpak, which
-     software centres such as Discover and GNOME Software show. Each release
+     software centers such as Discover and GNOME Software show. Each release
      gets a <release> line when it's tagged (docs/dev/RELEASE.md). -->
 <component type="desktop-application">
   <id>io.github.zytocc.UpNext</id>

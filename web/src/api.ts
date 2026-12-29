@@ -561,7 +561,7 @@ export const api = {
   oidc: () => request<OidcStatus>('/api/v1/oidc'),
   /** Sign this browser out: its device token is revoked. The provider's own sign-in stays. */
   oidcLogout: () => request<void>('/api/v1/oidc/logout', { method: 'POST' }),
-  /** "Link the next sign-in" to a player, with their PIN when they have one; this computer only. The
+  /** "Link next sign-in" to a player, with their PIN when they have one; this computer only. The
    *  account that signs in next waits to be confirmed (`confirmOidc`). */
   linkOidc: (id: number, pin: string | null) =>
     request<Player>(`/api/v1/players/${id}/oidc/link`, { method: 'POST', body: JSON.stringify(pin ? { pin } : {}) }),

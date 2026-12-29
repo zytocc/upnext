@@ -68,7 +68,7 @@ jobs:
       # cargo-about's release build, which install-action checks against the
       # SHA-256 in its own manifest (pinned with the action's commit). The
       # version is part of the output's input: a new one may word a standard
-      # licence text differently, so change it here and regenerate together.
+      # license text differently, so change it here and regenerate together.
       - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2.88.0
         with:
           tool: cargo-about@0.9.2
@@ -79,7 +79,7 @@ jobs:
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: web/package-lock.json
 
-      # The crates' and the npm packages' own licence files are read from
+      # The crates' and the npm packages' own license files are read from
       # where cargo and npm put them.
       - run: cargo fetch --locked
       - run: npm ci --no-audit --no-fund

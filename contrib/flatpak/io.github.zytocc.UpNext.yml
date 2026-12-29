@@ -68,7 +68,7 @@ modules:
       - install -Dm644 contrib/flatpak/io.github.zytocc.UpNext.metainfo.xml /app/share/metainfo/io.github.zytocc.UpNext.metainfo.xml
       - install -Dm644 contrib/linux/icons/hicolor/scalable/apps/upnext.svg /app/share/icons/hicolor/scalable/apps/io.github.zytocc.UpNext.svg
       - install -Dm644 contrib/linux/icons/hicolor/256x256/apps/upnext.png /app/share/icons/hicolor/256x256/apps/io.github.zytocc.UpNext.png
-      # UpNext's licences, and the third-party notices of what is built
+      # UpNext's licenses, and the third-party notices of what is built
       # into it (committed, since this build has no network to make them).
       - install -Dm644 -t /app/share/licenses/io.github.zytocc.UpNext LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.txt
     sources:

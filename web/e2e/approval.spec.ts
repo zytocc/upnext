@@ -49,7 +49,7 @@ test('the app window lists the computers on the network, and this one is a tap a
   await expect(page.getByRole('heading', { name: 'Use the library on another computer' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'On your network' })).toBeVisible()
   await expect(page.getByPlaceholder('den.lan or 192.168.0.42:8787')).toBeVisible()
-  await page.getByRole('button', { name: 'Use this computer’s library' }).last().click()
+  await page.getByRole('button', { name: 'Use this computer' }).last().click()
   // The page also tells the window whether it's in big screen; only the connect messages count here.
   expect(await page.evaluate<string[]>("window.sent.filter((m) => m.startsWith('connect:'))")).toEqual(['connect:here'])
 })

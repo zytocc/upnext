@@ -99,7 +99,7 @@ export function ConnectPage() {
         <h1 className={cx('mt-6 font-display font-bold leading-tight', big ? 'text-[2rem]' : 'text-[26px]')}>Use the library on another computer</h1>
         <p className={cx('mt-2 text-muted', text)}>
           {app
-            ? 'Choose the computer whose UpNext this window should show. It asks there, and someone allows it with a tap. Games still start on this computer.'
+            ? 'Choose the computer whose library this window should show, then tap Allow there. Games still start on this computer.'
             : 'These computers run UpNext on your network. Open one, and ask it to allow this browser.'}
         </p>
 
@@ -126,7 +126,7 @@ export function ConnectPage() {
                 Try again
               </button>
               <button type="button" className={btn} onClick={thisComputer}>
-                Use this computer’s library
+                Use this computer
               </button>
             </div>
           </div>
@@ -212,7 +212,7 @@ export function ConnectPage() {
                           disabled={connect.isPending}
                           onClick={() => connect.mutate({ address: c.address, id: c.id })}
                         >
-                          Ask to use it
+                          Ask to connect
                         </button>
                       ) : (
                         <a className={accent} href={c.address}>
@@ -243,7 +243,7 @@ export function ConnectPage() {
                   />
                 </label>
                 <button type="submit" className={cx(btn, 'self-start')} disabled={!typed.trim() || connect.isPending}>
-                  {connect.isPending ? 'Asking…' : 'Ask to use it'}
+                  {connect.isPending ? 'Asking…' : 'Ask to connect'}
                 </button>
                 <p className={cx('m-0 text-dim', small)}>
                   Off your home network, use the address it has there, such as https://den.tailnet.ts.net behind tailscale serve.
@@ -261,7 +261,7 @@ export function ConnectPage() {
 
         <div className="mt-8 border-t border-line pt-5">
           <button type="button" className={btn} onClick={thisComputer}>
-            Use this computer’s library
+            Use this computer
           </button>
         </div>
       </div>

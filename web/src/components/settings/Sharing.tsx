@@ -188,12 +188,12 @@ function MyAiAccount({ account: a, others }: { account: AiAccount; others: Playe
         <div className="flex flex-wrap items-center gap-x-4">
           {!a.in_use && (
             <TextButton disabled={use.isPending} onClick={() => use.mutate()}>
-              Use it for your picks
+              Use for picks
             </TextButton>
           )}
           {!a.library && !bound && (
             <TextButton disabled={change.isPending} onClick={() => change.mutate({ library: true })}>
-              Run the library’s summaries on it
+              Use for summaries
             </TextButton>
           )}
         </div>
@@ -231,7 +231,7 @@ export function OfferedAiAccount({ account: a }: { account: AiAccount }) {
           <Status tone="good">In use</Status>
         ) : (
           <TextButton disabled={use.isPending} onClick={() => use.mutate()}>
-            Use it for your picks
+            Use for picks
           </TextButton>
         )
       }

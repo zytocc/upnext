@@ -73,15 +73,15 @@ export function Tour() {
       <span>A two-minute tour shows where everything is in UpNext, and which words are menus.</span>
       <span className="flex flex-wrap gap-x-5">
         <button type="button" onClick={start} className="min-h-10 font-semibold text-ink underline decoration-underline underline-offset-4 hover:decoration-accent">
-          Show me around
+          Take the tour
         </button>
         {noAi && (
           <Link to="/setup?again=1" className="inline-flex min-h-10 items-center text-ink underline decoration-underline underline-offset-4 hover:decoration-accent">
-            Run setup to add an AI
+            Add an AI
           </Link>
         )}
         <button type="button" onClick={() => record({ tour: 'skipped' })} className="btn-quiet min-h-10">
-          No thanks
+          Skip
         </button>
       </span>
     </div>
@@ -161,7 +161,7 @@ function pinned(el: HTMLElement): boolean {
   return false
 }
 
-/** Scroll the part into view: centred when it fits, else from its top, under
+/** Scroll the part into view: centered when it fits, else from its top, under
  *  the top bar. On a phone it goes to the top, clear of the card below. */
 function bringIntoView(el: HTMLElement, smooth: boolean) {
   if (pinned(el)) return

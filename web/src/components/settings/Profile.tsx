@@ -16,8 +16,8 @@ export function ProfileSection() {
         desc={
           a
             ? said
-              ? `${plural(a.favourites, 'favourite')}, ${plural(a.likes + a.dislikes + a.hard_nos, 'like or dislike', 'likes and dislikes')}, ${plural(a.habits, 'habit')}, and the patterns UpNext counted`
-              : 'Favourites, likes and hard nos, and the patterns UpNext counted from how you play'
+              ? `${plural(a.favourites, 'favorite')}, ${plural(a.likes + a.dislikes + a.hard_nos, 'like or dislike', 'likes and dislikes')}, ${plural(a.habits, 'habit')}, and the patterns UpNext counted`
+              : 'Favorites, likes and hard nos, and the patterns UpNext counted from how you play'
             : undefined
         }
         right={

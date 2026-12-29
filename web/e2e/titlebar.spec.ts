@@ -161,7 +161,7 @@ test('the window buttons stay reachable over the tour and Activity', async ({ pa
   `)
   const sent = () => page.evaluate<string[]>('window.sent')
   await page.goto('/settings')
-  await page.getByRole('link', { name: 'Show me around' }).click()
+  await page.getByRole('link', { name: 'Take the tour' }).click()
   await expect(page.getByRole('dialog').first()).toBeVisible()
   // Playwright clicks only what the pointer would reach at that point.
   await page.getByRole('button', { name: 'Close' }).click()

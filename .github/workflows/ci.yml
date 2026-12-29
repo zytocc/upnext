@@ -116,7 +116,7 @@ jobs:
       - run: cargo clippy --all-targets --locked --no-default-features -- -D warnings
       - run: cargo test --locked
 
-      # Licences, security advisories, banned crates and sources (deny.toml).
+      # Licenses, security advisories, banned crates and sources (deny.toml).
       # A new advisory can fail this on any push: update the crate, or add
       # its id to deny.toml's ignore list with a reason. Installed on every
       # run, self-hosted too (a release binary of a few MB), so the newest
@@ -145,7 +145,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - run: npm ci
-      # Every package's licence is on the allowed list (scripts/licenses.mjs).
+      # Every package's license is on the allowed list (scripts/licenses.mjs).
       - run: npm run licenses
       # The API's types are generated from its OpenAPI document
       # (docs/openapi.json, which `cargo test` keeps current): regenerated
@@ -184,7 +184,7 @@ jobs:
           cache-dependency-path: services/verdicts/package-lock.json
 
       - run: npm ci
-      # Every package's licence is on the allowed list (scripts/licenses.mjs).
+      # Every package's license is on the allowed list (scripts/licenses.mjs).
       - run: npm run licenses
       - run: npm run typecheck
       - run: npm run lint

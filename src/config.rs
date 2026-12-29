@@ -386,7 +386,7 @@ pub fn webview_cache(cache: Option<&Path>, data: Option<&Path>, standard: &Path)
     }
 }
 
-/// How a flag may be spelt, for the error when it isn't.
+/// How a flag may be spelled, for the error when it isn't.
 const FLAG_SPELLINGS: &str = "true or false (or 1 or 0, on or off, yes or no)";
 
 /// A yes-or-no setting as the environment, a `.env` file or the app spells

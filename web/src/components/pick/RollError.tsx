@@ -44,7 +44,7 @@ export function RollError({
       </p>
       {emptyLibrary ? (
         <Link to="/settings#data" className="btn-outline">
-          Sync your library in Settings
+          Sync library
         </Link>
       ) : (
         <div className="flex flex-wrap gap-3">

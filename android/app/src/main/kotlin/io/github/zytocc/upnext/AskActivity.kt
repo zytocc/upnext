@@ -29,7 +29,7 @@ import java.net.URI
  * Asking a computer to allow this device (the one-tap
  * approval): the computer shows the request with a four-digit number, the
  * device shows the same number while it waits, and someone at the computer
- * taps Allow. "Type a code instead" pairs with Settings' six-digit code,
+ * taps Allow. "Enter a code" pairs with Settings' six-digit code,
  * and a QR code that carries the code pairs with it straight away.
  */
 class AskActivity : ComponentActivity() {

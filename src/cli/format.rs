@@ -19,14 +19,14 @@ pub fn red(s: &str) -> String {
     paint("31", s)
 }
 
-/// `s` in the colour or weight `code` when stdout shows colours, else as it
+/// `s` in the color or weight `code` when stdout shows colors, else as it
 /// is: `doctor > out.txt` wrote escape codes into the file.
 fn paint(code: &str, s: &str) -> String {
     static ON: OnceLock<bool> = OnceLock::new();
     painted(*ON.get_or_init(|| colours(std::io::stdout().is_terminal())), code, s)
 }
 
-/// Whether to colour output that goes to a terminal (`terminal`) or not:
+/// Whether to color output that goes to a terminal (`terminal`) or not:
 /// only a terminal, and not when `NO_COLOR` is set to anything (no-color.org).
 pub(crate) fn colours(terminal: bool) -> bool {
     terminal && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())

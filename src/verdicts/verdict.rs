@@ -72,7 +72,7 @@ pub struct Verdict {
     pub text: Option<String>,
     /// The vocabulary the answers are from.
     pub vocab: i64,
-    /// The licence the player accepted, [`LICENCE`].
+    /// The license the player accepted, [`LICENCE`].
     pub licence: String,
     /// The consent text's version the player accepted.
     pub consent: i64,
@@ -82,7 +82,7 @@ pub struct Verdict {
 }
 
 impl Verdict {
-    /// An empty verdict about a game, with the vocabulary, licence, consent
+    /// An empty verdict about a game, with the vocabulary, license, consent
     /// and version this build sends.
     pub fn new(steam_appid: Option<u32>, gog_id: Option<String>) -> Self {
         Verdict {

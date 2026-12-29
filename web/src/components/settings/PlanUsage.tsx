@@ -42,8 +42,7 @@ function Measured({ plan }: { plan: PlanSummary }) {
   if (!m) {
     return (
       <p className="m-0 mt-3 text-sm text-muted">
-        UpNext will learn what a pick or a run of summaries takes of your plan from its first few picks or jobs. It reads these bars around each
-        call, which costs nothing.
+        After a few picks or jobs, this shows how much of your plan each one takes.
       </p>
     )
   }

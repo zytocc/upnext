@@ -95,7 +95,7 @@ impl WikidataClient {
     /// "GOG product ID" (P12727); "GOG application ID" (P2725) is the store
     /// page's slug ("game/portal_2"), asked for only to count the games on GOG
     /// that Wikidata gives no product id and to look those up in GOG's own
-    /// catalogue. An appid with two product ids or two store pages (editions)
+    /// catalog. An appid with two product ids or two store pages (editions)
     /// is left out rather than guessed. Call with at most ~200 ids.
     pub async fn gog_ids_by_steam_appids(&self, appids: &[u32]) -> Result<GogIds> {
         if appids.is_empty() {
@@ -142,7 +142,7 @@ pub struct GogIds {
     /// Steam appid to GOG product id.
     pub ids: HashMap<u32, String>,
     /// Appids with a GOG store page on Wikidata but no product id, which no
-    /// GOG copy can match until GOG's catalogue gives the page's id.
+    /// GOG copy can match until GOG's catalog gives the page's id.
     pub page_only: usize,
     /// Steam appid to the slug of its one GOG store page ("portal_2"),
     /// with or without a product id.
@@ -294,7 +294,7 @@ pub struct SeriesEntry {
     pub igdb_slug: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gog_id: Option<String>,
-    /// The slug of its GOG store page ("portal_2"), which GOG's catalogue
+    /// The slug of its GOG store page ("portal_2"), which GOG's catalog
     /// turns into the product id when Wikidata has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gog_slug: Option<String>,
@@ -316,7 +316,7 @@ pub async fn series_members(client: &WikidataClient, series: &[String]) -> Resul
     // Only games you could get on PC: Windows (Q1406), or on Steam, GOG or Epic.
     // The GOG id is the numeric product id (P12727) GOG's store image is
     // found by. Next to no item has one, so P2725, the store page's slug, is
-    // asked for too, for GOG's catalogue to give the id.
+    // asked for too, for GOG's catalog to give the id.
     let q = format!(
         "SELECT ?s ?g ?gl (MIN(?y) AS ?year) (SAMPLE(?steam) AS ?appid) (SAMPLE(?igdb) AS ?igdbslug) (SAMPLE(?gog) AS ?gogid) \
          (SAMPLE(?gogpage) AS ?gogslug) WHERE {{ VALUES ?s {{ {} }} \

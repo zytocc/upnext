@@ -30,7 +30,7 @@ const AXIS_W = 44
 
 const AXIS_H = 22
 
-/** Tokens a day as columns, one series in the accent colour, with a tooltip per day by hover or arrow keys. */
+/** Tokens a day as columns, one series in the accent color, with a tooltip per day by hover or arrow keys. */
 export function DayChart({ days, loading }: { days: DayUsage[]; loading: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)

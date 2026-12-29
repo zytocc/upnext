@@ -1,5 +1,5 @@
 //! Jobs (docs/api/jobs.md and job-routes.md): starting, listing,
-//! cancelling and retrying them, a job's log, the scheduled tasks' table,
+//! canceling and retrying them, a job's log, the scheduled tasks' table,
 //! and the server's recent warnings and errors.
 
 use super::players::Me;
@@ -223,7 +223,7 @@ async fn scheduled_put(
 }
 
 #[utoipa::path(post, path = "/jobs/current/cancel", tag = "jobs",
-    description = "Ask the running job to stop, here or in a terminal. It stops at its next check and ends cancelled.",
+    description = "Ask the running job to stop, here or in a terminal. It stops at its next check and ends canceled.",
     responses((status = 200, body = crate::db::Job), (status = 404, description = "No job is running")))]
 async fn jobs_cancel(State(state): State<AppState>, Me(me): Me) -> ApiResult<Value> {
     match state.jobs.cancel(&state.db)? {

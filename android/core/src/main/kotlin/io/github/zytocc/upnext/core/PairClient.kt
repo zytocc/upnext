@@ -86,7 +86,7 @@ class PairClient(
         return Health(field(body, "version") ?: "unknown", field(body, "id"))
     }
 
-    /** Ask to be allowed: the computer shows the request with the match
+    /** Ask for access: the computer shows the request with the match
      *  number. [expectedId] is the install id the computer was found with,
      *  when it was: another UpNext answering at [address] isn't asked. */
     fun ask(address: String, deviceName: String, kind: String, expectedId: String? = null): Asked {

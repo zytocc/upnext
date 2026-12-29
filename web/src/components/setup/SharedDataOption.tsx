@@ -24,7 +24,7 @@ export function SharedDataOption({ seed, empty }: { seed: SeedProgress; empty: b
   const choose = useMutation({
     mutationFn: (on: boolean) => api.setupBackground({ seed: on }),
     onSuccess: (bg) => qc.setQueryData<SetupInfo>(['setup'], (old) => old && { ...old, background: bg }),
-    onError: (e) => toast.error("Couldn't change that", errorText(e)),
+    onError: (e) => toast.error("Couldn't save the choice", errorText(e)),
   })
 
   if (seed.state === 'applying') {

@@ -348,7 +348,7 @@ pub fn members(games: &[GameView], profile: Option<&Profile>, rules: &Rules) -> 
 /// a New to you pick offers to make a hard no.
 pub fn ways_for(games: &[GameView], id: i64, profile: Option<&Profile>, rules: &Rules) -> Vec<WayIn> {
     let Some(g) = games.iter().find(|g| g.id == id) else { return vec![] };
-    // The game itself doesn't count towards what you know.
+    // The game itself doesn't count toward what you know.
     ways_in(g, &Familiar::of(games.iter().filter(|x| x.id != id), rules), profile, rules)
 }
 

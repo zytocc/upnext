@@ -151,7 +151,7 @@ jobs:
             type=edge,branch=main
             type=sha,enable=${{ github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
-          # The action fills the licence label from the licence GitHub
+          # The action fills the license label from the license GitHub
           # detects, which names one of the two; the image is under both,
           # as the Dockerfile's own label says.
           labels: |

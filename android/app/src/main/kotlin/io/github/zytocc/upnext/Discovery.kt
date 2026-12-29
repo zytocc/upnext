@@ -79,7 +79,7 @@ class Discovery(private val context: Context, private val onChange: (List<Found>
 
             override fun onDiscoveryStopped(serviceType: String) {
                 // The picker stops itself once a computer is chosen or it
-                // is cancelled; then the quiet listing comes back.
+                // is canceled; then the quiet listing comes back.
                 main.post {
                     if (listener === this && mode == Mode.PICKER) {
                         listener = null

@@ -47,7 +47,7 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
-  # The Android app's libraries and plugins, from its version catalogue
+  # The Android app's libraries and plugins, from its version catalog
   # (android/gradle/libs.versions.toml); they ship in the APK. A bump fails
   # the notices workflow until THIRD_PARTY_NOTICES.txt is regenerated, which
   # is the reminder to do it.

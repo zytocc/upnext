@@ -71,7 +71,7 @@ foreach ($exe in 'upnext.exe', 'upnext-app.exe') {
     }
 }
 
-# The licences and the third-party notices go in beside the programs.
+# The licenses and the third-party notices go in beside the programs.
 foreach ($file in 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY_NOTICES.txt') {
     if (-not (Test-Path -LiteralPath (Join-Path $Root $file) -PathType Leaf)) {
         throw "$file isn't in $Root; THIRD_PARTY_NOTICES.txt comes from: node contrib\notices\generate.mjs"

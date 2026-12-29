@@ -19,7 +19,7 @@ A rating isn't a card action: the pick stays in its slot. Any pick of the lineup
 ## How picks read them
 
 - **Game ratings** are part of the taste profile and never fade. About me lists the games you rated 4 or 5 and 1 or 2, newest first; a 3 says neither.
-- **In the ranking**, a rated candidate moves up or down with its stars. A game you rated 4 or 5 counts like a favourite for likeness, and one you rated 1 or 2 counts against candidates like it. `ranked_by` and the reasons say so.
+- **In the ranking**, a rated candidate moves up or down with its stars. A game you rated 4 or 5 counts like a favorite for likeness, and one you rated 1 or 2 counts against candidates like it. `ranked_by` and the reasons say so.
 - **Pick ratings** count for 90 days, since they were about a request. The AI is told how recent picks landed and leans toward what worked for requests like this one. In the ranking, a game rated not a fit in that time ranks lower; a good pick changes nothing there.
 
 ## Elsewhere

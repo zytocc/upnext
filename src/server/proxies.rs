@@ -65,7 +65,7 @@ impl std::fmt::Display for Range {
 
 /// The `trusted_proxies` setting: the addresses and ranges whose
 /// forwarding headers are believed. Empty by default, which is today's
-/// behaviour exactly.
+/// behavior exactly.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Trusted(Vec<Range>);
 

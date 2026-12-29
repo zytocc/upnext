@@ -610,7 +610,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Ask the running job to stop, here or in a terminal. It stops at its next check and ends cancelled. */
+        /** @description Ask the running job to stop, here or in a terminal. It stops at its next check and ends canceled. */
         post: operations["jobs_cancel"];
         delete?: never;
         options?: never;
@@ -1146,7 +1146,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Something you said: a favourite, a like, dislike or hard no, or a habit. */
+        /** @description Something you said: a favorite, a like, dislike or hard no, or a habit. */
         post: operations["taste_statement_create"];
         delete?: never;
         options?: never;
@@ -1456,7 +1456,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Where the identity provider sends the browser back. The code is traded for the ID token, which is checked (signature, issuer, audience, expiry, nonce). The account's player is the one linked to it, else the player armed with "Link the next sign-in", else a new one when `oidc_auto_provision` is on; with `oidc_allowed_groups` set, the token's `groups` must hold one of them. The browser gets a device token bound to that player (kind `oidc`, full scope) in the cookie pairing sets, and goes to `/`; on any failure, to `/#signin_error=…`. */
+        /** @description Where the identity provider sends the browser back. The code is traded for the ID token, which is checked (signature, issuer, audience, expiry, nonce). The account's player is the one linked to it, else the player armed with "Link next sign-in", else a new one when `oidc_auto_provision` is on; with `oidc_allowed_groups` set, the token's `groups` must hold one of them. The browser gets a device token bound to that player (kind `oidc`, full scope) in the cookie pairing sets, and goes to `/`; on any failure, to `/#signin_error=…`. */
         get: operations["oidc_callback"];
         put?: never;
         post?: never;
@@ -1703,7 +1703,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Answers a suggestion (Add to wishlist, Not interested, I own it elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`. */
+        /** @description Answers a suggestion (Add to wishlist, Not interested, Owned elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`. */
         put: operations["wishlist_set"];
         post?: never;
         /** @description Forgets one entry entirely, so a series may suggest it again. Works with the wishlist turned off. Answers as `GET /wishlist`. */
@@ -2187,7 +2187,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Rename or recolour a player, or make them the default player. */
+        /** @description Rename or recolor a player, or make them the default player. */
         put: operations["change"];
         post?: never;
         /** @description Remove a player, only on the computer UpNext runs on: a backup first (`Before removing <name>`), then their marks, history, taste profile, lists, store connections with their accounts and games, AI accounts and bound tokens. The others lose the games and AI that came only from those accounts. Asks for their PIN when they have one, and refuses the last player. */
@@ -2294,9 +2294,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description "Link the next sign-in": for ten minutes, an account at the identity provider that no player is linked to, signing in, waits to be confirmed as this player (`POST /players/{id}/oidc/confirm`) instead of making a new one; a newer one replaces it. One player at a time. Only on the computer UpNext runs on, with the player's PIN when they have one. */
+        /** @description "Link next sign-in": for ten minutes, an account at the identity provider that no player is linked to, signing in, waits to be confirmed as this player (`POST /players/{id}/oidc/confirm`) instead of making a new one; a newer one replaces it. One player at a time. Only on the computer UpNext runs on, with the player's PIN when they have one. */
         post: operations["oidc_link"];
-        /** @description End "Link the next sign-in" for this player, with any account waiting to be confirmed. Only on the computer UpNext runs on. */
+        /** @description End "Link next sign-in" for this player, with any account waiting to be confirmed. Only on the computer UpNext runs on. */
         delete: operations["oidc_disarm"];
         options?: never;
         head?: never;
@@ -2312,7 +2312,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Confirm that the account waiting for "Link the next sign-in" (the player's `oidc_waiting`) is this player: it is linked, the link ends, and the account signs in as them from then on. An account the player had before is unlinked, and the browsers it signed in as them are signed out. Only on the computer UpNext runs on, with the player's PIN again when they have one. */
+        /** @description Confirm that the account waiting for "Link next sign-in" (the player's `oidc_waiting`) is this player: it is linked, the link ends, and the account signs in as them from then on. An account the player had before is unlinked, and the browsers it signed in as them are signed out. Only on the computer UpNext runs on, with the player's PIN again when they have one. */
         post: operations["oidc_confirm"];
         delete?: never;
         options?: never;
@@ -2330,7 +2330,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Unlink the player's account at the identity provider, end a "Link the next sign-in" waiting for them, and sign out the browsers that account signed in as them. Only on the computer UpNext runs on. */
+        /** @description Unlink the player's account at the identity provider, end a "Link next sign-in" waiting for them, and sign out the browsers that account signed in as them. Only on the computer UpNext runs on. */
         delete: operations["oidc_unlink"];
         options?: never;
         head?: never;
@@ -2546,7 +2546,7 @@ export interface components {
         };
         AddBody: {
             name: string;
-            /** @description `#rrggbb`; the next of the built-in colours when left out. */
+            /** @description `#rrggbb`; the next of the built-in colors when left out. */
             colour?: string | null;
         };
         /** @description A game as the Add a game form sends it. */
@@ -3156,7 +3156,7 @@ export interface components {
         EditBody: {
             /** @description A like, dislike or hard no turned into another of those. */
             kind?: string | null;
-            /** @description A favourite's reasons, or a habit's answer. */
+            /** @description A favorite's reasons, or a habit's answer. */
             why?: unknown;
             /** @description A new note; an empty one clears it. */
             note?: string | null;
@@ -3818,7 +3818,7 @@ export interface components {
             sources?: string[] | null;
             input?: components["schemas"]["Input"] | null;
         };
-        /** @description A most-played game, and its favourite's id when it is one. */
+        /** @description A most-played game, and its favorite's id when it is one. */
         MostPlayed: {
             game: components["schemas"]["GameView"];
             /** Format: int64 */
@@ -4257,7 +4257,7 @@ export interface components {
             oidc?: string | null;
             /**
              * Format: int64
-             * @description While "Link the next sign-in" waits for them: until when (Unix seconds).
+             * @description While "Link next sign-in" waits for them: until when (Unix seconds).
              */
             oidc_link_until?: number | null;
             oidc_waiting?: components["schemas"]["OidcWaiting"] | null;
@@ -4750,7 +4750,7 @@ export interface components {
             igdb_slug?: string | null;
             gog_id?: string | null;
             /**
-             * @description The slug of its GOG store page ("portal_2"), which GOG's catalogue
+             * @description The slug of its GOG store page ("portal_2"), which GOG's catalog
              *     turns into the product id when Wikidata has none.
              */
             gog_slug?: string | null;
@@ -4886,7 +4886,7 @@ export interface components {
             /** @description The request's player's tour (each player has their own). */
             tour: components["schemas"]["SetupProgress"];
             /**
-             * @description The one-time "Show me around" offer: the tour hasn't been taken or
+             * @description The one-time "Take the tour" offer: the tour hasn't been taken or
              *     turned down, neither the wizard nor the player's own setup is
              *     showing, and the library has games to show (an empty one gets the
              *     offer once a sync brings some).
@@ -5051,7 +5051,7 @@ export interface components {
              * @description Games the local client's caches list for this account, before any
              *     sync. For an account other than the one signed in to Steam last,
              *     only those it played or installed: Steam keeps that account's
-             *     licences alone.
+             *     licenses alone.
              */
             local_games?: number | null;
             /** @description The Web API key and SteamID are both set. */
@@ -14098,7 +14098,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerView"];
                 };
             };
-            /** @description No name, a taken one, or a bad colour */
+            /** @description No name, a taken one, or a bad color */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14160,7 +14160,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerView"];
                 };
             };
-            /** @description A taken name or a bad colour */
+            /** @description A taken name or a bad color */
             400: {
                 headers: {
                     [name: string]: unknown;

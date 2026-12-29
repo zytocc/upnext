@@ -23,7 +23,7 @@
 //!    make it wait ten minutes.
 //!
 //! Nothing is allowed without a person at the computer, and the match
-//! number keeps them from allowing a neighbour's request by mistake. The
+//! number keeps them from allowing a neighbor's request by mistake. The
 //! request and its answer need no token, like `POST /api/pair`.
 
 use super::access::{self, Edge, Https};

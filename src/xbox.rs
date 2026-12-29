@@ -114,7 +114,7 @@ fn text(xml: &str, tag: &str) -> Option<String> {
     Some(crate::xml::unescape(v.trim(), |_| String::new())).filter(|v| !v.is_empty())
 }
 
-/// A display name a person can read: the packages that localise theirs give
+/// A display name a person can read: the packages that localize theirs give
 /// an `ms-resource:` reference instead, which only Windows can look up.
 fn readable(name: Option<String>) -> Option<String> {
     name.filter(|n| !n.to_lowercase().starts_with("ms-resource:"))

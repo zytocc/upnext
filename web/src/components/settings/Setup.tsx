@@ -72,11 +72,11 @@ function OwnSetupRow() {
   return (
     <Row
       name="Your own setup"
-      desc="Your name and colour, the games and AI offered to you, and the taste questions."
+      desc="Your name and color, the games and AI offered to you, and the taste questions."
       wrap
       right={
         <button type="button" className="btn-outline whitespace-nowrap" disabled={again.isPending} onClick={() => again.mutate()}>
-          Run your setup again
+          Run setup again
         </button>
       }
     />
@@ -95,7 +95,7 @@ function WizardRow({ thisComputer }: { thisComputer: boolean }) {
       className={cx(open && 'lg:col-span-2')}
       right={
         <button type="button" className="btn-outline whitespace-nowrap" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          Restart the setup wizard
+          Restart setup
         </button>
       }
     >
@@ -198,7 +198,7 @@ function RestartChoice({ thisComputer, onCancel }: { thisComputer: boolean; onCa
       <div className="flex items-center gap-2">
         {chosen.length > 0 ? (
           <button type="button" className="btn-outline text-bad" disabled={reset.isPending} onClick={() => reset.mutate()}>
-            {reset.isPending ? 'Backing up and clearing…' : 'Back up, clear and start'}
+            {reset.isPending ? 'Backing up and clearing…' : 'Clear and start'}
           </button>
         ) : (
           <button type="button" className="btn-outline" disabled={clear} onClick={() => navigate('/setup?again=1')}>
@@ -220,7 +220,7 @@ function TourRow() {
       wrap
       right={
         <Link to="/?tour=1" className="btn-outline whitespace-nowrap">
-          Show me around
+          Take the tour
         </Link>
       }
     />

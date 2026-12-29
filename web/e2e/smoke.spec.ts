@@ -480,7 +480,7 @@ test('add a game from no store, then remove it', async ({ page, request }) => {
   expect(games.find((g: { name: string }) => g.name === 'Shadow of the Colossus')).toMatchObject({ from: 'PCSX2', minutes: 180, look_up: false })
 
   await sheet.getByRole('button', { name: 'Remove', exact: true }).click()
-  await sheet.getByRole('button', { name: 'Remove it' }).click()
+  await sheet.getByRole('button', { name: 'Remove' }).click()
   await expect(sheet).toBeHidden()
   const after = await (await request.get('/api/v1/library/added')).json()
   expect(after.games.some((g: { name: string }) => g.name === 'Shadow of the Colossus')).toBe(false)

@@ -10,7 +10,7 @@ describe('nearest', () => {
   const grid = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => at(c * 120, r * 120)))
   const centre = grid[4]
 
-  it('moves to the neighbour in each direction', () => {
+  it('moves to the neighbor in each direction', () => {
     expect(nearest(centre, grid, 'up')).toBe(1)
     expect(nearest(centre, grid, 'down')).toBe(7)
     expect(nearest(centre, grid, 'left')).toBe(3)

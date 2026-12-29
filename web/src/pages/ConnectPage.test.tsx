@@ -40,7 +40,7 @@ describe('Use the library on another computer', () => {
       .mockResolvedValue({ ...asking, status: 'allowed', id: den.id })
     await screen.findByText('den')
     // The first is the found computer's; the last, under the address field.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Ask to use it' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ask to connect' })[0])
     // With the id it was found with, so another UpNext at that address is refused.
     await waitFor(() => expect(connect).toHaveBeenCalledWith(den.address, den.id))
     expect(await screen.findByLabelText('Number 4 8 2 1')).toBeTruthy()
@@ -54,7 +54,7 @@ describe('Use the library on another computer', () => {
     vi.spyOn(api, 'connection').mockResolvedValue({ ...asking, status: 'denied' })
     await screen.findByText('den')
     // The first is the found computer's; the last, under the address field.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Ask to use it' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ask to connect' })[0])
     expect(await screen.findByText('den said no.')).toBeTruthy()
     expect(sent).not.toHaveBeenCalled()
   })
@@ -65,7 +65,7 @@ describe('Use the library on another computer', () => {
     expect(await screen.findByText('den didn’t answer')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(sent).toHaveBeenLastCalledWith(`connect:${den.id}`)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Use this computer’s library' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Use this computer' })[0])
     expect(sent).toHaveBeenLastCalledWith('connect:here')
   })
 

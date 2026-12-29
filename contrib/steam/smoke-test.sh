@@ -23,7 +23,7 @@ depot=$(readlink -f "${1:?usage: smoke-test.sh DEPOT [IMAGE]}")
 image=${2:-ubuntu:24.04}
 [ -x "$depot/upnext.sh" ] || { echo "$depot has no upnext.sh" >&2; exit 1; }
 # The notices of what is built into the programs, beside the bundled
-# libraries' licences.
+# libraries' licenses.
 for f in THIRD_PARTY_NOTICES.txt LICENSE-MIT LICENSE-APACHE share/licenses/PACKAGES.txt; do
   [ -s "$depot/$f" ] || { echo "$depot has no $f" >&2; exit 1; }
 done

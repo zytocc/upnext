@@ -20,7 +20,7 @@
 //!
 //! An AI CLI can be a launcher for another program: npm's `codex` is a
 //! Node script that runs the native Codex as its child. Killing only the
-//! launcher when a call times out or a job is cancelled would leave Codex
+//! launcher when a call times out or a job is canceled would leave Codex
 //! working on the turn, spending the plan. So [`Launch::command`] starts the
 //! CLI in a process group of its own on Unix, and [`feed`] and [`output`]
 //! kill the whole group, or on Windows the whole process tree, when they
@@ -142,7 +142,7 @@ pub async fn output(mut cmd: tokio::process::Command, timeout: std::time::Durati
 }
 
 /// A child, and everything it starts. Dropped before the child has been
-/// waited for (a timeout, a cancelled job), it kills them all, not only the
+/// waited for (a timeout, a canceled job), it kills them all, not only the
 /// child as `kill_on_drop` does: on Unix the process group the child leads
 /// ([`Launch::command`]), on Windows the process tree under it.
 struct Tree {
@@ -232,7 +232,7 @@ pub enum FeedError {
 /// doesn't read its input fills the pipe (64 KB on Linux), and a write
 /// made on its own before the timeout starts would then never end. The
 /// child goes with the returned future, so a timeout, or a caller that
-/// drops the future (a cancelled job), kills it and what it started
+/// drops the future (a canceled job), kills it and what it started
 /// ([`Tree`]).
 pub async fn feed(child: tokio::process::Child, input: &[u8], timeout: std::time::Duration) -> Result<std::process::Output, FeedError> {
     use tokio::io::AsyncWriteExt;
@@ -457,7 +457,7 @@ mod tests {
         assert_gone(&pid_file).await;
     }
 
-    /// A call dropped before it ends (a cancelled job) does the same.
+    /// A call dropped before it ends (a canceled job) does the same.
     #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn a_cancelled_call_kills_what_the_cli_started() {

@@ -2327,7 +2327,7 @@ async fn taste_profile_statements_sources_and_export() {
     assert_eq!(v["favourites"][0]["why"][1], json!({ "key": "aspect:writing", "label": "the writing" }));
     assert_eq!(v["statements"].as_array().unwrap().len(), 2);
     assert_eq!(v["habits"][0]["value"], 60);
-    assert!(v["suggestions"].as_array().unwrap().iter().all(|g| g["id"] != portal), "a favourite isn't suggested");
+    assert!(v["suggestions"].as_array().unwrap().iter().all(|g| g["id"] != portal), "a favorite isn't suggested");
 
     // Edits and deletes.
     let like_uri = format!("/api/taste/statements/{}", like["id"]);
@@ -2343,7 +2343,7 @@ async fn taste_profile_statements_sources_and_export() {
     let (status, row) = app.call("PUT", &fav_uri, Some(json!({ "why": ["tag:Puzzle"], "note": "co-op with my brother" }))).await;
     assert_eq!((status, row["why"].clone(), row["note"].clone()), (StatusCode::OK, json!(["tag:Puzzle"]), json!("co-op with my brother")));
 
-    // The job: no patterns from one favourite.
+    // The job: no patterns from one favorite.
     let (status, job) = app.call("POST", "/api/jobs", Some(json!({ "task": "taste" }))).await;
     assert_eq!(status, StatusCode::ACCEPTED, "{job}");
     let ended = app.job_ended().await;

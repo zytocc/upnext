@@ -83,7 +83,7 @@ enum Cmd {
         #[arg(long)]
         force: bool,
     },
-    /// Your taste profile: favourites, likes, dislikes, hard nos, the patterns UpNext counted and your habits
+    /// Your taste profile: favorites, likes, dislikes, hard nos, the patterns UpNext counted and your habits
     Taste {
         /// Count the patterns again first, as the profile job does after each sync
         #[arg(long)]
@@ -409,7 +409,7 @@ enum SeedCmd {
         count: Option<usize>,
     },
     /// Maintainers: fetch the build's reviews from Steam, and its GOG ids from Wikidata and, by
-    /// the store page's slug, from GOG's catalogue; resumable. A slug the catalogue doesn't list
+    /// the store page's slug, from GOG's catalog; resumable. A slug the catalog doesn't list
     /// is kept as "none": delete seed-build/gog-ids-by-slug.json to ask every slug again
     Fetch,
     /// Maintainers: write the build's summaries on the AI its settings name (`upnext config set

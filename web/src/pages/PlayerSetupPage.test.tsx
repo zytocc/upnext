@@ -77,7 +77,7 @@ describe("a new player's own setup", () => {
   it('starts with their name, then lists what the others offer them, each on', async () => {
     const update = show(state())
     await screen.findByRole('heading', { name: 'Hi, Sam' })
-    expect(screen.getByRole('radiogroup', { name: 'Your colour' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Your color' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(update).toHaveBeenCalledWith({ player_step: 'games' }))
     await screen.findByRole('heading', { name: 'Your games' })

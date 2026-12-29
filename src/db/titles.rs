@@ -22,7 +22,7 @@ const TITLE_META_TABLES: [&str; 14] = [
     "hidden_gems",
     // Your rating of the game: the survivor's wins.
     "game_ratings",
-    // Favourites; the profile's other rows have no title.
+    // Favorites; the profile's other rows have no title.
     "profile_statements",
     // "Hide this game": the survivor's choice wins.
     "hidden_titles",

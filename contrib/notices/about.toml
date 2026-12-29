@@ -1,8 +1,8 @@
 # cargo-about's settings for THIRD_PARTY_NOTICES.txt (generate.mjs runs it).
 #
-# The licences UpNext uses a crate under, in the order it picks from an
+# The licenses UpNext uses a crate under, in the order it picks from an
 # expression such as "MIT OR Apache-2.0": MIT first, then the rest of
-# deny.toml's allowed list. A crate whose only licences aren't here fails
+# deny.toml's allowed list. A crate whose only licenses aren't here fails
 # the run, as it fails cargo deny.
 accepted = [
   "MIT",

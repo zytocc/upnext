@@ -33,7 +33,7 @@ function problem({ code, key, signIn }: Landed) {
   if (!key)
     return 'This bookmark is from before Send to UpNext had a key of its own, so it no longer works. Drag Send to UpNext to your bookmarks bar again from Settings, then use the new one.'
   if (!signIn)
-    return 'This browser didn’t start a GOG sign-in in the last ten minutes, or it was used already. Start again with Sign in on GOG, then use the bookmark.'
+    return 'This browser didn’t start a GOG sign-in in the last ten minutes, or it was used already. Start again with Sign in, then use the bookmark.'
   return null
 }
 

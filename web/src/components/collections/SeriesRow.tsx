@@ -46,7 +46,7 @@ function stateOf(g: GameView, s: Series): { text: string; tone: Tone } {
   }
 }
 
-/** A game in the series you don't own: greyed, and a link to where it's sold. */
+/** A game in the series you don't own: grayed, and a link to where it's sold. */
 function MissingCover({ e, n }: { e: SeriesEntry; n: number }) {
   // Read once when the card mounts, so a render never reads the clock.
   const [now] = useState(() => new Date().getFullYear())
@@ -164,7 +164,7 @@ export const SeriesRow = memo(function SeriesRow({ s, onOpen }: { s: Series; onO
         </h2>
         <div className="mono">{countLine}</div>
         <p className="mt-2 text-[15px] leading-[1.55] text-muted">
-          {c.guide?.note || (c.members.length < 2 ? "You own one game in this series. The others are shown greyed out." : NO_GUIDE_NOTE)}
+          {c.guide?.note || (c.members.length < 2 ? "You own one game in this series. The others are shown grayed out." : NO_GUIDE_NOTE)}
         </p>
         {c.guide_stale && (
           <p className="text-[13px] text-dim">You've added games since this guide was written. It refreshes on the next enrichment.</p>

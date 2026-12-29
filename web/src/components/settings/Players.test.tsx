@@ -88,7 +88,7 @@ describe('Settings › Players, linking a sign-in', () => {
     const link = vi.spyOn(api, 'linkOidc').mockResolvedValue(player(2, 'Sam', true))
     show({ players: [player(1, 'Alex'), player(2, 'Sam', true)], current: 1, bound: false })
     fireEvent.click(await screen.findByRole('button', { name: 'Change Sam' }))
-    const button = (await screen.findByRole('button', { name: 'Link the next sign-in' })) as HTMLButtonElement
+    const button = (await screen.findByRole('button', { name: 'Link next sign-in' })) as HTMLButtonElement
     expect(button.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Sam’s PIN'), { target: { value: '2468' } })
     fireEvent.click(button)
@@ -104,12 +104,12 @@ describe('Settings › Players, linking a sign-in', () => {
     show({ players: [player(1, 'Alex'), sam], current: 1, bound: false })
     fireEvent.click(await screen.findByRole('button', { name: 'Change Sam' }))
     expect(await screen.findByText('Sam, sam, sam@example.org')).toBeTruthy()
-    const yes = screen.getByRole('button', { name: "It's Sam" }) as HTMLButtonElement
+    const yes = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement
     expect(yes.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Sam’s PIN'), { target: { value: '2468' } })
     fireEvent.click(yes)
     await waitFor(() => expect(confirm).toHaveBeenCalledWith(2, 'u-7', '2468'))
-    fireEvent.click(screen.getByRole('button', { name: 'Not them' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
     await waitFor(() => expect(disarm).toHaveBeenCalledWith(2))
   })
 
@@ -127,7 +127,7 @@ describe('Settings › Players, linking a sign-in', () => {
     const oidc = vi.spyOn(api, 'oidc').mockResolvedValue({ enabled: true, name: 'Authelia' })
     show({ players: [player(1, 'Alex')], current: 1, bound: false }, false)
     fireEvent.click(await screen.findByRole('button', { name: 'Change Alex' }))
-    expect(screen.queryByRole('button', { name: 'Link the next sign-in' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Link next sign-in' })).toBeNull()
     expect(oidc).not.toHaveBeenCalled()
   })
 })

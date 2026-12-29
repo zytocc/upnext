@@ -16,7 +16,7 @@ Starting a sign-in needs no token, so it is limited. Three wait at most from one
 
 A signed-in browser gets a device token bound to the account's player, with the same cookie and revoking as a paired phone, and signing out revokes it. An account is its linked player:
 
-- **Link the next sign-in** (on this computer, with that player's PIN, for ten minutes) makes the next new account that signs in wait, unlinked and with no token. Someone at this computer sees its name, username, email and subject, enters the player's PIN again and confirms it is that player.
+- **Link next sign-in** (on this computer, with that player's PIN, for ten minutes) makes the next new account that signs in wait, unlinked and with no token. Someone at this computer sees its name, username, email and subject, enters the player's PIN again and confirms it is that player.
 - With auto-provisioning on (the default), every account the provider signs in gets its own player. Players are never matched by name or email. If the provider has accounts that shouldn't use UpNext, set `oidc_allowed_groups` or turn auto-provisioning off.
 
 The client secret is write-only and shows as `<set>` in logs. Known gap: the provider isn't asked again after it pairs the browser, so disabling an account there doesn't sign out its browsers here. Settings › Players (Unlink) or revoking the device does.

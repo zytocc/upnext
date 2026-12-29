@@ -18,8 +18,8 @@ export function BigScreenOffer() {
       } catch {
         return
       }
-      toast.info('Switch to big screen?', 'Big screen is made for a controller: large type, and the pad moves around.', {
-        label: 'Switch to big screen',
+      toast.info('Open big screen?', 'Big screen is made for a controller: large type, and the pad moves around.', {
+        label: 'Open big screen',
         onClick: () => setBigScreen(true),
       })
     }

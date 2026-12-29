@@ -23,7 +23,7 @@ Any of `{"step": "sync", "setup": "skipped", "tour": "done", "player_step": "gam
 
 ## POST /api/setup/reset
 
-Any of `{"accounts": true, "ai": true, "taste": true, "history": true, "library": true}`. Clears what's chosen before "Restart the setup wizard" opens the wizard. Answers `{"backup": "upnext-manual-20261009-181500.db", "from_env": ["steam_api_key"]}`: a backup is taken first, and `from_env` lists cleared settings that still have a value from the environment or `.env`.
+Any of `{"accounts": true, "ai": true, "taste": true, "history": true, "library": true}`. Clears what's chosen before "Restart setup" opens the wizard. Answers `{"backup": "upnext-manual-20261009-181500.db", "from_env": ["steam_api_key"]}`: a backup is taken first, and `from_env` lists cleared settings that still have a value from the environment or `.env`.
 
 - `accounts`: the Steam, IGDB, RAWG and Galaxy settings, and the GOG and Epic sign-ins.
 - `ai`: the AI backend choices and their model, key, address and effort settings.

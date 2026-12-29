@@ -8,7 +8,7 @@ UpNext's shared data is People say, Vibes and review tags for popular games, wri
 - The summaries job and the review fetch skip titles with shared data unless an enrich names them (`--titles`). Their player reviews aren't fetched until the game page asks ([`POST /api/games/{id}/reviews`](details.md#post-apigamesidreviews)).
 - `GameView.seed_date` is the date (YYYY-MM-DD) of the shared data the title's summary, Vibes and review tags came from, or null.
 
-The data is a gzipped JSON-lines file with a manifest (`upnext-seed.json`) beside it. A damaged file, a checksum or count that doesn't match, a newer format or another licence refuses the file before anything is written.
+The data is a gzipped JSON-lines file with a manifest (`upnext-seed.json`) beside it. A damaged file, a checksum or count that doesn't match, a newer format or another license refuses the file before anything is written.
 
 ## GET /api/seed
 

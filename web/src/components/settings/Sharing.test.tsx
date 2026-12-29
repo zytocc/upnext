@@ -105,7 +105,7 @@ describe('Settings › Sharing', () => {
     await waitFor(() => expect(use).toHaveBeenCalledWith(7, false))
     expect(screen.getByText(/You have no AI in use/)).toBeTruthy()
     const sams = screen.getByText('Sam’s AI').closest('div.border-b') as HTMLElement
-    fireEvent.click(within(sams).getByRole('button', { name: 'Use it for your picks' }))
+    fireEvent.click(within(sams).getByRole('button', { name: 'Use for picks' }))
     await waitFor(() => expect(useAi).toHaveBeenCalledWith(9))
   })
 

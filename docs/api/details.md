@@ -51,4 +51,4 @@ These are filled in only while Linux compatibility is active. `linux_mode` is `a
 - `protondb_tier`, `protondb_trending` and `protondb_total` (the report count): ProtonDB's view, not looked up for games with a native build.
 - `linux`: `native`, else the ProtonDB tier (`platinum`, `gold`, `silver`, `bronze`, `borked` or `pending`), or null when unknown. "Runs well" is native, platinum or gold.
 
-Picks then favour games that run well and push bronze and borked down.
+Picks then favor games that run well and push bronze and borked down.

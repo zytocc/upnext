@@ -125,8 +125,8 @@ export function DevicesSection({ s, save }: { s: Settings; save: SaveFn }) {
         />
         <p className="m-0 mt-1.5 max-w-[760px] text-[13.5px] text-dim">
           {s.public_url_source === 'env' && 'Set by UPNEXT_PUBLIC_URL. '}
-          UpNext answers requests addressed to it, Steam sign-in comes back to it, and Add a device shows it. Left empty, a device with a
-          token can use whatever address reaches UpNext.
+          Steam sign-in and Add a device use it. Left empty, a device with a
+          token can use any address that reaches UpNext.
         </p>
       </Row>
 

@@ -21,7 +21,7 @@ CI runs the same list (`.github/workflows/ci.yml`). [docs/contributing/checks.md
 
 - Never use a real library or real keys, and never commit a database, `.env`, token or data cut from a real library. Use `upnext mock-library` with a scratch `UPNEXT_DATA_DIR`, `upnext prompt` (prints, sends nothing) or the fake model in `web/e2e/fake-llm.mjs`. When real AI calls are needed, use the API key backend's defaults, `sonnet` for picks and `haiku` for summaries.
 - Tests never call real services: clients take a base URL, and tests point it at `wiremock`.
-- Refactors change structure only; a behaviour change goes in its own commit with a test.
+- Refactors change structure only; a behavior change goes in its own commit with a test.
 - An API change, a schema change and a new data source each have a recipe in [docs/contributing/code-map.md](docs/contributing/code-map.md). Each lands in one commit with its docs, its OpenAPI update and its tests.
 - A dependency change or a new credit in `web/src/lib/credits.ts` means regenerating the third-party notices ([checks](docs/contributing/checks.md#third-party-notices)).
 - HowLongToBeat is scraped and stays off unless the user turns it on (its job's schedule, or `--with hltb`).

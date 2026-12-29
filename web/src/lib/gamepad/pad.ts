@@ -50,13 +50,13 @@ export const REPEAT_AFTER = 400
 export const REPEAT_EVERY = 120
 /** How far a stick or a trigger has to go to count as pressed. */
 const PRESSED = 0.5
-/** Within this of the middle, a stick is at its centre. */
+/** Within this of the middle, a stick is at its center. */
 const CENTRE = 0.25
-/** How long a stick has to stay still at its centre before it may lean the
- *  other way: a trigger read as a stick's axis passes the centre on its way
+/** How long a stick has to stay still at its center before it may lean the
+ *  other way: a trigger read as a stick's axis passes the center on its way
  *  back to -1 far quicker than this. */
 export const SETTLE = 100
-/** Still means within this of where it came to the centre. A stick let go
+/** Still means within this of where it came to the center. A stick let go
  *  springs there and stays; a trigger let go slowly keeps moving through
  *  it, unless it takes over four seconds to let go. */
 const STILL = 0.05
@@ -102,12 +102,12 @@ export class PadReader {
   /** For each action held: when it next repeats (Infinity when it doesn't). */
   private down = new Map<PadAction, number>()
   /** Each stick axis of each pad: the side it may lean to (1 or -1), 0 when
-   *  it rested at its centre and may lean either way, null until it has; and
-   *  since when, and where, it has been still at its centre. */
+   *  it rested at its center and may lean either way, null until it has; and
+   *  since when, and where, it has been still at its center. */
   private sticks = new Map<string, { side: -1 | 0 | 1 | null; centred: { since: number; at: number } | null }>()
 
   /** Whether a stick's axis at `value` leans that way. An axis counts only
-   *  once it has been seen at its centre, and leaning across to the other
+   *  once it has been seen at its center, and leaning across to the other
    *  side counts only after it has stayed still there `SETTLE`. A pad whose layout
    *  the browser got wrong can put a trigger on a stick's axis, at -1 when
    *  let go (WebKitGTK with Microsoft's wireless adapter on Linux): that
@@ -115,7 +115,7 @@ export class PadReader {
   private leans(key: string, value: number, now: number): boolean {
     let s = this.sticks.get(key)
     if (!s) {
-      // Its first reading is where it rests, if that's the centre.
+      // Its first reading is where it rests, if that's the center.
       s = { side: Math.abs(value) < CENTRE ? 0 : null, centred: null }
       this.sticks.set(key, s)
     }

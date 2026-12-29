@@ -18,7 +18,7 @@ test("other players' backlog verdicts on a game, in the library and in Settings"
   await expect(section.getByText(/^Worth it on a backlog, say \d+ of 26 players$/)).toBeVisible()
   await expect(section.getByText('How far people got')).toBeVisible()
   await expect(section.getByText('From 26 UpNext players, updated 1 October 2026. Public under')).toBeVisible()
-  await expect(section.getByRole('button', { name: 'Write a backlog verdict' })).toBeVisible()
+  await expect(section.getByRole('button', { name: 'Write a verdict' })).toBeVisible()
   await page.keyboard.press('Escape')
 
   const before = (await (await request.get(`http://127.0.0.1:${process.env.FAKE_LLM_PORT ?? 8799}/verdicts/_seen`)).json()).snapshot_asked

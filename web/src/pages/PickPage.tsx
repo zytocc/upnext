@@ -281,7 +281,7 @@ export function PickPage() {
                   to={`/versus?${new URLSearchParams({ a: String(compared[0].id), b: String(compared[1].id), prompt: batch.prompt })}`}
                   className="btn-accent shrink-0 px-5 text-base"
                 >
-                  Compare side by side →
+                  Compare games
                 </Link>
               </div>
             )}

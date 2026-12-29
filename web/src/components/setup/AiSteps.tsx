@@ -100,9 +100,8 @@ export function AiStep({ setup, s, save, next, back }: StepProps) {
           )}
         </ul>
         <p className="m-0">
-          Choose one, then Test. Test makes one real AI call, which uses a few hundred tokens from your plan or API key; the
-          result shows the exact count. Skipping is fine: the library works without AI, and picks still come, ranked by UpNext
-          alone, but they won't fit you as well.
+          Choose one, then Test. Test makes one real AI call of a few hundred tokens. Without AI, UpNext ranks picks itself, and
+          they won't fit you as well.
         </p>
       </StepHead>
       <AiChooser s={s} save={save} />
@@ -149,7 +148,7 @@ const CLAUDE_LINES = 'UPNEXT_INSTALL_CLAUDE: "1"\nCLAUDE_CODE_OAUTH_TOKEN: "the 
 
 /**
  * Claude Code in UpNext's container: the image doesn't carry it,
- * since its licence doesn't allow passing it on, so the container installs it
+ * since its license doesn't allow passing it on, so the container installs it
  * from Anthropic into /data when asked, and signs it in with a token.
  */
 export function ContainerClaude({ ai, setupToken }: { ai: SetupInfo['ai']; setupToken: ReactNode }) {
@@ -181,7 +180,7 @@ export function ContainerClaude({ ai, setupToken }: { ai: SetupInfo['ai']; setup
   return (
     <span className="flex flex-col gap-2">
       <span>
-        Claude Code isn’t in UpNext’s image, since its licence doesn’t allow passing it on, so the two above work without it. To
+        Claude Code isn’t in UpNext’s image, since its license doesn’t allow passing it on, so the two above work without it. To
         use your subscription, the container installs it from Anthropic into <span className={mono}>/data</span> when it starts
         with these lines under <span className={mono}>environment:</span> ({setupToken}), then{' '}
         <span className={mono}>docker compose up -d</span>:
@@ -223,7 +222,7 @@ export function FlatpakClaude({ ai, id }: { ai: SetupInfo['ai']; id: string }) {
   return (
     <span className="flex flex-col gap-2">
       <span>
-        Claude Code isn’t part of the Flatpak, since its licence doesn’t allow passing it on, and the sandbox can’t run one
+        Claude Code isn’t part of the Flatpak, since its license doesn’t allow passing it on, and the sandbox can’t run one
         installed on the computer. To use your subscription, install it into UpNext’s own folder from a terminal; then, to sign
         it in, {token}:
       </span>
@@ -248,7 +247,7 @@ const FEATURES: Feature[] = [
     task: 'digests',
     kind: 'review_summaries',
     name: 'People say, Vibes and review tags',
-    what: `Once for the games you have, then for new games after each details run. On does them all after the next details run; ${PART} a day writes ${PART} a day until it has caught up, so a big library doesn't use up your plan or rate limit at once.`,
+    what: `Once for the games you have, then for new games. On writes them all after the next details run; ${PART} a day spreads out a big library.`,
     choices: [
       ['off', 'Off', OFF],
       ['on', 'On', { schedule: 'after:details', limit: 0 }],
@@ -305,7 +304,7 @@ export function AiJobsStep({ s, next, back }: StepProps) {
   const change = useMutation({
     mutationFn: ({ task, change }: { task: TaskId; change: ScheduleChange }) => api.setSchedule(task, change),
     onSuccess: (data) => qc.setQueryData<ScheduledResponse>(['scheduled'], data),
-    onError: (e) => toast.error("Couldn't change that", errorText(e)),
+    onError: (e) => toast.error("Couldn't change the schedule", errorText(e)),
   })
   const subscription = SUBSCRIPTION.includes(s.llm_backend)
   const priced = estimates.data?.priced ?? false
@@ -327,8 +326,7 @@ export function AiJobsStep({ s, next, back }: StepProps) {
           {pick
             ? `, about ${tokensText(pick.rate.input_tokens + pick.rate.output_tokens)} tokens a pick${priced && pick.monthly.cost_usd != null && pick.monthly.items ? ` ($${(pick.monthly.cost_usd / pick.monthly.items).toFixed(3)})` : ''}`
             : ''}
-          . Below is what the AI runs on its own. Each is off until you turn it on here or in Settings › Jobs, where you can change
-          it later. The numbers are for this library with the AI you chose
+          . Everything below is off until you turn it on here or in Settings › Jobs. The numbers are for this library with the AI you chose
           {estimates.data?.features.some((f) => f.rate.basis === 'built_in') ? ', from UpNext’s own measurements until it has yours' : ''}.
         </p>
         {subscription && (

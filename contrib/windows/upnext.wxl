@@ -3,8 +3,8 @@
      WixUI's own doesn't fit UpNext. A string here replaces WixUI's string
      with the same Id. -->
 <WixLocalization Culture="en-us" xmlns="http://schemas.microsoft.com/wix/2006/localization">
-  <!-- The page before installing shows a licence; UpNext's is a notice
-       (installer-notice.rtf) with the licence at its end. -->
+  <!-- The page before installing shows a license; UpNext's is a notice
+       (installer-notice.rtf) with the license at its end. -->
   <String Id="WelcomeEulaDlgTitle">{\WixUI_Font_Title}Installing UpNext</String>
   <!-- Remove, from opening the MSI again: say that the library stays. The
        text has room for two lines. -->

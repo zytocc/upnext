@@ -460,7 +460,7 @@ pub struct LocalSteam {
     pub games: Vec<ImportedGame>,
     pub skipped_non_games: usize,
     /// Whether `games` is the account's whole library. Only the account
-    /// signed in last has its licences in the client's cache; another is
+    /// signed in last has its licenses in the client's cache; another is
     /// read from what it played and installed, so a sync mustn't take a
     /// game it lacks as gone.
     pub whole_library: bool,
@@ -619,7 +619,7 @@ pub fn read_library(steam_dir: &Path, steam_id: Option<&str>) -> Result<LocalSte
         .and_then(|id| id.checked_sub(76561197960265728))
         .with_context(|| format!("{steam_id:?} isn't a SteamID64 (a 17-digit number starting 7656)"))?;
 
-    // packageinfo.vdf caches the licences of the account signed in to the
+    // packageinfo.vdf caches the licenses of the account signed in to the
     // client, whoever asks, so with two accounts on one client the second
     // was given the first's games (B-STORES-8). It is read only for the
     // account loginusers.vdf lists as the most recent, or when it lists
@@ -703,7 +703,7 @@ fn assemble(
 pub(crate) mod tests {
     use super::*;
 
-    /// Two accounts on one Steam client: the first's licences (Portal,
+    /// Two accounts on one Steam client: the first's licenses (Portal,
     /// Portal 2) in the package cache, which is the signed-in account's,
     /// each account's own play time (the first played Portal 2, the second
     /// Celeste), and two installed games, Portal 2 by the first and Hades
@@ -1043,10 +1043,10 @@ pub(crate) mod tests {
 
         let second = read_library(root, Some(SECOND)).unwrap();
         assert!(!second.whole_library);
-        assert_eq!(names(&second), [pair("Celeste", false), pair("Hades", true)], "none of the first's licences");
+        assert_eq!(names(&second), [pair("Celeste", false), pair("Hades", true)], "none of the first's licenses");
         assert_eq!(second.games[0].playtime_minutes, Some(120));
 
-        // Signed in as the second, the cache holds its licences instead.
+        // Signed in as the second, the cache holds its licenses instead.
         two_accounts(root, SECOND, &[413150, 504230]);
         let second = read_library(root, Some(SECOND)).unwrap();
         assert!(second.whole_library);

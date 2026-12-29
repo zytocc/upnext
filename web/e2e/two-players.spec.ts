@@ -103,7 +103,7 @@ test("a new player goes through their own setup first, then has their own tour a
 
   // The first player's AI, when it's offered.
   await expect(page.getByRole('heading', { name: 'Your AI' })).toBeVisible()
-  const useAi = page.getByRole('button', { name: 'Use it for your picks' })
+  const useAi = page.getByRole('button', { name: 'Use for picks' })
   if (await useAi.count()) {
     await useAi.first().click()
     await expect(page.getByText('In use')).toBeVisible()
@@ -128,7 +128,7 @@ test("a new player goes through their own setup first, then has their own tour a
 
   // Settings › Setup runs Kit's own setup again.
   await page.goto('/settings#setup')
-  await page.getByRole('button', { name: 'Run your setup again' }).click()
+  await page.getByRole('button', { name: 'Run setup again' }).click()
   await expect(page.getByRole('heading', { name: 'Hi, Kit' })).toBeVisible()
   await page.getByRole('button', { name: 'Skip setup' }).click()
   await expect(page).toHaveURL(/\/$/)

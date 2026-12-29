@@ -169,7 +169,7 @@ export function pinOk(pin: string): boolean {
   return /^\d{4,8}$/.test(pin)
 }
 
-/** The colours a player can take: the server's, in its order. */
+/** The colors a player can take: the server's, in its order. */
 export const COLOURS = ['#4f8cff', '#f2994a', '#27ae60', '#bb6bd9', '#eb5757', '#2bb3c0', '#e2b93b', '#9b8579']
 
 /** What each "Hide this game" choice does, as its menu says it. */

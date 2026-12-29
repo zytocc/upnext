@@ -34,7 +34,7 @@ impl TitleSource for Gog {
     }
 
     // Two requests per copy, each tried whatever the other did. The first
-    // failure is the title's, which the lane lists and counts towards giving
+    // failure is the title's, which the lane lists and counts toward giving
     // up, so a GOG that is down stops holding the job; any after it are
     // logged on their own.
     async fn run(&self, t: &Title<'_>, run: &Run<'_>) -> Result<()> {

@@ -17,7 +17,7 @@ import { ChipQuestion } from './ChipQuestion'
 
 type Step = 'favourites' | 'why' | 'quick' | 'done'
 
-/** The first-run questions: favourites from your most played, why
+/** The first-run questions: favorites from your most played, why
  *  you love them, then quick questions, every one skippable. Each answer is
  *  saved as it's given, as the same statements the profile page writes, so
  *  leaving halfway keeps what was said. "Tune your profile" shows it on a
@@ -236,14 +236,14 @@ export function TasteQuestions({
               The play diary <PersonalPill />
             </h3>
             <p className="m-0 max-w-[760px] text-[15px] leading-[1.6] text-muted">
-              Off unless you turn it on. {DIARY_SENTENCE} The diary itself stays on this computer; the habits it finds go to your AI
-              with your picks. You can turn it off or delete it any time on your profile.
+              Off unless you turn it on. {DIARY_SENTENCE} The diary stays on this computer; the habits it finds go to your AI
+              with your picks. Turn it off or delete it any time on your profile.
               {!q.diary.steam && ' It needs your Steam Web API key and Steam ID (Settings › Accounts) to read anything.'}
             </p>
             <div role="group" aria-label="Keep a play diary" className="flex flex-wrap gap-2">
               {[
                 [true, 'Keep a diary'],
-                [false, 'No thanks'],
+                [false, 'Leave it off'],
               ].map(([on, label]) => (
                 <button
                   key={String(on)}
@@ -270,7 +270,7 @@ export function TasteQuestions({
           <Heading id="q-done" title="That’s your profile" desc={doneText(t.favourites.length, t.statements, t.habits.length, q.diary.on)} />
           <div className="flex flex-wrap gap-3">
             <button type="button" className="btn-accent h-11" onClick={() => onFinish('pick')}>
-              Pick something to play
+              Pick a game
             </button>
             <button type="button" className="btn-outline h-11" onClick={() => onFinish('profile')}>
               See your profile
@@ -292,7 +292,7 @@ const HABIT_ROWS: [HabitKey, string][] = [
 function doneText(favourites: number, statements: { kind: StatementKind }[], habits: number, diary: boolean): string {
   const n = (k: StatementKind) => statements.filter((s) => s.kind === k).length
   const parts = [
-    favourites ? `${favourites} ${favourites === 1 ? 'favourite' : 'favourites'}` : '',
+    favourites ? `${favourites} ${favourites === 1 ? 'favorite' : 'favorites'}` : '',
     n('like') ? `${n('like')} ${n('like') === 1 ? 'like' : 'likes'}` : '',
     n('dislike') ? `${n('dislike')} ${n('dislike') === 1 ? 'dislike' : 'dislikes'}` : '',
     n('hard_no') ? `${n('hard_no')} ${n('hard_no') === 1 ? 'hard no' : 'hard nos'}` : '',

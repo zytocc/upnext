@@ -101,7 +101,7 @@ describe('The game sheet', () => {
       vi.spyOn(api, 'setOverride').mockResolvedValue({ ...g, override: 'done' } as GameView)
     })
     const user = userEvent.setup()
-    await screen.findByRole('button', { name: 'Write a backlog verdict' })
+    await screen.findByRole('button', { name: 'Write a verdict' })
 
     await user.click(screen.getByRole('button', { name: /Mark as/ }))
     await user.click(screen.getByRole('menuitemradio', { name: /Beat it/ }))
@@ -109,6 +109,7 @@ describe('The game sheet', () => {
     expect(screen.queryByText('Tell other backlog players how it went?')).toBeNull()
 
     arrive()
+    await screen.findByText('Tell other backlog players how it went?')
     await user.click(await screen.findByRole('button', { name: 'Write a verdict' }))
     expect((await screen.findByRole('button', { name: 'Finished it' })).getAttribute('aria-pressed')).toBe('true')
   })

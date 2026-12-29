@@ -10,7 +10,7 @@ export interface MenuOption {
 }
 
 /** An underlined word in a sentence that opens a small list of choices.
- *  `multi` keeps the list open after each choice (checkbox behaviour). */
+ *  `multi` keeps the list open after each choice (checkbox behavior). */
 export function SentenceMenu({
   label,
   title,

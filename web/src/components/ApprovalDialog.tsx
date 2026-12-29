@@ -139,8 +139,7 @@ function Ask({ device, players }: { device: WaitingDevice; players: { id: number
           <span className="sr-only">{device.match_code.split('').join(' ')}</span>
         </p>
         <p className={cx('m-0 text-dim', big ? 'text-[0.85rem]' : 'text-[13px]')}>
-          From {device.from}{device.via ? ` through the proxy at ${device.via}` : ''} on your network. Allowed, it can use everything here and is listed under Settings › Devices and API, where it can be
-          revoked.
+          From {device.from}{device.via ? ` through the proxy at ${device.via}` : ''} on your network. If you allow it, it can use everything here until you revoke it in Settings › Devices and API.
         </p>
         {players.length > 1 && (
           <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">

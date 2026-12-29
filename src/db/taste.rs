@@ -11,11 +11,11 @@ use serde_json::Value;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct StatementRow {
     pub id: i64,
-    /// favourite, like, dislike, hard_no, context or pattern.
+    /// favorite, like, dislike, hard_no, context or pattern.
     pub kind: String,
     pub title_id: Option<i64>,
     pub about: Option<String>,
-    /// A favourite's reasons, or a context's answer.
+    /// A favorite's reasons, or a context's answer.
     pub why: Option<Value>,
     pub note: Option<String>,
     /// stated or derived.
@@ -143,7 +143,7 @@ impl Db {
 
     /// Store something you said. A like, dislike or hard no about something
     /// already in one of those lists moves it to this kind; a habit already
-    /// answered takes the new answer; a game already a favourite keeps its
+    /// answered takes the new answer; a game already a favorite keeps its
     /// row and takes the new reasons. Returns the row's id.
     pub fn taste_state(&self, p: PlayerId, s: &NewStatement) -> Result<i64> {
         self.with(|c| {

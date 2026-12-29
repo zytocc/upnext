@@ -28,7 +28,7 @@ describe('a device asking to be allowed', () => {
   it('asks first, shows the number the computer shows, and is in once allowed', async () => {
     vi.spyOn(api, 'pairAnswer').mockResolvedValueOnce(answer('waiting')).mockResolvedValue(answer('allowed'))
     const { ask, onPaired } = show()
-    fireEvent.click(screen.getByRole('button', { name: 'Ask to be allowed' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
     await waitFor(() => expect(ask).toHaveBeenCalled())
     expect(await screen.findByLabelText('Number 4 8 2 1')).toBeTruthy()
     expect(screen.getByText(/On den, UpNext asks whether to allow this device/)).toBeTruthy()
@@ -38,9 +38,9 @@ describe('a device asking to be allowed', () => {
   it('says when the computer said no, or nobody answered, and can ask again', async () => {
     vi.spyOn(api, 'pairAnswer').mockResolvedValueOnce(answer('denied')).mockRejectedValue(new ApiError(404, 'gone'))
     show()
-    fireEvent.click(screen.getByRole('button', { name: 'Ask to be allowed' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
     expect(await screen.findByText(/The computer said no/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Ask to be allowed' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
     expect(await screen.findByText(/Nobody answered in time/)).toBeTruthy()
   })
 
@@ -48,14 +48,14 @@ describe('a device asking to be allowed', () => {
     vi.spyOn(api, 'pairAnswer').mockResolvedValue(answer('waiting'))
     show(true)
     await screen.findByText(/UpNext runs in a container/)
-    fireEvent.click(screen.getByRole('button', { name: 'Ask to be allowed' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
     expect(await screen.findByText('docker exec upnext upnext pair approve 4821')).toBeTruthy()
   })
 
   it('still takes a code', async () => {
     show()
-    fireEvent.click(screen.getByRole('button', { name: 'Type a code instead' }))
-    expect(await screen.findByRole('button', { name: 'Ask the computer instead' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Enter a code' }))
+    expect(await screen.findByRole('button', { name: 'Ask the computer' })).toBeTruthy()
   })
 })
 

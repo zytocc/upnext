@@ -37,7 +37,7 @@ export function WhyStep({
   )
 }
 
-/** One favourite's reasons as chips, saved as they're chosen, and a line of your own, saved when you leave it. */
+/** One favorite's reasons as chips, saved as they're chosen, and a line of your own, saved when you leave it. */
 function WhyRow({ fav, busy, onSave }: { fav: TasteFavourite; busy: boolean; onSave: (edit: { why?: string[]; note?: string }) => void }) {
   const [note, setNote] = useState(fav.note ?? '')
   const chosen = fav.why.map((c) => c.key)

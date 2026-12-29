@@ -1,7 +1,7 @@
 //! The profile as picks read it: the About me block the
 //! AI gets in place of the most-played list, and what the ranking needs to
 //! leave hard nos out, raise likes, lower dislikes and the patterns you
-//! drift away from, and find games like your favourites.
+//! drift away from, and find games like your favorites.
 
 use super::{Sense, Subject, features, why_label};
 use crate::db::PlayerId;
@@ -11,11 +11,11 @@ use anyhow::Result;
 use chrono::{Datelike, Timelike};
 use std::collections::HashSet;
 
-/// Most-played games listed in About me when you have fewer favourites than
+/// Most-played games listed in About me when you have fewer favorites than
 /// this, as the signal they were before the profile.
 const FEW_FAVOURITES: usize = 5;
 const PLAYED_MOST: usize = 8;
-/// Favourites listed at most.
+/// Favorites listed at most.
 const MAX_FAVOURITES: usize = 12;
 /// A note in your own words, at most this many characters in the prompt.
 const NOTE_CHARS: usize = 120;
@@ -31,7 +31,7 @@ pub struct Stated {
     pub note: Option<String>,
 }
 
-/// A favourite, with why and what it's like.
+/// A favorite, with why and what it's like.
 #[derive(Debug, Clone)]
 pub struct Favourite {
     pub id: i64,
@@ -57,7 +57,7 @@ pub struct Rated {
 }
 
 impl Rated {
-    /// Rated 4 or 5: it counts like a favourite for likeness.
+    /// Rated 4 or 5: it counts like a favorite for likeness.
     pub fn high(&self) -> bool {
         self.stars >= 4
     }
@@ -279,15 +279,15 @@ impl Profile {
         Some(Usual { minutes: s.minutes, when, from_diary: true })
     }
 
-    /// The About me block for the prompt: favourites with why, likes,
+    /// The About me block for the prompt: favorites with why, likes,
     /// dislikes and hard nos, the patterns, your most-played games while
-    /// you have few favourites, and the habits that fit now.
+    /// you have few favorites, and the habits that fit now.
     pub fn about_me(&self, games: &[GameView], now: i64) -> String {
         let mut out = String::from("## About me\n");
         let mut said_any = false;
         if !self.favourites.is_empty() {
             said_any = true;
-            out.push_str("Favourites, and why I love them:\n");
+            out.push_str("Favorites, and why I love them:\n");
             for f in self.favourites.iter().take(MAX_FAVOURITES) {
                 let mut why = f.why.clone();
                 if let Some(n) = &f.note {
@@ -468,9 +468,9 @@ impl Profile {
         (!parts.is_empty()).then(|| format!("Habits: {}\n", parts.join(" ")))
     }
 
-    /// The favourite a game is most like, by what they share (review-tag
+    /// The favorite a game is most like, by what they share (review-tag
     /// values, genre and theme tags, length), with how many things they
-    /// share; None for a favourite itself.
+    /// share; None for a favorite itself.
     pub fn likeness(&self, g: &GameView, f: &[Subject]) -> Option<(&Favourite, usize)> {
         if self.is_favourite(g.id) {
             return None;
@@ -504,7 +504,7 @@ impl Profile {
             .max_by_key(|(r, n)| (*n, std::cmp::Reverse(r.id)))
     }
 
-    /// Whether a game is in your lane: a favourite, or about something you
+    /// Whether a game is in your lane: a favorite, or about something you
     /// like or a pattern you stick with. A change of pace is a game that's
     /// none of these.
     pub fn in_your_lane(&self, g: &GameView) -> bool {

@@ -184,13 +184,13 @@ export function ProfilePage() {
           <details className="text-[15px]">
             <summary className="cursor-pointer text-ink underline decoration-underline underline-offset-4">How picks use this</summary>
             <p className="m-0 mt-2">
-              Hard nos never come up; likes and games like your favourites rank higher; dislikes and the kinds of game you drift away from rank
+              Hard nos never come up; likes and games like your favorites rank higher; dislikes and the kinds of game you drift away from rank
               a little lower. It’s kept on this computer, and a short summary of it goes to your AI with each pick.
             </p>
           </details>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link to="/profile/questions" className="btn-accent h-11" title="Your favourites from your most played, then a few quick questions, each one skippable">
+          <Link to="/profile/questions" className="btn-accent h-11" title="Your favorites from your most played, then a few quick questions, each one skippable">
             Tune your profile
           </Link>
           <a href={api.tasteExportUrl} className="btn-outline h-11" download>

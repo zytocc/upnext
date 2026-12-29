@@ -917,7 +917,7 @@ export type GogBrowserLogin = components['schemas']['GogBrowserLogin']
 /** This install's key for the "Send to UpNext" bookmark (security review L10). */
 export type GogBookmarkKey = components['schemas']['GogBookmark']
 export type SetupState = components['schemas']['SetupState']
-/** What "Restart the setup wizard" clears first. */
+/** What "Restart setup" clears first. */
 export type SetupReset = components['schemas']['ResetBody']
 export type SetupResetDone = components['schemas']['ResetDone']
 export type SetupChange = components['schemas']['SetupChange']

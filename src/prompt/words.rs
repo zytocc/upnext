@@ -159,7 +159,7 @@ const SECOND_CHANCES: &[&str] = &[
 ];
 
 /// The endings a word of [`FAMILIAR`] or [`SECOND_CHANCES`] may carry:
-/// "favourites", "replaying", "abandoned", "usually", "nostalgically",
+/// "favorites", "replaying", "abandoned", "usually", "nostalgically",
 /// "replayable", "comfortably", "replayability", "familiarity",
 /// "abandonment".
 const ENDINGS: &[&str] = &["", "s", "es", "d", "ed", "ing", "ly", "ally", "able", "ably", "ability", "ity", "ment"];

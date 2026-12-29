@@ -46,7 +46,7 @@ Both data files are gzip'd JSON lines, and the first line is a header whose `sha
 
 ## Reading it
 
-UpNext reads every file strictly, as it reads its shared game data. A field the format doesn't list, a licence other than `CC0-1.0`, a format newer than its own, a wrong checksum or count, counts that don't add up, a month after the snapshot's date, a game twice, a game with fewer than 3 verdicts, or a text that fails a [text check](verdict.md#text-checks) refuses the whole file, and the snapshot it had stays in place. An answer from a newer vocabulary than the reader's is dropped rather than refused.
+UpNext reads every file strictly, as it reads its shared game data. A field the format doesn't list, a license other than `CC0-1.0`, a format newer than its own, a wrong checksum or count, counts that don't add up, a month after the snapshot's date, a game twice, a game with fewer than 3 verdicts, or a text that fails a [text check](verdict.md#text-checks) refuses the whole file, and the snapshot it had stays in place. An answer from a newer vocabulary than the reader's is dropped rather than refused.
 
 `upnext verdicts check <folder or file>` reads a snapshot from disk and says what it holds. With the full file beside the manifest, it also checks that the summary is what the full file sums up to.
 

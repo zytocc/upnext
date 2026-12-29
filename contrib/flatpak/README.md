@@ -6,7 +6,7 @@
 | --- | --- |
 | `io.github.zytocc.UpNext.yml` | The manifest. Its source is this checkout as it is on disk (`type: dir`), less what builds leave in it. |
 | `io.github.zytocc.UpNext.desktop` | The launcher entry, with the "Big screen" action. |
-| `io.github.zytocc.UpNext.metainfo.xml` | What software centres such as Discover show: the description, screenshots, releases, and the controls UpNext supports. |
+| `io.github.zytocc.UpNext.metainfo.xml` | What software centers such as Discover show: the description, screenshots, releases, and the controls UpNext supports. |
 | `generate-sources.sh` | Writes `generated/`: `cargo-sources.json` (every crate in `Cargo.lock`) and `node-sources.json` (every npm package the web build installs, less Playwright), with flatpak-builder-tools' generators at a pinned commit, and `commit`, the checkout's commit. `build.sh` runs it, so it follows the lock files. |
 | `build.sh` | Writes the sources, builds with flatpak-builder into a repository and a bundle under `target/flatpak/`, and with `--lint` runs Flathub's linter. |
 | `smoke-test.sh` | Installs a bundle for the current user, runs `upnext --version` and `upnext serve` on a made-up library inside the sandbox, checks it names the commit in `generated/commit` (when that file is there) and knows it's in a Flatpak, and removes it again. |

@@ -54,7 +54,7 @@ export function PatternsSection({
     <Section id="patterns" title="Patterns" desc="Counted from the games you stick with and the ones you leave">
       <div className="mt-4 flex max-w-[860px] flex-col gap-1 text-[15px] leading-[1.6] text-muted">
         <p className="m-0">
-          From {games(judged.kept)} you stuck with (favourites, staples, beaten, played through, picked and played) and {judged.left} you left
+          From {games(judged.kept)} you stuck with (favorites, staples, beaten, played through, picked and played) and {judged.left} you left
           (shelved, abandoned, not for you, turned down). A game you put down only because life got busy doesn’t count.
         </p>
         <p className="m-0">
@@ -62,7 +62,7 @@ export function PatternsSection({
           <SentenceChoice label="Games a pattern needs" value={String(rules.min_games)} options={minOptions} onChange={(v) => onRule({ pattern_min_games: v })} />{' '}
           games going its way from {recentText(rules.half_life_days)}, and a game counts half{' '}
           <SentenceChoice label="When evidence counts half" value={halfLife} options={halfLifeOptions} onChange={(v) => onRule({ pattern_half_life_days: v })} />
-          , since tastes change. Older games still count, a little. Favourites never fade.
+          , since tastes change. Older games still count, a little. Favorites never fade.
         </p>
         <p className="m-0 flex flex-wrap items-center gap-x-3">
           <span>

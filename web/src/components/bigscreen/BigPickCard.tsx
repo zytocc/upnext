@@ -52,7 +52,7 @@ export function BigPickCard({
   const titleId = `big-pick-${g.id}`
 
   const options: MenuOption[] = [
-    { key: 'open', label: 'Open the game page', onSelect: () => navigate(`/game/${g.id}`) },
+    { key: 'open', label: 'Open game page', onSelect: () => navigate(`/game/${g.id}`) },
     { key: 'later', label: saved ? 'Take off Play later' : 'Save for later', onSelect: () => later.mutate({ id: g.id, save: !saved }) },
     ...TOO.map((w) => ({ key: `too-${w}`, label: `It's too ${w}`, hint: 'Swap it for one that isn’t', disabled: locked, onSelect: () => onToo(w) })),
     { key: 'never', label: 'Never recommend this', disabled: locked, onSelect: () => onAct('not_for_me') },

@@ -68,7 +68,7 @@ export function useSetEnding(onUpdated: (g: GameView) => void) {
       invalidateLibrary(qc)
       onUpdated(g)
     },
-    onError: (e) => toast.error("Couldn't change that", errorText(e)),
+    onError: (e) => toast.error("Couldn't change the ending", errorText(e)),
   })
 }
 
@@ -117,6 +117,6 @@ export function useMerge(game: GameView, onMerged: (g: GameView) => void) {
       toast.success(`Folded ${other.name} into ${merged.name}`)
       onMerged(merged)
     },
-    onError: (e) => toast.error("Couldn't merge those", errorText(e)),
+    onError: (e) => toast.error("Couldn't merge the titles", errorText(e)),
   })
 }

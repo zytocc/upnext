@@ -53,17 +53,17 @@ export function JobsSection({ s }: { s: Settings }) {
   const run = useMutation({
     mutationFn: ({ task, refresh }: { task: TaskId; refresh?: boolean }) => api.runTask(task, refresh),
     onSuccess: onStarted,
-    onError: (e) => toast.error("Couldn't start that", errorText(e)),
+    onError: (e) => toast.error("Couldn't start the job", errorText(e)),
   })
   const cancel = useMutation({
     mutationFn: api.cancelJob,
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs }),
-    onError: (e) => toast.error("Couldn't stop it", errorText(e)),
+    onError: (e) => toast.error("Couldn't stop the job", errorText(e)),
   })
   const change = useMutation({
     mutationFn: ({ task, change }: { task: TaskId; change: ScheduleChange }) => api.setSchedule(task, change),
     onSuccess: (data) => qc.setQueryData<ScheduledResponse>(['scheduled'], data),
-    onError: (e) => toast.error("Couldn't change that", errorText(e)),
+    onError: (e) => toast.error("Couldn't change the schedule", errorText(e)),
   })
   const setEnabled = async (on: boolean) => {
     try {

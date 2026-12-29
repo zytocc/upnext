@@ -38,7 +38,7 @@ describe('The quick questions', () => {
     expect(screen.getByRole('group', { name: 'Who you play with' })).toBeTruthy()
     expect(screen.getAllByText('Optional · personal')).toHaveLength(2)
     expect(screen.getByText(/it goes to your AI with each pick/)).toBeTruthy()
-    expect(screen.getByText(/The diary itself stays on this computer; the habits it finds go to your AI with your picks/)).toBeTruthy()
+    expect(screen.getByText(/The diary stays on this computer; the habits it finds go to your AI with your picks/)).toBeTruthy()
     expect(screen.queryByText(/It stays on this computer/)).toBeNull()
   })
 })

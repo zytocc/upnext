@@ -233,7 +233,7 @@ fn print_game(g: &GameView) {
         rows.push(("players say", d.clone()));
     }
     if let (Some(p), Some(d), Some(t)) = (g.review_pct, &g.review_desc, g.review_total) {
-        rows.push(("reviews", format!("{d} — {p}% of {t}")));
+        rows.push(("reviews", format!("{d}, {p}% of {t}")));
     }
     if let Some(m) = g.metacritic {
         rows.push(("metacritic", m.to_string()));

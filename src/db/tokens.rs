@@ -96,7 +96,7 @@ fn new_token() -> Result<String> {
     let mut buf = [0u8; 64];
     while out.len() < TOKEN_PREFIX.len() + TOKEN_CHARS {
         getrandom::fill(&mut buf).map_err(|e| anyhow::anyhow!("no randomness for a token: {e}"))?;
-        // 248 is 4 x 62: anything above it would favour the first letters.
+        // 248 is 4 x 62: anything above it would favor the first letters.
         for b in buf.iter().filter(|b| **b < 248) {
             if out.len() == TOKEN_PREFIX.len() + TOKEN_CHARS {
                 break;

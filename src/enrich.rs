@@ -395,7 +395,7 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// An error once the user has cancelled the job.
+    /// An error once the user has canceled the job.
     pub fn check_cancelled(&self) -> Result<()> {
         if self.sink.cancelled() {
             bail!("cancelled");

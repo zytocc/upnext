@@ -1,4 +1,4 @@
-//! What "Restart the setup wizard" can clear before the wizard starts:
+//! What "Restart setup" can clear before the wizard starts:
 //! sign-ins and keys, the AI choice, the taste profile, statuses and history,
 //! or the whole library. `server::setup` takes a backup first.
 //!

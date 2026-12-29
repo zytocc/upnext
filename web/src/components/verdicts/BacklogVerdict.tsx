@@ -84,7 +84,7 @@ export function BacklogVerdict({ game, offer, onOfferDone }: { game: GameView; o
                 Your verdict: <span className="text-ink">{stateText(mine)}</span>
               </span>
               <button type="button" className="btn-quiet h-9 px-1 text-[14px] underline decoration-underline underline-offset-4" onClick={() => setOpen(true)}>
-                {f.outdated ? 'Update your verdict' : out ? 'Edit' : 'Edit and send'}
+                {f.outdated ? 'Update verdict' : out ? 'Edit' : 'Edit and send'}
               </button>
               <button
                 type="button"
@@ -100,7 +100,7 @@ export function BacklogVerdict({ game, offer, onOfferDone }: { game: GameView; o
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {mine && <span className="text-[14px] text-dim">{stateText(mine)}.</span>}
                 <button type="button" className="btn-outline h-9 px-3 text-[14px]" onClick={() => setOpen(true)}>
-                  Write a backlog verdict
+                  Write a verdict
                 </button>
               </div>
             )

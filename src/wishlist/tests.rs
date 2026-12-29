@@ -67,7 +67,7 @@ fn wish(appid: u32, name: &str, source: WishSource, state: WishState, on_steam: 
 }
 
 /// The plan's test: collection entries are kept only where the series means
-/// something to you (10 hours, a game beaten or a favourite), and the
+/// something to you (10 hours, a game beaten or a favorite), and the
 /// reason names your history with it.
 #[test]
 fn collection_entries_are_scored_by_series_history() {
@@ -85,14 +85,14 @@ fn collection_entries_are_scored_by_series_history() {
         "Portal (30 minutes) means nothing yet, and Half-Life: Decay has no Steam id"
     );
 
-    // A favourite makes a series mean something.
+    // A favorite makes a series mean something.
     let portal = id_of(&games, "Portal");
     let fav = NewStatement { kind: "favourite".into(), title_id: Some(portal), about: None, why: None, note: None };
     db.taste_state(PlayerId::FIRST, &fav).unwrap();
     let profile = crate::taste::Profile::load(&db, PlayerId::FIRST, &games).unwrap();
     let found = candidates(&collections(&db), &games, Some(&profile), &[]);
-    let portal2 = found.iter().find(|c| c.appid == 620).expect("Portal 2 is suggested once Portal is a favourite");
-    assert_eq!(portal2.reason, "You played Portal for under an hour. Portal is one of your favourites. This one came after it, in 2011.");
+    let portal2 = found.iter().find(|c| c.appid == 620).expect("Portal 2 is suggested once Portal is a favorite");
+    assert_eq!(portal2.reason, "You played Portal for under an hour. Portal is one of your favorites. This one came after it, in 2011.");
 
     // Anything already on the table, in any state, isn't a candidate again.
     db.wishlist_add(PlayerId::FIRST, &wish(420, "Half-Life 2: Episode Two", WishSource::Collection, WishState::Dismissed, false)).unwrap();

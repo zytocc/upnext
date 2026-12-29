@@ -58,12 +58,12 @@ export function BackupsSection() {
   const restore = useMutation({
     mutationFn: api.restoreBackup,
     onSuccess: onStarted,
-    onError: (e) => toast.error("Couldn't restore that", errorText(e)),
+    onError: (e) => toast.error("Couldn't restore the backup", errorText(e)),
   })
   const importDb = useMutation({
     mutationFn: api.importDatabase,
     onSuccess: onStarted,
-    onError: (e) => toast.error("Couldn't import that", errorText(e)),
+    onError: (e) => toast.error("Couldn't import the backup", errorText(e)),
   })
   const remove = useMutation({
     mutationFn: api.deleteBackup,
@@ -238,7 +238,7 @@ export function BackupsSection() {
           UpNext keeps the backup job's newest {data.keep_scheduled} and the newest {data.keep_automatic} it makes before each upgrade, restore
           or import. Backups made by hand stay until you delete them. They're in <span className="font-mono text-[12px] break-all">{data.folder}</span>.{' '}
           <a href="/api/v1/export" download className="text-muted underline decoration-underline underline-offset-4 hover:text-ink">
-            Download the database as it is now
+            Download database
           </a>
           , without keys and sign-ins.
         </p>

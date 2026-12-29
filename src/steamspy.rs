@@ -1,7 +1,7 @@
 //! SteamSpy: user-voted tags ("Relaxing", "Story Rich", ...), which the store
-//! API does not expose, and the catalogue sorted by owners that UpNext's
+//! API does not expose, and the catalog sorted by owners that UpNext's
 //! shared data is chosen from. Unofficial, ~1 request/second, and one a
-//! minute for the catalogue.
+//! minute for the catalog.
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result};
@@ -16,11 +16,11 @@ pub struct SteamSpyClient {
     http: Client,
     base: String,
     limiter: RateLimiter,
-    /// SteamSpy asks for at most one catalogue page a minute.
+    /// SteamSpy asks for at most one catalog page a minute.
     all_limiter: RateLimiter,
 }
 
-/// One app on SteamSpy's catalogue (`request=all`).
+/// One app on SteamSpy's catalog (`request=all`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Listed {
     pub appid: u32,
@@ -42,7 +42,7 @@ impl SteamSpyClient {
         }
     }
 
-    /// One page (1,000 apps) of SteamSpy's catalogue, which it sorts by
+    /// One page (1,000 apps) of SteamSpy's catalog, which it sorts by
     /// owners; empty past the last page.
     pub async fn all_page(&self, page: u32) -> Result<Vec<Listed>> {
         let resp = send_with_backoff(&self.all_limiter, &Backoff::default(), || {
@@ -81,7 +81,7 @@ fn parse_tags(body: &Value) -> Option<Vec<(String, i64)>> {
     Some(tags)
 }
 
-/// The apps of a catalogue page: an object keyed by appid. Entries without
+/// The apps of a catalog page: an object keyed by appid. Entries without
 /// an appid or a name are skipped.
 fn parse_all(body: &Value) -> Vec<Listed> {
     let Some(apps) = body.as_object() else { return vec![] };

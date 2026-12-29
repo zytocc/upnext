@@ -1,13 +1,13 @@
-// Checks the licence of every npm package in package-lock.json (the
+// Checks the license of every npm package in package-lock.json (the
 // `license` field npm copies from each package): what ships in the UI's
 // bundle must be permissive, and the build tools may also be weak copyleft.
-// Prints a count per licence; exits 1 on anything else, or a package with
-// no licence. `npm run licenses`; CI runs it.
+// Prints a count per license; exits 1 on anything else, or a package with
+// no license. `npm run licenses`; CI runs it.
 import { readFileSync } from 'node:fs'
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
 
-/** Fine in the bundle. The fonts are OFL-1.1 and their licence files ship with @fontsource. */
+/** Fine in the bundle. The fonts are OFL-1.1 and their license files ship with @fontsource. */
 const SHIPPED = new Set(['MIT', 'MIT-0', 'ISC', '0BSD', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'CC0-1.0', 'OFL-1.1'])
 /** Also fine for tools that only run at build or test time (lightningcss, argparse, lru-cache). */
 const TOOLS = new Set([...SHIPPED, 'MPL-2.0', 'Python-2.0', 'BlueOak-1.0.0', 'CC-BY-4.0'])
@@ -29,7 +29,7 @@ for (const [path, pkg] of Object.entries(lock.packages)) {
   const kind = pkg.dev ? 'dev' : 'shipped'
   const key = `${licence ?? '(none)'} (${kind})`
   counts.set(key, (counts.get(key) ?? 0) + 1)
-  if (!licence || !allowed(licence, pkg.dev ? TOOLS : SHIPPED)) bad.push(`${name}@${pkg.version}: ${licence ?? 'no licence'} (${kind})`)
+  if (!licence || !allowed(licence, pkg.dev ? TOOLS : SHIPPED)) bad.push(`${name}@${pkg.version}: ${licence ?? 'no license'} (${kind})`)
 }
 
 for (const [key, n] of [...counts].sort((a, b) => b[1] - a[1])) console.log(`${String(n).padStart(4)}  ${key}`)

@@ -20,7 +20,7 @@ function show(thisComputer = true) {
       </ToastProvider>
     </QueryClientProvider>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Restart the setup wizard' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Restart setup' }))
 }
 
 const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement
@@ -50,7 +50,7 @@ describe('Settings › Setup', () => {
     }
     fireEvent.click(box(/^Store sign-ins and keys/))
     expect(screen.getByText(/Only restoring that backup undoes this, and the GOG and Epic sign-ins aren't in backups/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Back up, clear and start' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear and start' }))
     await screen.findByText('The wizard')
     expect(reset).toHaveBeenCalledWith({ accounts: true, taste: true, history: true, library: true })
   })
@@ -61,7 +61,7 @@ describe('Settings › Setup', () => {
     show()
     fireEvent.click(screen.getByRole('radio', { name: 'Clear some things first' }))
     fireEvent.click(box(/^The AI choice/))
-    fireEvent.click(screen.getByRole('button', { name: 'Back up, clear and start' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear and start' }))
     expect((await screen.findByRole('alert')).textContent).toContain('wait for it or cancel it')
   })
 
@@ -111,15 +111,15 @@ describe('Settings › Setup with several players', () => {
       player_setup: 'open',
     })
     mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'Run your setup again' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Run setup again' }))
     await screen.findByText('Your own setup')
     expect(again).toHaveBeenCalledWith({ player_setup: 'open', player_step: 'you' })
   })
 
   it('says the sign-ins, taste profile and history it clears are only yours, and the library everyone’s', async () => {
     mount()
-    await screen.findByRole('button', { name: 'Run your setup again' })
-    fireEvent.click(screen.getByRole('button', { name: 'Restart the setup wizard' }))
+    await screen.findByRole('button', { name: 'Run setup again' })
+    fireEvent.click(screen.getByRole('button', { name: 'Restart setup' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Clear some things first' }))
     expect(screen.getByText(/^Yours: your SteamID.*Steam’s key, IGDB and RAWG are everyone’s and stay\.$/)).toBeTruthy()
     expect(screen.getByText(/^Yours: what you told it/)).toBeTruthy()

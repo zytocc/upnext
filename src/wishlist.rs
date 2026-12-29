@@ -52,7 +52,7 @@ pub fn owned_as<'a>(games: &'a [GameView], appid: Option<u32>, name: &str) -> Op
 }
 
 /// What a series means to you: the games you played in it, how long, and
-/// which you beat or call favourites.
+/// which you beat or call favorites.
 #[derive(Debug)]
 pub struct History<'a> {
     /// Members you've played, oldest first.
@@ -63,7 +63,7 @@ pub struct History<'a> {
 }
 
 impl History<'_> {
-    /// At least `SERIES_HOURS` played, or an entry beaten or a favourite.
+    /// At least `SERIES_HOURS` played, or an entry beaten or a favorite.
     pub fn means_something(&self) -> bool {
         self.minutes >= SERIES_HOURS * 60 || !self.beaten.is_empty() || !self.favourites.is_empty()
     }
@@ -115,8 +115,8 @@ pub fn reason(c: &Collection, h: &History<'_>, entry: &SeriesEntry) -> String {
     };
     match h.favourites.as_slice() {
         [] => {}
-        [f] => out.push_str(&format!(" {} is one of your favourites.", f.name)),
-        fs => out.push_str(&format!(" {} are among your favourites.", names(fs))),
+        [f] => out.push_str(&format!(" {} is one of your favorites.", f.name)),
+        fs => out.push_str(&format!(" {} are among your favorites.", names(fs))),
     }
     let mine: Vec<&GameView> = if h.played.is_empty() { h.beaten.clone() } else { h.played.clone() };
     let years: Vec<i32> = mine.iter().filter_map(|g| c.years.get(&g.id).copied()).collect();

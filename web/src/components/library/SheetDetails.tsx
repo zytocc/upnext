@@ -14,7 +14,7 @@ import { AddedGameForm } from './AddedGameForm'
 import { bodyOf, fieldsOf, useAddedChanged } from './addedGame'
 import { errorText } from '../../lib/errors'
 
-/** "Fold another title into this one": search, pick, confirm. */
+/** "Merge another title": search, pick, confirm. */
 function MergeTool({ game, onDone, onCancel }: { game: GameView; onDone: (g: GameView) => void; onCancel: () => void }) {
   const [text, setText] = useState('')
   const q = useDebounced(text.trim(), 250)
@@ -37,13 +37,13 @@ function MergeTool({ game, onDone, onCancel }: { game: GameView; onDone: (g: Gam
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="btn-outline h-11" disabled={merge.isPending} onClick={() => merge.mutate(chosen)}>
-            {merge.isPending ? 'Merging…' : 'Merge them'}
+            {merge.isPending ? 'Merging…' : 'Merge'}
           </button>
           <button type="button" className="btn-quiet min-h-11 px-2" disabled={merge.isPending} onClick={() => setChosen(null)}>
             Pick another
           </button>
           <button type="button" className="btn-quiet min-h-11 px-2" disabled={merge.isPending} onClick={onCancel}>
-            Never mind
+            Cancel
           </button>
         </div>
       </div>
@@ -66,7 +66,7 @@ function MergeTool({ game, onDone, onCancel }: { game: GameView; onDone: (g: Gam
           onChange={(e) => setText(e.target.value)}
         />
         <button type="button" className="btn-quiet min-h-11 shrink-0 px-2" onClick={onCancel}>
-          Never mind
+          Cancel
         </button>
       </div>
       <div className="max-h-64 overflow-y-auto" aria-live="polite">
@@ -113,7 +113,7 @@ function useAddedTools(game: GameView, onUpdated: (g: GameView) => void, onRemov
       toast.success(`${saved.game.name} won't be looked up again`, 'What was found by name is gone. Edit it to look it up again.')
       await refresh(saved.game.title_id ?? game.id)
     },
-    onError: (e) => toast.error("Couldn't change that game", errorText(e)),
+    onError: (e) => toast.error("Couldn't change the game", errorText(e)),
   })
   const remove = useMutation({
     mutationFn: (g: OwnGame) => api.removeAddedGame(g.copy_id),
@@ -253,10 +253,10 @@ export function Details({
               disabled={added.remove.isPending}
               onClick={() => added.remove.mutate(removing, { onSettled: () => setRemoving(null) })}
             >
-              {added.remove.isPending ? 'Removing…' : 'Remove it'}
+              {added.remove.isPending ? 'Removing…' : 'Remove'}
             </button>
             <button type="button" className="btn-quiet min-h-11 px-2" disabled={added.remove.isPending} onClick={() => setRemoving(null)}>
-              Never mind
+              Cancel
             </button>
           </div>
         </div>
@@ -285,7 +285,7 @@ export function Details({
           className="btn-quiet min-h-11 self-start text-[14px] underline decoration-underline underline-offset-4"
           onClick={() => setMerging(true)}
         >
-          Fold another title into this one
+          Merge another title
         </button>
       )}
     </Section>

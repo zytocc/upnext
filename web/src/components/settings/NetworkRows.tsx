@@ -33,8 +33,7 @@ export function Found({ s, save }: { s: Settings; save: SaveFn }) {
         />
       </div>
       <p className="m-0 mt-1.5 max-w-[760px] text-[13.5px] text-dim">
-        A device that finds it asks to be allowed, and this computer shows Allow and Deny. Only the name, the port and UpNext's version are
-        announced, nothing about your library.
+        A device that finds it asks for access, and you allow it here. Only the name, the port and UpNext's version are announced.
       </p>
     </Row>
   )
@@ -48,7 +47,7 @@ export function ThisWindow({ here }: { here: boolean }) {
     return (
       <Row name="This window" desc={`Shows the library on ${remote}`}>
         <button type="button" className="btn-outline" onClick={() => openComputer(null)}>
-          Use this computer's library
+          Use this computer
         </button>
         <p className="m-0 mt-1.5 max-w-[760px] text-[13.5px] text-dim">Games still start on the computer this window is on.</p>
       </Row>
@@ -58,7 +57,7 @@ export function ThisWindow({ here }: { here: boolean }) {
   return (
     <Row name="This window" desc="Shows this computer's library">
       <Link to="/connect" className="btn-outline">
-        Use the library on another computer
+        Use another computer
       </Link>
       <p className="m-0 mt-1.5 max-w-[760px] text-[13.5px] text-dim">
         A handheld or a second PC can show the library on your main computer instead of its own.

@@ -47,6 +47,6 @@ describe('jobs', () => {
     expect(troubleText(job('enrich', 'done', 3, null), 'Game details')).toBe('Game details: 3 failed')
     expect(troubleText(job('enrich', 'cancelled', 3, null), 'Game details')).toBe('Game details: stopped, 3 failed')
     expect(troubleText(job('sync', 'failed', 0, null), 'Sync')).toBe('Sync failed')
-    expect(resultText(job('sync', 'cancelled', 0, null))).toBe('Cancelled')
+    expect(resultText(job('sync', 'cancelled', 0, null))).toBe('Canceled')
   })
 })

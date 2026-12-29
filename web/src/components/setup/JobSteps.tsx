@@ -77,8 +77,7 @@ export function SyncStep({ setup, next, back, go }: StepProps) {
     <section aria-labelledby="step-sync" className="flex flex-col gap-6">
       <StepHead id="step-sync" title="First sync">
         <p className="m-0">
-          A sync reads every library you connected. The first one starts when you leave the stores step and runs in the
-          background, so you can go on while it does; after that it runs by itself once a day while UpNext runs.
+          A sync reads every library you connected. The first one starts when you leave the stores step and runs in the background. After that it runs once a day while UpNext is open.
         </p>
       </StepHead>
       <div aria-live="polite" className="flex max-w-[640px] flex-col gap-3">
@@ -130,7 +129,7 @@ export function SyncStep({ setup, next, back, go }: StepProps) {
             </button>
             {!synced && (
               <button type="button" className="btn-quiet text-sm underline underline-offset-4" onClick={() => go('steam')}>
-                Back to the stores
+                Back to stores
               </button>
             )}
           </div>
@@ -152,7 +151,7 @@ export function DetailsStep({ setup, s, next, back }: StepProps) {
   const change = useMutation({
     mutationFn: ({ task, change }: { task: TaskId; change: ScheduleChange }) => api.setSchedule(task, change),
     onSuccess: (data) => qc.setQueryData<ScheduledResponse>(['scheduled'], data),
-    onError: (e) => toast.error("Couldn't change that", errorText(e)),
+    onError: (e) => toast.error("Couldn't change the schedule", errorText(e)),
   })
   const lib = setup.library
   const minutes = Math.max(1, Math.round(lib.details_minutes))
@@ -217,7 +216,7 @@ export function DetailsStep({ setup, s, next, back }: StepProps) {
   )
 }
 
-/** 10. The first-run questions: favourites, why, and quick questions. */
+/** 10. The first-run questions: favorites, why, and quick questions. */
 export function TasteStep({ setup, next, back }: StepProps) {
   const navigate = useNavigate()
   if (setup.library.titles === 0) {
@@ -275,13 +274,13 @@ export function DoneStep({ setup, back }: StepProps) {
           {running && <li>{running.task === 'details' ? 'Details are still coming in, in the background.' : 'A job is still running in the background.'}</li>}
         </ul>
         <p className="m-0">
-          Everything here is in Settings, and Settings › Setup has <b className="font-semibold text-ink">Restart the setup wizard</b> and
+          Everything here is in Settings, and Settings › Setup has <b className="font-semibold text-ink">Restart setup</b> and
           the tour.
         </p>
       </StepHead>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <button type="button" className="btn-accent" onClick={() => navigate('/?tour=1')}>
-          Show me around (2 minutes)
+          Take the tour
         </button>
         <button type="button" className="btn-outline" onClick={() => void explore()}>
           I'll explore

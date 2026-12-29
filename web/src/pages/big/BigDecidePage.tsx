@@ -52,7 +52,7 @@ export function BigDecidePage() {
                 </a>
               )}
               <button type="button" className="big-btn-outline" onClick={() => navigate(`/game/${winner.id}`)}>
-                Open the game page
+                Open game page
               </button>
             </div>
           </div>

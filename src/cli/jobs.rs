@@ -39,13 +39,13 @@ fn took(secs: i64) -> String {
     }
 }
 
-/// "Done: 2,000 games, 3 new", "Failed: …", "Cancelled"
+/// "Done: 2,000 games, 3 new", "Failed: …", "Canceled"
 fn result(job: &Job) -> String {
     let failed = if job.failed > 0 { format!(", {} failed", crate::enrich::thousands(job.failed)) } else { String::new() };
     match job.status {
         JobStatus::Running => format!("Running, {} of {}", crate::enrich::thousands(job.done), crate::enrich::thousands(job.total)),
         JobStatus::Done => format!("Done{}{failed}", job.summary.as_deref().map(|s| format!(": {s}")).unwrap_or_default()),
-        JobStatus::Cancelled => format!("Cancelled{failed}"),
+        JobStatus::Cancelled => format!("Canceled{failed}"),
         JobStatus::Failed => format!("Failed: {}", trunc(job.error.as_deref().unwrap_or("?"), 60)),
     }
 }

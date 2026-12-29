@@ -9,7 +9,7 @@ The people who play on one install, each with their own marks, picks, taste prof
 3. **The player cookie** (`upnext_player_<port>`) that `PUT /api/players/current` sets: who's playing in this browser. One that names a removed player is cleared and the request goes on to the default.
 4. **The default player.** While the default player has a PIN and nobody is chosen, a request for one player is `403` "choose who's playing: the default player has a PIN"; the players, `GET /api/players/current` and `PUT /api/players/current` still answer.
 
-A token or device bound to a player can't add, rename, recolour or remove players, switch to another, change the schedules or setup, or change a setting that is everyone's (`403`). Nor can it read `GET /api/export`, the whole database with every player's marks and hidden games; `GET /api/taste/export` is its own player's. It can change its own player's settings and PIN.
+A token or device bound to a player can't add, rename, recolor or remove players, switch to another, change the schedules or setup, or change a setting that is everyone's (`403`). Nor can it read `GET /api/export`, the whole database with every player's marks and hidden games; `GET /api/taste/export` is its own player's. It can change its own player's settings and PIN.
 
 ## GET /api/players
 
@@ -19,11 +19,11 @@ A token or device bound to a player can't add, rename, recolour or remove player
  "current": 1, "bound": false}
 ```
 
-`current` is null while the default player has a PIN and nobody has been chosen. `oidc` is the issuer of the identity provider account linked to the player, or null; `oidc_link_until` is when "Link the next sign-in" ends (Unix seconds), or null; and `oidc_waiting` is the account waiting to be confirmed as them, `{"subject", "name", "username", "email"}` from its ID token. Only this computer, which confirms it, is shown `oidc_waiting`; to anyone else it's null ([Identity provider](oidc.md#linking-an-account-to-a-player)).
+`current` is null while the default player has a PIN and nobody has been chosen. `oidc` is the issuer of the identity provider account linked to the player, or null; `oidc_link_until` is when "Link next sign-in" ends (Unix seconds), or null; and `oidc_waiting` is the account waiting to be confirmed as them, `{"subject", "name", "username", "email"}` from its ID token. Only this computer, which confirms it, is shown `oidc_waiting`; to anyone else it's null ([Identity provider](oidc.md#linking-an-account-to-a-player)).
 
 ## Adding and changing players
 
-- `POST /api/players` `{"name": "Sam", "colour": "#eb5757"}` (`colour` optional) answers `201` with the player, who sees what is shared with everyone at once, without anyone else's hours. `400` for no name, a taken one or a bad colour.
+- `POST /api/players` `{"name": "Sam", "colour": "#eb5757"}` (`colour` optional) answers `201` with the player, who sees what is shared with everyone at once, without anyone else's hours. `400` for no name, a taken one or a bad color.
 - `PUT /api/players/{id}` `{"name", "colour", "default": true}`, each optional, answers with the player.
 - `PUT /api/players/{id}/pin` `{"pin": "1234", "new_pin": "5678"}`, only as that player and with the PIN when they have one; `new_pin` null or `""` removes it. A PIN is four to eight digits (`400`). Answers `204`.
 - `DELETE /api/players/{id}`, with `{"pin": "1234"}` when they have one, else `{}`, only on this computer. A backup first ("Before removing Sam"), then their marks, history, taste profile, lists, store connections with their accounts and games, AI accounts and bound tokens go. `{"backup": "upnext-manual-….db", "removed": "Sam"}`; `400` for the last player.
@@ -39,7 +39,7 @@ Hiding a game from yourself or the others is on [Hiding games](library.md#hiding
 ## Elsewhere
 
 - **Settings** read and write the request's player's own settings, their connections' and their AI account's, and the household's. `player_keys` in [`GET /api/settings`](settings.md) says which are the player's own.
-- **Tokens and devices.** `POST /api/tokens` takes `player_id`. `POST /api/pairing?player=<id>|shared` makes a code for a device that is that player's, or shared. The default is the player making the code when there are two or more players, and shared with one. Binding to a player with a PIN takes the PIN in a JSON body (`"pin"`): `403` when missing or wrong, and a wrong one counts towards the lockout. See [Tokens and pairing](pairing.md).
+- **Tokens and devices.** `POST /api/tokens` takes `player_id`. `POST /api/pairing?player=<id>|shared` makes a code for a device that is that player's, or shared. The default is the player making the code when there are two or more players, and shared with one. Binding to a player with a PIN takes the PIN in a JSON body (`"pin"`): `403` when missing or wrong, and a wrong one counts toward the lockout. See [Tokens and pairing](pairing.md).
 - **Jobs** are the household's. They run with player 1's settings and the library's AI account. The taste patterns, the wishlist and Second Chance run once per player, each on that player's AI account.
 - **AI usage** counts the calls this player sees: their own requests, and every call on an AI account they own ([AI usage](ai-usage.md)).
 - **The command line**: `--player <name or id>` (or `UPNEXT_PLAYER`) before any command chooses who it acts for; `upnext player list|add|rename|remove|pin`.

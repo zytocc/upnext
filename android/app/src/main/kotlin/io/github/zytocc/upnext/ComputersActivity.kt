@@ -320,7 +320,7 @@ class ComputersActivity : ComponentActivity() {
     }
 
     /**
-     * The app's own libraries and their licence, from the asset
+     * The app's own libraries and their license, from the asset
      * contrib/notices/generate.mjs writes. The computer's UpNext lists what
      * it is built with in Settings › About.
      */

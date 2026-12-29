@@ -4,7 +4,7 @@ A release is a `v*` tag on `main`. The tag starts two workflows: `docker` pushes
 
 | Files | Built by | Notes |
 |---|---|---|
-| Linux archives, x86_64 and aarch64 (`upnext-<target>.tar.xz`) | dist (the second natively on `ubuntu-22.04-arm`) | `upnext`, `upnext-app` with the web UI inside, README, CHANGELOG, both licences, `THIRD_PARTY_NOTICES.txt`, `upnext.service`, `upnext.desktop`, `icons/hicolor/`. Built on Ubuntu 22.04: glibc 2.35 or newer, WebKitGTK 4.1 and GTK 3 at run time. |
+| Linux archives, x86_64 and aarch64 (`upnext-<target>.tar.xz`) | dist (the second natively on `ubuntu-22.04-arm`) | `upnext`, `upnext-app` with the web UI inside, README, CHANGELOG, both licenses, `THIRD_PARTY_NOTICES.txt`, `upnext.service`, `upnext.desktop`, `icons/hicolor/`. Built on Ubuntu 22.04: glibc 2.35 or newer, WebKitGTK 4.1 and GTK 3 at run time. |
 | Windows zip (`upnext-x86_64-pc-windows-msvc.zip`) | dist, Windows Server 2022, MSVC | `upnext.exe`, `upnext-app.exe` and the archives' other files. |
 | MSI | `build-msi`: `contrib/windows/build-msi.ps1`, WiX 3.14.1 | Per-user. Not signed until SignPath Foundation accepts the project ([Code signing policy](../../README.md#code-signing-policy)); then the two exes and the MSI go through SignPath. |
 | `.deb` and `.rpm`, amd64 and arm64 | `build-linux-packages`: `contrib/linux/build-packages.sh`, [nfpm](https://nfpm.goreleaser.com) 2.47.0 | `contrib/linux/smoke-test.sh` installs the amd64 packages in `debian:12`, `ubuntu:24.04` and `fedora:44`; a failure stops the release. |
@@ -82,7 +82,7 @@ sha256sum -c upnext-x86_64-unknown-linux-gnu.tar.xz.sha256
 tar xf upnext-x86_64-unknown-linux-gnu.tar.xz
 ```
 
-The folder has `THIRD_PARTY_NOTICES.txt` beside the licences. Then follow [Release archive](../install/linux.md#release-archive) as written: install the two libraries, put the binaries on the `PATH`, run `upnext --version` (it must print the version), `upnext doctor` and `upnext serve`, and open `http://127.0.0.1:8787`. The setup page must load (the embedded UI, not the "this build has no web UI" placeholder), and Settings › About's "third-party notices" link must open the notices. `upnext app` opens the window. Point `UPNEXT_DATA_DIR` at an empty folder if the machine already has an UpNext database.
+The folder has `THIRD_PARTY_NOTICES.txt` beside the licenses. Then follow [Release archive](../install/linux.md#release-archive) as written: install the two libraries, put the binaries on the `PATH`, run `upnext --version` (it must print the version), `upnext doctor` and `upnext serve`, and open `http://127.0.0.1:8787`. The setup page must load (the embedded UI, not the "this build has no web UI" placeholder), and Settings › About's "third-party notices" link must open the notices. `upnext app` opens the window. Point `UPNEXT_DATA_DIR` at an empty folder if the machine already has an UpNext database.
 
 On a Windows 11 machine, in PowerShell:
 
@@ -137,11 +137,11 @@ For a prerelease the file name has the version without its hyphen (`0.2.0rc.1`).
 
 ## Third-party notices
 
-`THIRD_PARTY_NOTICES.txt` at the repository's root lists everything built into UpNext (Rust crates, npm packages, the game data credits, Microsoft's WebView2 loader and tini) with each licence text. `android/app/src/main/assets/third_party_notices.txt` does the same for the Android app. `contrib/notices/generate.mjs` writes both and they are committed; [Checks](../contributing/checks.md#third-party-notices) has the commands to regenerate them.
+`THIRD_PARTY_NOTICES.txt` at the repository's root lists everything built into UpNext (Rust crates, npm packages, the game data credits, Microsoft's WebView2 loader and tini) with each license text. `android/app/src/main/assets/third_party_notices.txt` does the same for the Android app. `contrib/notices/generate.mjs` writes both and they are committed; [Checks](../contributing/checks.md#third-party-notices) has the commands to regenerate them.
 
 - The `notices` workflow (`.github/workflows/notices.yml`) fails when the committed files differ from a fresh run. A Dependabot update of a crate or npm package fails it until someone regenerates on the branch and pushes.
 - The release's `check-notices` job runs the same check on the tag, and the host job doesn't publish a release whose notices differ. The `docker` workflow doesn't wait for it, so step 4 of [Releasing a version](#releasing-a-version) checks the `notices` workflow instead.
-- Every artefact carries the file beside `LICENSE-MIT` and `LICENSE-APACHE`, and every build serves it at `/third-party-notices.txt` (Settings › About links to it). The build scripts and smoke tests check this, except for the archives and the zip, which [Checking a release](#checking-a-release) covers, and the APK, which nothing checks.
+- Every artifact carries the file beside `LICENSE-MIT` and `LICENSE-APACHE`, and every build serves it at `/third-party-notices.txt` (Settings › About links to it). The build scripts and smoke tests check this, except for the archives and the zip, which [Checking a release](#checking-a-release) covers, and the APK, which nothing checks.
 
 When a pinned entry changes (a new `webview2-com-sys`, tini or zxing-android-embedded), the script stops and says what to look at. For the WebView2 loader:
 
@@ -149,7 +149,7 @@ When a pinned entry changes (a new `webview2-com-sys`, tini or zxing-android-emb
 2. Check that its `build/native/x64/WebView2LoaderStatic.lib` has the crate's SHA-256.
 3. Replace the version, the hash and the two files in `contrib/notices/webview2/`.
 
-tini's licence is in `contrib/notices/tini/`, checked against the version the `Dockerfile` downloads. Raise cargo-about's version only together with a regeneration, since it words some standard texts.
+tini's license is in `contrib/notices/tini/`, checked against the version the `Dockerfile` downloads. Raise cargo-about's version only together with a regeneration, since it words some standard texts.
 
 ## Platform steps for each release
 
@@ -163,7 +163,7 @@ Download the run's `msix` artifact (`gh run download <run id> --name msix --repo
 
 ### winget
 
-`winget install Zytoc.UpNext` installs the release's MSI. The package files live in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs); each release reaches it by a pull request from the maintainer's fork, which a Microsoft moderator merges after its checks pass. Once the release page has the MSI and the CHANGELOG section is dated, run the commands under "The pull request" in `contrib/winget/README.md` with the new version. If the pull request is labelled `Needs-Author-Feedback`, its comments say what to change.
+`winget install Zytoc.UpNext` installs the release's MSI. The package files live in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs); each release reaches it by a pull request from the maintainer's fork, which a Microsoft moderator merges after its checks pass. Once the release page has the MSI and the CHANGELOG section is dated, run the commands under "The pull request" in `contrib/winget/README.md` with the new version. If the pull request is labeled `Needs-Author-Feedback`, its comments say what to change.
 
 ### Steam
 
@@ -369,7 +369,7 @@ Each prints `archlinux@sha256:<digest>`. Write it as `archlinux:<tag>@sha256:<di
 
 The `.deb` and `.rpm` packages can also go to an apt and a dnf repository on [Cloudsmith](https://cloudsmith.com), free for open-source projects, so `apt upgrade` and `dnf upgrade` bring new versions. Nothing is pushed, and the workflow skips the push, until these steps are done. `<owner>` and `<repo>` are the Cloudsmith account and repository names from step 1.
 
-1. Sign up at Cloudsmith, create an organization (`<owner>`), and apply for [open-source hosting](https://docs.cloudsmith.com/open-source-hosting-policy) with the repository's link and licence (MIT OR Apache-2.0). Then create a public repository `<repo>`.
+1. Sign up at Cloudsmith, create an organization (`<owner>`), and apply for [open-source hosting](https://docs.cloudsmith.com/open-source-hosting-policy) with the repository's link and license (MIT OR Apache-2.0). Then create a public repository `<repo>`.
 2. In the organization, Services, create a service account (for example `upnext-ci`) with write access to `<repo>` alone, and copy its API key.
 3. Set the secret and the variable:
 
@@ -397,7 +397,7 @@ The examples use `~/src/upnext` for the checkout, `~/upnext-seed` for the build'
    loginctl enable-linger "$USER"   # once: user units keep running after you log out
    ```
 
-2. **Fetch the data** (any time; it doesn't use the model). `seed build` reads SteamSpy's catalogue and asks the Steam store what each app is, until the list holds 10,000 games: about five hours. `seed fetch` then fetches their reviews (about nine hours) and their GOG ids (about 15 minutes). As a user unit, so it survives logging out:
+2. **Fetch the data** (any time; it doesn't use the model). `seed build` reads SteamSpy's catalog and asks the Steam store what each app is, until the list holds 10,000 games: about five hours. `seed fetch` then fetches their reviews (about nine hours) and their GOG ids (about 15 minutes). As a user unit, so it survives logging out:
 
    ```sh
    systemd-run --user --unit=upnext-seed-fetch --setenv=UPNEXT_DATA_DIR=$HOME/upnext-seed -p KillSignal=SIGINT \

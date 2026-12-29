@@ -49,7 +49,7 @@ describe('Settings › Big screen', () => {
   it('from another device, offers only big screen itself', () => {
     const look = vi.spyOn(api, 'steamShortcut')
     show('linux', false)
-    expect(screen.getByRole('button', { name: 'Switch to big screen' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open big screen' })).toBeTruthy()
     expect(screen.queryByText('Add to Steam')).toBeNull()
     expect(look).not.toHaveBeenCalled()
   })

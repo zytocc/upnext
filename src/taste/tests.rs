@@ -102,7 +102,7 @@ fn each_game_counts_one_way_or_not_at_all() {
     assert_eq!(outcome("Busy Grind"), None, "life reasons never count against a game");
     assert_eq!((outcome("Untouched"), outcome("Sampled")), (None, None));
     let sampled = all.iter().find(|g| g.name == "Sampled").unwrap();
-    assert_eq!(judge(sampled, true), Some((Outcome::Favourite, None)), "a favourite counts, however little it's played");
+    assert_eq!(judge(sampled, true), Some((Outcome::Favourite, None)), "a favorite counts, however little it's played");
     let shelved = all.iter().find(|g| g.name == "Grind C").unwrap();
     assert!(shelved.shelved_at.is_some());
     assert_eq!(judge(shelved, false).unwrap().1, Some(shelved.last_played), "from when you stopped, not when UpNext noticed");
@@ -117,7 +117,7 @@ fn old_evidence_fades_by_the_half_life() {
     assert!((weight(Outcome::Abandoned, Some(t), &rules, t) - 1.0).abs() < 1e-9);
     assert!((weight(Outcome::Abandoned, Some(t - 365 * DAY_S), &rules, t) - 0.5).abs() < 1e-9);
     assert!((weight(Outcome::Staple, Some(t - 730 * DAY_S), &rules, t) - 0.25).abs() < 1e-9);
-    assert_eq!(weight(Outcome::Favourite, Some(t - 3650 * DAY_S), &rules, t), 1.0, "favourites never fade");
+    assert_eq!(weight(Outcome::Favourite, Some(t - 3650 * DAY_S), &rules, t), 1.0, "favorites never fade");
     assert_eq!(weight(Outcome::PlayedThrough, None, &rules, t), 0.5, "no date: a half-life old");
 
     // With a half-life of a day, the library's months-old evidence is
@@ -271,10 +271,10 @@ fn favourites_count_and_carry_their_reasons() {
     let f = &p.favourites[0];
     assert_eq!(f.why.iter().map(|c| c.label.as_str()).collect::<Vec<_>>(), ["the story", "story-driven", "Great Soundtrack"]);
     assert_eq!(f.choices.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(), ["aspect:story", "facet:pace:steady", "facet:story:central"]);
-    assert!(p.suggestions.iter().all(|g| g.id != ids["Story A"]), "a favourite isn't suggested again");
+    assert!(p.suggestions.iter().all(|g| g.id != ids["Story A"]), "a favorite isn't suggested again");
     assert_eq!(p.suggestions[0].name, "Story B", "the most played, recent play first");
 
-    // Editing its reasons; a favourite stated again keeps its row.
+    // Editing its reasons; a favorite stated again keeps its row.
     let id = f.id;
     edit(&db, PlayerId::FIRST, &rules, id, &EditBody { why: Some(json!(["aspect:story"])), ..Default::default() }).unwrap();
     assert_eq!(page(&db, PlayerId::FIRST).unwrap().favourites[0].why.len(), 1);
@@ -385,7 +385,7 @@ fn stick_is_reachable_when_you_keep_most_games() {
     assert!(sentences(&f).contains(&"You stick with story-driven games."), "{:?}", sentences(&f));
 }
 
-/// Merging titles keeps the survivor's favourite, else takes the other's;
+/// Merging titles keeps the survivor's favorite, else takes the other's;
 /// the play diary's rows follow.
 #[test]
 fn favourites_follow_title_merges() {

@@ -98,7 +98,7 @@ async function home(req: Request, env: Env, who: string): Promise<Response> {
     sections.push(`<h2>Verdict ${e(id)}</h2>${table(found, "No verdict has that id.")}`);
   }
   // Held texts, and shown ones with reports too few to hold them yet, or
-  // from keys whose reports don't count towards holding (`api.ts`, `report`).
+  // from keys whose reports don't count toward holding (`api.ts`, `report`).
   const reported = "v.state IN ('live', 'held') AND (v.text_state = 'held' OR (v.text_state = 'shown' AND EXISTS (SELECT 1 FROM reports r WHERE r.verdict_id = v.id)))";
   sections.push(`<h2>Reported texts</h2>${table(await list(env, reported), "No text is waiting.")}`);
   sections.push(`<h2>Held verdicts</h2>${table(await list(env, "v.state = 'held'"), "No game is held.")}`);

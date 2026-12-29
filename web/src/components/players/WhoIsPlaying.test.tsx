@@ -41,14 +41,14 @@ describe("Who's playing?", () => {
   it('asks for the PIN of a player who has one, says why a wrong one failed, and takes the right one', async () => {
     const choose = vi
       .spyOn(api, 'choosePlayer')
-      .mockRejectedValueOnce(new ApiError(403, 'wrong PIN'))
+      .mockRejectedValueOnce(new ApiError(403, 'Wrong PIN. Try again.'))
       .mockResolvedValueOnce(player(2, 'Sam', true))
     show(household)
     fireEvent.click(await screen.findByRole('button', { name: /^Sam/ }))
     const pin = await screen.findByLabelText('Sam’s PIN', { selector: 'input' })
     for (const d of '1111') fireEvent.click(screen.getByRole('button', { name: d }))
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
-    await screen.findByText('wrong PIN')
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
+    await screen.findByText('Wrong PIN. Try again.')
     expect((pin as HTMLInputElement).value).toBe('')
     fireEvent.change(pin, { target: { value: '4821' } })
     fireEvent.submit(pin.closest('form')!)

@@ -38,7 +38,7 @@ interface PlayerStepProps {
 
 /** A new player's own short setup: the first time they're chosen,
  *  after the household's wizard, every page comes here until they finish or
- *  skip it. Their name and colour, the games and AI the others offer them
+ *  skip it. Their name and color, the games and AI the others offer them
  *  (each on, as offered) or their own, the taste questions, then the tour.
  *  Settings › Setup runs it again. */
 export function PlayerSetupPage() {
@@ -175,7 +175,7 @@ export function PlayerSetupPage() {
   )
 }
 
-/** 1. Their name and colour. */
+/** 1. Their name and color. */
 function YouStep({ player, bound, next }: PlayerStepProps) {
   const qc = useQueryClient()
   const change = useMutation({
@@ -186,14 +186,13 @@ function YouStep({ player, bound, next }: PlayerStepProps) {
     <section aria-labelledby={headingId('you')} className="flex flex-col gap-6">
       <StepHead id={headingId('you')} title={`Hi, ${player.name}`}>
         <p className="m-0">
-          You have your own picks, history and taste profile here. A few short steps: your name and colour, the games and AI the
-          others offer you, and a couple of questions about what you love.
+          Set your name and color, choose the games and AI the others offer you, and answer a couple of questions about what you love.
         </p>
       </StepHead>
       {bound ? (
         <div className="flex items-center gap-3 text-[15px] text-muted">
           <PlayerDisc player={player} size={40} />
-          This device is {possessive(player.name)}. Names and colours are changed in Settings › Players on a shared device.
+          This device is {possessive(player.name)}. Names and colors are changed in Settings › Players on a shared device.
         </div>
       ) : (
         <div className="flex max-w-[560px] flex-col gap-3">
@@ -211,8 +210,8 @@ function YouStep({ player, bound, next }: PlayerStepProps) {
               }
             }}
           />
-          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Your colour">
-            <span className="w-16 shrink-0 text-[13.5px] text-dim">Colour</span>
+          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Your color">
+            <span className="w-16 shrink-0 text-[13.5px] text-dim">Color</span>
             {COLOURS.map((c) => (
               <button
                 key={c}
@@ -249,8 +248,8 @@ function GamesStep({ s, save, next, back }: PlayerStepProps) {
     <section aria-labelledby={headingId('games')} className="flex flex-col gap-6">
       <StepHead id={headingId('games')} title="Your games">
         <p className="m-0">
-          The others offer you their store accounts. Each one is on, so its games are in your library; its hours count only for
-          whoever plays on it, unless its owner says you play on it too. Turn off any you don’t want.
+          The games in these accounts are in your library. Their hours count only for
+          the people who play on them. Turn off any you don’t want.
         </p>
       </StepHead>
       {accounts.isError && <p className="m-0 text-sm text-bad">Couldn't load the accounts: {errorText(accounts.error)}</p>}
@@ -351,7 +350,7 @@ function AiStep({ s, save, next, back }: PlayerStepProps) {
       ) : (
         <div>
           <TextButton aria-expanded={own} onClick={() => setOwn(true)}>
-            Set up your own instead
+            Set up another
           </TextButton>
         </div>
       )}
@@ -385,7 +384,7 @@ function DoneStep({ player, back, onTour, onExplore }: { player: Player; back: (
       </StepHead>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <button type="button" className="btn-accent" onClick={onTour}>
-          Show me around (2 minutes)
+          Take the tour
         </button>
         <button type="button" className="btn-outline" onClick={onExplore}>
           I'll explore

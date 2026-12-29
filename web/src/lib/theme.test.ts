@@ -17,7 +17,7 @@ describe('theme', () => {
     localStorage.clear()
   })
 
-  it('sets the theme, its colour, and remembers both settings', () => {
+  it('sets the theme, its color, and remembers both settings', () => {
     prefersLight(true)
     applyTheme('ember', false)
     expect(document.documentElement.dataset.theme).toBe('ember')

@@ -12,13 +12,13 @@ What the first-run questions (`/profile/questions` in the UI) ask. The setup wiz
  "diary": {"on": false, "steam": true}}
 ```
 
-- `most_played`: your 12 most-played games, each with its favourite row's id when it is one.
+- `most_played`: your 12 most-played games, each with its favorite row's id when it is one.
 - `few_played`: fewer than 6 games with 2 hours or more, so the UI leans on searching for a game rather than showing covers.
 - `loves`: the moods found in the library, then the 18 tags on the most games, with how many games each matches. They're saved as likes.
 - `hard_nos`: a fixed list of tags such as Horror, Punishing and PvP, each with how many games a hard no on it would leave out. Ones that leave nothing out are dropped, unless you already said it.
 - `diary.steam`: a Steam Web API key and Steam ID are set, so the diary can read something.
 
-Every answer is saved as it's given, through the routes it belongs to: favourites and why with [`/api/taste/statements`](taste.md#post-apitastestatements), session lengths and who you play with as habits, and the diary with `PUT /api/taste/diary`.
+Every answer is saved as it's given, through the routes it belongs to: favorites and why with [`/api/taste/statements`](taste.md#post-apitastestatements), session lengths and who you play with as habits, and the diary with `PUT /api/taste/diary`.
 
 ## The play diary
 

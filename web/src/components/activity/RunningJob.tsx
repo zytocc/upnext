@@ -62,7 +62,7 @@ export function RunningJob({ job, name, logOpen, onLog }: { job: Job; name: stri
   const cancel = useMutation({
     mutationFn: api.cancelJob,
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs }),
-    onError: (e) => toast.error("Couldn't stop it", errorText(e)),
+    onError: (e) => toast.error("Couldn't stop the job", errorText(e)),
   })
   const warnings = useQuery({
     queryKey: ['job', job.id, 'warnings'],

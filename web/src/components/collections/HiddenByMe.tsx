@@ -32,7 +32,7 @@ export function HiddenByMe({ hidden, onOpen }: { hidden: UseQueryResult<HiddenTi
       void qc.invalidateQueries({ queryKey: ['hidden'] })
       void qc.invalidateQueries({ queryKey: ['game'] })
     },
-    onError: (e) => toast.error("Couldn't lock it", errorText(e)),
+    onError: (e) => toast.error("Couldn't lock the list", errorText(e)),
   })
   // With a PIN, the list can be closed again before its ten minutes are up.
   const lockButton = current?.has_pin && (

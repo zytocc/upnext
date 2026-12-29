@@ -46,7 +46,7 @@ export function WelcomeStep({ setup, go, next }: StepProps) {
   const importDb = useMutation({
     mutationFn: api.importDatabase,
     onSuccess: (j) => setImporting(j.id),
-    onError: (e) => toast.error("Couldn't import that", errorText(e)),
+    onError: (e) => toast.error("Couldn't import the backup", errorText(e)),
   })
   const job = importing != null ? (jobs.data?.current?.id === importing ? jobs.data.current : jobs.data?.recent.find((j) => j.id === importing)) : null
   const finished = job && job.status !== 'running'
@@ -131,7 +131,7 @@ export function WelcomeStep({ setup, go, next }: StepProps) {
           </p>
           <div>
             <Link to="/connect" className="btn-outline">
-              Use the library on another computer
+              Use another computer
             </Link>
           </div>
         </div>
@@ -397,7 +397,7 @@ export function ExtrasStep({ setup, s, save, next, back }: StepProps) {
           minutes. IGDB adds keywords and trailers, but needs a Twitch app with two-factor sign-in; fine to skip.
         </p>
         {setup.environment.os === 'linux' && (
-          <p className="m-0">Linux compatibility shows ProtonDB ratings, and picks favour games that run well on Linux.</p>
+          <p className="m-0">Linux compatibility shows ProtonDB ratings, and picks favor games that run well on Linux.</p>
         )}
       </StepHead>
       <RowGrid>

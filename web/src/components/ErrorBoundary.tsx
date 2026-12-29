@@ -46,10 +46,10 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div role="alert" className="mx-auto max-w-[640px] px-6 py-16">
         <p className="m-0 text-[15px] text-ink">
-          {updated ? 'UpNext was updated while this page was open, and this page is from the version before.' : 'Something went wrong on this page.'}
+          {updated ? 'UpNext was updated while this page was open.' : 'This page stopped working.'}
         </p>
         <p className="m-0 mt-2 text-[13px] text-muted">
-          {updated ? 'Reload to use the new version.' : 'Reloading usually helps. If it happens again, the details below say what failed.'}
+          {updated ? 'Reload to use the new version.' : 'Reload it. If it happens again, report the error below.'}
         </p>
         {!updated && <p className="mono mt-2 break-words">{error.message}</p>}
         <button type="button" className="btn-accent mt-4" onClick={() => page.reload()}>

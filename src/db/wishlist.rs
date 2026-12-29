@@ -30,7 +30,7 @@ pub enum WishState {
     Wishlisted,
     /// Not interested: never suggested again.
     Dismissed,
-    /// I own it elsewhere: counts as owned from then on.
+    /// Owned elsewhere: counts as owned from then on.
     OwnedElsewhere,
     /// A sync found it in the library; it left the wishlist.
     InLibrary,

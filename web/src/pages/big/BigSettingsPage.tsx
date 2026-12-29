@@ -119,7 +119,7 @@ function OtherComputer() {
   return remote ? (
     <Row name="Library" desc={`This window shows ${remote}’s UpNext. Games still start on this computer.`}>
       <button type="button" className="big-btn-outline" onClick={() => openComputer(null)}>
-        Use this computer’s library
+        Use this computer
       </button>
     </Row>
   ) : (

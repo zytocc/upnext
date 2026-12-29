@@ -1,6 +1,6 @@
-//! The licence of backlog verdicts and the consent a player gives before
+//! The license of backlog verdicts and the consent a player gives before
 //! their first one (`docs/verdicts/consent.md`). CC0 1.0 was chosen on
-//! 2026-10-09, the licence of UpNext's shared game data, so verdicts and the seed
+//! 2026-10-09, the license of UpNext's shared game data, so verdicts and the seed
 //! can be combined and reused without an attribution chain.
 //!
 //! The consent screen is a page of its own, shown before anything leaves the
@@ -11,7 +11,7 @@
 
 use serde_json::{Value, json};
 
-/// The licence every verdict is published under, as an SPDX id.
+/// The license every verdict is published under, as an SPDX id.
 pub const LICENCE: &str = "CC0-1.0";
 pub const LICENCE_URL: &str = "https://creativecommons.org/publicdomain/zero/1.0/";
 
@@ -38,7 +38,7 @@ but copies people have already downloaded can't be recalled.",
 pub const ACCEPT: &str = "Publish my verdicts under CC0";
 pub const DECLINE: &str = "Not now";
 
-/// The line under the form's text box, repeating the licence where people type.
+/// The line under the form's text box, repeating the license where people type.
 pub const TEXT_BOX_LINE: &str = "Public, CC0: anyone can read and reuse what you type.";
 
 /// The service's terms, relative to `verdicts_url`, linked from the screen.

@@ -17,7 +17,7 @@ Settings › Jobs lists twelve tasks (the UI hides `wishlist` while the wishlist
 | `backup` | Back up the database | a backup job, keeping 4 ([Backups](backups.md)) | weekly |
 | `verdicts` | Backlog verdicts | a download of other players' verdicts, skipped while receiving is off ([Backlog verdicts from others](community-verdicts.md)) | daily |
 
-- **Schedules** are `off`, `daily`, `weekly`, `monthly` (every 30 days) or `after:<task>`. A task runs one period after its last run. One that has never run, or whose schedule just changed, waits a full period. An `after` task runs when that task ends `done`, from the server, the UI or a terminal; a failed or cancelled sync starts nothing.
+- **Schedules** are `off`, `daily`, `weekly`, `monthly` (every 30 days) or `after:<task>`. A task runs one period after its last run. One that has never run, or whose schedule just changed, waits a full period. An `after` task runs when that task ends `done`, from the server, the UI or a terminal; a failed or canceled sync starts nothing.
 - **The scheduler** runs in `upnext serve`. It starts the first due task in table order, and only when the `auto_sync` setting is on (it switches every schedule), the library has been synced once (the first sync is yours), and no job is running. A run missed while the server was stopped happens after it starts.
 - **Which task a job was.** A job started as a task records it. A command-line enrich of every title counts as the first task in table order whose sources it ran, so `upnext enrich --with hltb` is `details` and `upnext enrich --only digests` is `digests`.
 

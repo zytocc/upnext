@@ -413,7 +413,7 @@ impl ReviewTags {
 
     /// Plain labels for the merged, searchable tag list: moods, then scales in
     /// vocabulary order, then skills ("Relaxing", "Easy", "Short sessions").
-    /// Aspects are judgements and notes are free text, so neither is a
+    /// Aspects are judgments and notes are free text, so neither is a
     /// search term; they go with the review summary.
     pub fn labels(&self) -> Vec<String> {
         let label = |values: &[(&'static str, &'static str)], v: &str| find(values, v).map(|(_, l)| l.to_string());

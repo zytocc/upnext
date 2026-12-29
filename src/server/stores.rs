@@ -155,7 +155,7 @@ fn look_up(state: &AppState, title: i64) -> bool {
 
 /// The checked game, the saved copy and the job looking it up.
 fn saved(state: &AppState, me: PlayerId, copy: i64, title: i64, wanted: bool) -> Result<AddedSaved, ApiError> {
-    let game = state.db.own_game(me, copy)?.ok_or_else(|| ApiError::not_found("the game vanished"))?;
+    let game = state.db.own_game(me, copy)?.ok_or_else(|| ApiError::not_found("the game was removed; reload the page"))?;
     Ok(AddedSaved { looking_up: wanted && look_up(state, title), game })
 }
 

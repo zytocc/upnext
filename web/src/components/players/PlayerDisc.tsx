@@ -2,7 +2,7 @@ import { cx } from '../../lib/format'
 import { initial } from '../../lib/players'
 import type { Player } from '../../types'
 
-/** A player's colour with the first letter of their name. */
+/** A player's color with the first letter of their name. */
 export function PlayerDisc({ player, size = 24, className }: { player: Pick<Player, 'name' | 'colour'>; size?: number; className?: string }) {
   return (
     <span

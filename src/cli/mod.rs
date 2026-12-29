@@ -35,7 +35,7 @@ use anyhow::Result;
 pub fn init_logging() {
     use tracing_subscriber::prelude::*;
     // Under systemd, stderr goes to the journal, which adds its own times
-    // and shows no colours (`journalctl --user -u upnext`).
+    // and shows no colors (`journalctl --user -u upnext`).
     let journal = std::env::var_os("JOURNAL_STREAM").is_some();
     let terminal = !journal && std::io::IsTerminal::is_terminal(&std::io::stderr());
     let filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| default_filter(terminal).into());

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The themed (monochrome) icon: the d-pad of ic_launcher_foreground.xml in one colour,
+<!-- The themed (monochrome) icon: the d-pad of ic_launcher_foreground.xml in one color,
      the pad faint and the pressed Up key solid, with the arrows cut out, since a themed
      icon is drawn from the alpha alone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

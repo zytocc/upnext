@@ -314,9 +314,9 @@ test('the first run with a controller: no typing, then the tour', async ({ page 
   await page.keyboard.press('Enter')
 
   await expect(page.getByRole('heading', { name: 'The AI' })).toBeVisible()
-  await page.getByRole('button', { name: 'Finish on your phone or computer' }).focus()
+  await page.getByRole('button', { name: 'Use another device' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Finish on your phone or computer' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Use another device' })).toBeVisible()
   expect(await smallText(page, 14)).toEqual([])
   // Back closes nothing here, and doesn't leave setup.
   await page.keyboard.press('Escape')
@@ -327,7 +327,7 @@ test('the first run with a controller: no typing, then the tour', async ({ page 
   await page.keyboard.press('Enter')
 
   await expect(page.getByRole('heading', { name: 'Ready' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Show me around' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Take the tour' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/:\d+\/$/)
   const tour = page.getByRole('dialog', { name: 'Say what you’re up for' })

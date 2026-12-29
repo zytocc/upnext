@@ -121,7 +121,7 @@ function conflict(e: unknown): "limit" | "duplicate" {
   throw e;
 }
 
-// The game a verdict counts towards for brigading: its appid, or its GOG id
+// The game a verdict counts toward for brigading: its appid, or its GOG id
 // when it has none.
 function gameWhere(v: { steam_appid?: number; gog_id?: string }): [string, unknown] {
   return v.steam_appid !== undefined ? ["steam_appid = ?", v.steam_appid] : ["steam_appid IS NULL AND gog_id = ?", v.gog_id];
@@ -411,7 +411,7 @@ export async function report(req: Request, env: Env): Promise<Response> {
       bump(env, day, reportsName, L.REPORTS_PER_DAY),
       // Three keys' reports hold the text, not the answers, until a
       // moderator looks. Keys cost nothing to make, so only the reports of
-      // keys with a published verdict of their own count towards that, and
+      // keys with a published verdict of their own count toward that, and
       // the moderators' page lists the rest.
       env.DB.prepare(
         `UPDATE verdicts SET text_state = 'held'

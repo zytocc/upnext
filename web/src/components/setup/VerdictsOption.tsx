@@ -20,7 +20,7 @@ export function VerdictsOption() {
       qc.invalidateQueries({ queryKey: ['verdicts-community'] })
       qc.invalidateQueries({ queryKey: ['community-verdicts'] })
     },
-    onError: (e) => toast.error("Couldn't change that", errorText(e)),
+    onError: (e) => toast.error("Couldn't save the choice", errorText(e)),
   })
   const s = status.data
   const unchosen = s != null && !s.chosen

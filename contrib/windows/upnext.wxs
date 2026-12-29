@@ -8,7 +8,7 @@
   %LOCALAPPDATA%\Programs\UpNext, so Windows asks for no administrator rights
   and an unsigned build shows no "Unknown publisher" prompt. It adds two Start
   menu entries, for upnext-app.exe and for it in big screen, puts
-  the licences and third-party notices beside the programs, and puts the
+  the licenses and third-party notices beside the programs, and puts the
   folder on the user's PATH so
   `upnext` works in a new terminal. It never names %LOCALAPPDATA%\upnext,
   where the library lives, so uninstalling leaves the library alone. It
@@ -21,7 +21,7 @@
 
   Variables from build-msi.ps1: Version (major.minor.patch), BinDir (the
   folder with both exes), SourceDir (this folder) and RootDir (the
-  checkout, for the licences and THIRD_PARTY_NOTICES.txt).
+  checkout, for the licenses and THIRD_PARTY_NOTICES.txt).
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*"
@@ -80,7 +80,7 @@
         <File Id="UpnextAppExe" Name="upnext-app.exe" Source="$(var.BinDir)\upnext-app.exe" />
         <RegistryValue Root="HKCU" Key="Software\UpNext\Installer" Name="upnext-app.exe" Type="integer" Value="1" KeyPath="yes" />
       </Component>
-      <!-- UpNext's licences, and the licences and notices of the crates,
+      <!-- UpNext's licenses, and the licenses and notices of the crates,
            npm packages and WebView2 loader built into the programs
            (contrib/notices/generate.mjs). -->
       <Component Id="Notices" Guid="FD18769B-BECB-4FB7-866B-88A98932EF8C">
@@ -160,7 +160,7 @@
     </Feature>
 
     <!-- One page before installing, which says where UpNext goes, that the
-         library stays on uninstall, and the licence. No "launch now" box at
+         library stays on uninstall, and the license. No "launch now" box at
          the end: the Start menu entry is how it's opened. -->
     <UIRef Id="WixUI_Minimal" />
     <UIRef Id="WixUI_ErrorProgressText" />

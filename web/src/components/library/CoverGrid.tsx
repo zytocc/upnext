@@ -10,7 +10,7 @@ const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-6 gap-y
 /** One cover in the grid. Memoised: opening a game re-renders the page, not every tile. */
 const CoverTile = memo(function CoverTile({ g, linuxActive, onOpen }: { g: GameView; linuxActive: boolean; onOpen: (g: GameView) => void }) {
   const status = statusShort(g)
-  // The story's length, labelled so it can't be read as time played.
+  // The story's length, labeled so it can't be read as time played.
   const hltb = hoursToText(g.hltb_main)
   const meta = [hltb && `${hltb} story`, g.review_pct != null ? `${g.review_pct}%` : null].filter(Boolean).join(' · ')
   const linux = linuxActive ? linuxLabel(g.linux) : null
@@ -52,7 +52,7 @@ const CoverTile = memo(function CoverTile({ g, linuxActive, onOpen }: { g: GameV
   )
 })
 
-/** What the coloured dot on a cover means, above the grid while Linux
+/** What the colored dot on a cover means, above the grid while Linux
  *  compatibility is on: a green dot otherwise reads as "synced". */
 function LinuxLegend() {
   const dot = (tone: string, text: string) => (

@@ -120,7 +120,7 @@ impl SyncRun<'_> {
 /// turns down) is recorded as the job's failure and the next goes on, which
 /// makes the sync partial. The library fails only when none of its
 /// connections brought anything in, as it did with one; the sync then goes
-/// on to the next library. A cancelled sync stops at once.
+/// on to the next library. A canceled sync stops at once.
 #[derive(Default)]
 pub struct Outcomes {
     summaries: Vec<SyncSummary>,

@@ -74,7 +74,7 @@ export function GogBookmark({ back, onPaste }: { back: string; onPaste?: () => v
         </li>
         <li>
           <button type="button" className="btn-outline" disabled={start.isPending} onClick={() => start.mutate()}>
-            {start.isPending ? 'Opening GOG…' : 'Sign in on GOG'}
+            {start.isPending ? 'Opening GOG…' : 'Sign in'}
           </button>{' '}
           <span className="text-dim">in this tab.</span>
           {start.isError && (
@@ -90,7 +90,7 @@ export function GogBookmark({ back, onPaste }: { back: string; onPaste?: () => v
       </ol>
       {onPaste && (
         <TextButton onClick={onPaste} className="self-start">
-          Paste GOG's address instead
+          Paste address
         </TextButton>
       )}
     </div>

@@ -5,7 +5,7 @@ name: flatpak
 # then installs the bundle and runs it in its sandbox (contrib/flatpak/
 # smoke-test.sh: `upnext --version`, and `upnext serve` on a made-up library
 # with a health check). On changes to the manifest, the scripts, the two
-# lock files and the licence files it installs only, since a build compiles
+# lock files and the license files it installs only, since a build compiles
 # every crate; workflow_dispatch runs it by hand.
 on:
   push:

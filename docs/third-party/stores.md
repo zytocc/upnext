@@ -8,7 +8,7 @@ They grant Steam data for "personal use via your Application", which fits a loca
 
 **Sign-in.** `steamcommunity.com/openid` runs in your browser to learn your SteamID. The same terms apply, and UpNext never handles your Steam password: the browser goes to Steam.
 
-**Store.** `store.steampowered.com/api/appdetails`, `/appreviews/<appid>` (summaries and review texts) and `/api/storesearch`, under the [Steam Subscriber Agreement](https://store.steampowered.com/agreement) and [the reviews endpoint's docs](https://partner.steamgames.com/doc/store/getreviews). Only the reviews endpoint is documented, and Valve marks it deprecated in favour of `IUserReviewsService/GetAppReviews`, which "takes the same filters and returns the same fields". The agreement licenses content for personal, non-commercial use and forbids publishing it without consent.
+**Store.** `store.steampowered.com/api/appdetails`, `/appreviews/<appid>` (summaries and review texts) and `/api/storesearch`, under the [Steam Subscriber Agreement](https://store.steampowered.com/agreement) and [the reviews endpoint's docs](https://partner.steamgames.com/doc/store/getreviews). Only the reviews endpoint is documented, and Valve marks it deprecated in favor of `IUserReviewsService/GetAppReviews`, which "takes the same filters and returns the same fields". The agreement licenses content for personal, non-commercial use and forbids publishing it without consent.
 
 Its section 4.C bans "Automation" that "interact[s] with Content and Services on Steam in any manner". Its examples are account creation, fake playtime and rewards, so it's aimed at abuse, but read literally it covers any automated client. These store endpoints are what every library tool uses, and UpNext paces them. Review text is kept in your own database and shown back to you, not published.
 
@@ -16,7 +16,7 @@ Its section 4.C bans "Automation" that "interact[s] with Content and Services on
 
 ## GOG
 
-UpNext calls `auth.gog.com/token` (OAuth with GOG Galaxy's public client), `embed.gog.com` (owned games), `gameplay.gog.com` (playtime), `api.gog.com` (product data), `reviews.gog.com`, and `catalog.gog.com/v1/catalog`. That last one is the store's catalogue search, which finds a store page's product id by its slug, for series covers and the shared data's GOG ids.
+UpNext calls `auth.gog.com/token` (OAuth with GOG Galaxy's public client), `embed.gog.com` (owned games), `gameplay.gog.com` (playtime), `api.gog.com` (product data), `reviews.gog.com`, and `catalog.gog.com/v1/catalog`. That last one is the store's catalog search, which finds a store page's product id by its slug, for series covers and the shared data's GOG ids.
 
 GOG has no public developer API or terms. The [GOG User Agreement](https://support.gog.com/hc/en-us/articles/212632089-GOG-COM-User-Agreement), read through an archived copy, limits use to personal enjoyment and, in 11.1(e), forbids bots, scripts and "extraction tools" that interact with GOG services. Heroic, Lutris and gogdl have used the same client and endpoints for years, and GOG has said nothing for or against.
 

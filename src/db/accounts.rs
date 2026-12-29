@@ -264,7 +264,7 @@ impl Db {
         let colour = colour.trim();
         let hex = colour.len() == 7 && colour.starts_with('#') && colour[1..].bytes().all(|b| b.is_ascii_hexdigit());
         if !hex && !COLOURS.contains(&colour) {
-            bail!("a colour is #rrggbb, such as {}", COLOURS[0]);
+            bail!("a color is #rrggbb, such as {}", COLOURS[0]);
         }
         self.with(|c| {
             c.execute("UPDATE players SET colour=?2 WHERE id=?1", params![p, colour.to_ascii_lowercase()])?;

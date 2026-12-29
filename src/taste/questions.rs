@@ -1,5 +1,5 @@
 //! The first-run questions: your most-played games to choose
-//! favourites from, then quick questions on what you love, your hard nos,
+//! favorites from, then quick questions on what you love, your hard nos,
 //! your sessions, who you play with and the play diary. The answers are the
 //! same statements the profile page writes, so picks read them at once.
 //! The setup wizard asks them, and they are also a flow of their own,
@@ -39,7 +39,7 @@ const HARD_NOS: [&str; 14] = [
     "tag:Dating Sim",
 ];
 
-/// A most-played game, and its favourite's id when it is one.
+/// A most-played game, and its favorite's id when it is one.
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct MostPlayed {
     pub game: GameView,

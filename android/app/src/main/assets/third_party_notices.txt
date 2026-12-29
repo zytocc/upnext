@@ -1,6 +1,6 @@
-UpNext for Android: open-source licences
+UpNext for Android: open-source licenses
 
-UpNext is © UpNext contributors, under the MIT licence or the Apache License
+UpNext is © UpNext contributors, under the MIT license or the Apache License
 2.0, at your option. The app is built with these libraries, each under the
 Apache License 2.0, whose text is below.
 

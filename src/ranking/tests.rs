@@ -176,7 +176,7 @@ async fn its_too_without_ai_takes_the_next_spare_the_word_allows() {
     assert_eq!((out.ai_error, out.swaps[0].into), (None, Some(id_of(&db, "Limbo"))));
 }
 
-/// The mock library, with its profile: favourites Civilization VI, Hades
+/// The mock library, with its profile: favorites Civilization VI, Hades
 /// and Firewatch, likes story-driven and puzzle games, a dislike of heavy
 /// grind, a hard no on horror, and the usual sessions.
 fn mock() -> (tempfile::TempDir, Db, crate::config::Config) {
@@ -198,7 +198,7 @@ async fn picks_without_ai_read_the_profile() {
         let batch = pick(&db, &cfg, &NoAi, None, request("")).await.unwrap();
         assert!(shown(&batch).iter().all(|n| !horror.contains(n)), "a hard no came up: {:?}", shown(&batch));
         let by = batch.ranked_by.unwrap();
-        for line in ["your hard nos, left out", "what you like, on your profile", "likeness to your favourites"] {
+        for line in ["your hard nos, left out", "what you like, on your profile", "likeness to your favorites"] {
             assert!(by.iter().any(|l| l == line), "{line:?} in {by:?}");
         }
         assert!(by.iter().any(|l| l.starts_with("HowLongToBeat's main-story times, for your usual")), "{by:?}");
@@ -215,7 +215,7 @@ async fn the_ai_gets_about_me_and_never_a_hard_no() {
     pick(&db, &cfg, &llm, None, request("anything")).await.unwrap();
     let asked = llm.asked.lock().unwrap();
     let prefix = asked[0].cached_prefix.as_deref().unwrap();
-    assert!(prefix.starts_with("## About me\nFavourites, and why I love them:\n"), "{prefix}");
+    assert!(prefix.starts_with("## About me\nFavorites, and why I love them:\n"), "{prefix}");
     assert!(prefix.contains("- Hades: the combat, high replay value, \"one more run, every time\""));
     assert!(prefix.contains("Hard nos, never pick these: horror games"));
     assert!(!prefix.contains("Resident Evil 2") && !prefix.contains("Amnesia"), "hard nos aren't candidates");
@@ -224,7 +224,7 @@ async fn the_ai_gets_about_me_and_never_a_hard_no() {
 }
 
 /// A vague request's lineup has one change of pace, a game outside your
-/// favourites, likes and the patterns you stick with (decided 2026-10-02,
+/// favorites, likes and the patterns you stick with (decided 2026-10-02,
 /// after the live A/B); a request that says what it wants doesn't.
 #[tokio::test]
 async fn a_vague_lineup_has_a_change_of_pace() {

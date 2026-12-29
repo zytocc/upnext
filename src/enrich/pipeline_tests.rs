@@ -312,7 +312,7 @@ async fn sync_reads_the_epic_launchers_installs_and_keeps_uninstalled_games() {
 }
 
 /// A cancel ends a sync before its next library, and the sync ends as
-/// cancelled, not done: the libraries read from local files used to go on
+/// canceled, not done: the libraries read from local files used to go on
 /// and the sync said "Sync complete".
 #[tokio::test]
 async fn a_cancelled_sync_stops_before_the_next_library() {
@@ -670,7 +670,7 @@ async fn enrich_fills_every_source() {
 }
 
 /// Wikidata gives next to no series game a GOG product id, so one with
-/// only its GOG store page gets the id from GOG's catalogue, by the page's
+/// only its GOG store page gets the id from GOG's catalog, by the page's
 /// slug, and its cover from GOG by that id.
 #[tokio::test]
 async fn a_series_game_with_only_a_gog_store_page_gets_its_gog_cover() {
@@ -1226,7 +1226,7 @@ async fn a_cancel_from_another_process_stops_the_run() {
 }
 
 /// `systemctl --user stop upnext` mid-enrich: the server's job stops at its
-/// next check and records itself as cancelled, the database stays sound,
+/// next check and records itself as canceled, the database stays sound,
 /// and the next run finishes the work without fetching anything twice.
 #[tokio::test]
 async fn a_shutdown_stops_enrich_and_the_next_run_picks_up() {

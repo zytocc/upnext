@@ -99,7 +99,7 @@ COPY --from=files /out/etc/passwd /out/etc/group /etc/
 COPY --from=files /out/usr/bin/tini /usr/bin/tini
 COPY --from=files --chown=1000:1000 /out/data /data
 COPY --from=server /upnext /usr/local/bin/upnext
-# UpNext's licences and the notices of what is built into it, tini's among
+# UpNext's licenses and the notices of what is built into it, tini's among
 # them (contrib/notices/generate.mjs).
 COPY LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.txt /usr/share/doc/upnext/
 

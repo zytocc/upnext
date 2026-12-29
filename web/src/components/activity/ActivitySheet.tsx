@@ -151,7 +151,7 @@ export function ActivitySheet({ logFor, onClose, onSeen }: { logFor: number | nu
                 Last runs
               </h3>
               <Link to="/settings#jobs" onClick={onClose} className="text-[13.5px] text-muted underline decoration-underline underline-offset-4 hover:text-ink">
-                Every job and schedule
+                All jobs
               </Link>
             </div>
             {jobs.data && shownRuns.length === 0 && <p className="m-0 mt-1 text-sm text-dim">No runs yet.</p>}
