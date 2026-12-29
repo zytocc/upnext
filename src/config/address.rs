@@ -1,9 +1,7 @@
 //! Addresses: the `public_url` setting taken apart, and whether a server's
 //! address is on this computer or its network.
 
-/// Whether an address is on this computer or its network: loopback, a
-/// private, shared (tailnet) or link-local address, or a name with no dot or
-/// a local suffix (`box`, `den.lan`, `box.local`).
+/// Whether an address is on this computer or its network.
 pub fn is_local_server(base_url: &str) -> bool {
     let Some(host) = reqwest::Url::parse(base_url).ok().and_then(|u| u.host_str().map(|h| h.trim_matches(['[', ']']).to_ascii_lowercase()))
     else {
@@ -30,8 +28,8 @@ pub struct PublicUrl {
 }
 
 impl PublicUrl {
-    /// `http://` or `https://`, a host and maybe a port, and nothing after
-    /// but a `/`. UpNext is served from the root, so a path isn't one.
+    /// `http://` or `https://`, a host and maybe a port, and nothing after but
+    /// a `/`.
     pub fn parse(v: &str) -> Option<Self> {
         let v = v.trim();
         let (https, rest) = match v.split_once("://")? {
@@ -111,8 +109,6 @@ mod tests {
         assert_eq!(PublicUrl::parse("http://[::1]:8787").unwrap().authority, "[::1]:8787");
     }
 
-    /// Thinking is off by default only for a server
-    /// on this computer or network.
     #[test]
     fn thinking_is_off_for_local_servers_by_default() {
         for local in [

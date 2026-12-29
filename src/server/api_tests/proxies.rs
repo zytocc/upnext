@@ -1,7 +1,5 @@
-//! Trusted proxies. Forwarded headers are believed only
-//! from a listed address; they decide access, never who's playing; and
-//! "The proxy does the login" lets a listed proxy's visitors in without a
-//! token, to the picker, with PINs as usual.
+//! Trusted proxies. Forwarded headers are believed only from a listed address;
+//! they decide access, never who's playing.
 
 use super::access::{Ask, HERE, LAN, ask};
 use super::*;

@@ -1,7 +1,4 @@
-//! A lineup after it's picked: what was done with each pick on
-//! its card, spares taking the place of picks turned down, and "It's too
-//! ___", which asks the AI for spares without the problem (or, without AI,
-//! takes the next spare the word doesn't rule out).
+//! A lineup after it's picked.
 
 use crate::ai_usage::{self, Purpose};
 use crate::config::Config;
@@ -77,9 +74,8 @@ fn screen_without<'a>(batch: &PickBatch, leaving: &[i64], series: &'a HashMap<i6
     screen
 }
 
-/// Spares that could go on `screen` now, best first: still offered by
-/// picks (nothing marked since rules them out), not of a series on
-/// screen, and within the second-chance limit.
+/// Spares that could go on `screen` now, best first: still offered by picks,
+/// not of a series on screen, and within the second-chance limit.
 fn usable<'b>(batch: &'b PickBatch, screen: &Screen) -> Vec<&'b Pick> {
     batch.spares.iter().filter(|p| p.game.as_ref().is_some_and(|g| g.offer().is_some() && screen.clash(g).is_none())).collect()
 }
@@ -89,7 +85,6 @@ fn series_map(db: &Db, p: PlayerId) -> anyhow::Result<HashMap<i64, Vec<String>>>
 }
 
 /// Take a pick off with `why`, and put the best usable spare in its slot.
-/// With no spare left the slot stays empty, for `recommend::more`.
 fn take_off(db: &Db, p: PlayerId, batch: &PickBatch, pick: &Pick, why: LineupChange) -> Result<(), LineupError> {
     let series = series_map(db, p)?;
     let screen = screen_without(batch, &[pick.id], &series);
@@ -102,11 +97,9 @@ fn take_off(db: &Db, p: PlayerId, batch: &PickBatch, pick: &Pick, why: LineupCha
     Ok(())
 }
 
-/// What was done with a pick on its card: Play (`chosen`), Not tonight,
-/// Never recommend this (`not_for_me`), or "I've started it…". Not tonight
-/// and Never recommend this put the next spare in its place at once, with
-/// no AI call; so does "I've started it…" when how it went takes the game
-/// out of picks. Returns the lineup as it stands after.
+/// What was done with a pick on its card: Play (`chosen`), Not tonight, Never
+/// recommend this (`not_for_me`), or "I've started it…". Not tonight and Never
+/// recommend this put the next spare in its place at once, with no AI call.
 pub fn feedback(db: &Db, p: PlayerId, batch_id: &str, f: Feedback) -> Result<PickBatch, LineupError> {
     let (batch, pick) = on_screen(db, p, batch_id, f.title_id)?;
     owned(&pick)?;
@@ -262,11 +255,9 @@ pub(crate) fn too_schema() -> Value {
     })
 }
 
-/// Check the AI's answer: the spare for the turned-down pick (None: no
-/// spare fits), then other picks with the same problem and theirs. Only
-/// the turned-down pick's spare must fit; an "also" entry that doesn't
-/// (a game not on screen, a spare used twice or that clashes) is left out,
-/// so one wrong extra doesn't cost the answer the swap that was asked for.
+/// Check the AI's answer: the spare for the turned-down pick (None: no spare
+/// fits), then other picks with the same problem and theirs. An "also" entry
+/// that doesn't fit is left out, so it doesn't cost the answer its main swap.
 fn check_too(json: &Value, batch: &PickBatch, target: i64, series: &HashMap<i64, Vec<String>>) -> Result<Vec<(i64, Option<i64>)>, String> {
     let spare = |id: i64| batch.spares.iter().find(|p| p.id == id).and_then(|p| p.game.as_ref());
     let replacement = json.get("replacement").and_then(parse_id).ok_or("no replacement id")?;
@@ -375,13 +366,7 @@ fn too_prompt(cfg: &Config, batch: &PickBatch, target: &Pick, spares: &[&Pick], 
     p
 }
 
-/// "It's too ___" on a pick: one small AI call chooses a spare without the
-/// problem for its slot, and replaces any other pick on screen with the
-/// same problem. The word is kept as a light note on the game, and counts
-/// as a rejection for shelved and abandoned games. When the call fails, the
-/// first spare the word doesn't rule out takes the slot, as it does with
-/// no AI set up or on a lineup picked without AI, where there's no call.
-/// With no usable spare, the slot is left empty for `recommend::more`.
+/// "It's too ___" on a pick.
 pub async fn too(
     db: &Db,
     cfg: &Config,

@@ -1,18 +1,14 @@
-//! OpenAI-compatible chat completions backend: local servers (Ollama,
-//! LM Studio, llama.cpp, vLLM, LocalAI) or any hosted endpoint that speaks
-//! `POST {base}/chat/completions`. Asks for schema-constrained JSON
-//! (`response_format: json_schema`). A server that rejects the schema is asked
-//! again with it rewritten the way strict servers (OpenAI's own) require,
-//! then in plain JSON mode with the schema in the prompt.
+//! OpenAI-compatible chat completions backend: local servers (Ollama, LM
+//! Studio, llama.cpp, vLLM, LocalAI) or any hosted endpoint that speaks `POST
+//! {base}/chat/completions`.
 
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Pricing, Usage};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
-/// The most of an answer read from the server: far more than a reply or a
-/// model list needs. Whoever runs the server chooses what it answers, and a
-/// full token can choose the server.
+/// The most of an answer read from the server: far more than a reply or a model
+/// list needs.
 const MAX_ANSWER: usize = 16 << 20;
 
 pub struct OpenAiCompatBackend {
@@ -96,10 +92,9 @@ impl OpenAiCompatBackend {
     }
 }
 
-/// The server's own error message, from an OpenAI-style error body. Never
-/// the body itself: a full token may choose the address, and whatever
-/// answers there (a router's page, a cloud metadata service) mustn't be
-/// read back through UpNext.
+/// The server's own error message, from an OpenAI-style error body. Never the
+/// body itself: a full token may choose the address, and whatever answers there
+/// mustn't be read back through UpNext.
 fn error_message(body: &str) -> String {
     serde_json::from_str::<Value>(body)
         .ok()
@@ -108,11 +103,8 @@ fn error_message(body: &str) -> String {
         .unwrap_or_else(|| "its answer wasn't an API error message".to_string())
 }
 
-/// Some local models wrap JSON in code fences or add a preamble; take the
-/// last whole object. A reasoning model on a server that leaves its
-/// thinking in the reply writes `<think>…</think>` first, and the thinking
-/// often mentions a brace ("the schema wants {picks, spares}"), so the
-/// answer is looked for after it.
+/// Some local models wrap JSON in code fences or add a preamble; take the last
+/// whole object.
 pub(super) fn extract_json(text: &str) -> Option<Value> {
     const THOUGHT: &str = "</think>";
     let t = text.rfind(THOUGHT).map_or(text, |i| &text[i + THOUGHT.len()..]).trim();
@@ -174,10 +166,8 @@ impl LlmBackend for OpenAiCompatBackend {
         self.extra(&mut body);
         let (mut status, mut text) = self.post(&body).await?;
         let refused = |status: reqwest::StatusCode| status.as_u16() == 400 || status.as_u16() == 422;
-        // Strict servers (OpenAI's own, and routers that pass `strict` on)
-        // refuse a schema with optional properties or without
-        // `additionalProperties: false`. Local servers take the schema as it
-        // is, with its counts, so it's rewritten only for a server that
+        // Strict servers refuse a schema with optional properties or without
+        // `additionalProperties: false`, so it's rewritten for a server that
         // refused it.
         let strict = super::codex_cli::strict_schema(&req.schema);
         let mut rewritten = false;
@@ -247,8 +237,6 @@ fn reply(resp: &Value, requested: String) -> Result<LlmResponse, LlmError> {
 mod tests {
     use super::*;
 
-    /// A real reply from vLLM: no cached tokens reported, and the reasoning
-    /// is part of `completion_tokens`.
     #[test]
     fn a_reply_reports_its_tokens() {
         let resp = crate::testutil::fixture_json("llm/openai_vllm_success.json");
@@ -318,11 +306,6 @@ mod tests {
         assert_eq!(sent(&server).await, [None], "the model's own default");
     }
 
-    /// A server that refuses a schema with optional properties, as OpenAI's
-    /// strict mode does, is asked again with every property required and
-    /// nullable, and the nulls that added are taken out of the reply. A
-    /// server that takes the schema (Ollama, LM Studio, vLLM) gets it once,
-    /// as it was, counts included.
     #[tokio::test]
     async fn a_strict_server_gets_the_schema_as_it_requires() {
         use wiremock::matchers::{method, path};
@@ -444,8 +427,6 @@ mod tests {
         assert_eq!(extract_json("e.g. {\"a\": 0}; mine: {\"a\": 3} done").unwrap()["a"], 3, "the last one");
     }
 
-    /// A reasoning model's thinking, left in the reply, mentions braces
-    /// before the answer; the answer is still read (B-AI-10).
     #[test]
     fn json_after_a_think_block_is_read() {
         let content = "<think>The schema wants {picks, spares}; pick #3 first.</think>\n{\"picks\": [], \"spares\": []}";

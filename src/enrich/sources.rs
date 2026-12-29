@@ -1,12 +1,8 @@
-//! Everything `enrich` can fetch, as a list in run order. The CLI's
-//! `--only`/`--skip`/`--with`, the jobs API's options and the Settings page
-//! (`GET /api/enrich/sources`) all read it.
-//!
-//! A source is one file under `sources/` plus one line in `registry()`. A
-//! [`TitleSource`] is fetched per title in a lane of its own (one lane per
-//! rate-limited host); a [`Pass`] runs once over the whole library, before or
-//! after the lanes. The Steam store step (name match and store details) is not
-//! here: it always runs, and the lanes that need an appid wait on it.
+//! Everything `enrich` can fetch, in run order. A source is one file under
+//! `sources/` plus one line in `registry()`. A [`TitleSource`] is fetched per
+//! title in a lane of its own; a [`Pass`] runs once over the whole library,
+//! before or after the lanes. The Steam store step always runs, so it isn't
+//! here.
 
 mod art;
 mod digests;
@@ -41,13 +37,7 @@ pub const AI_PARALLEL: usize = 3;
 pub const GIVE_UP_AFTER: u32 = 3;
 
 /// Runs a pass's AI calls, `AI_PARALLEL` at a time, handing each result to
-/// `each` as it comes back, so the count moves call by call. Stops starting
-/// calls when the model can't be used any more (a usage limit, a rejected
-/// key): the calls already running still finish and are counted, and the
-/// pass's lane says why it stopped. A cancel doesn't wait for them: a call
-/// can take up to 15 minutes on a slow server, so the calls still running
-/// are dropped (a CLI's process with them) and only the results already
-/// back are kept. At the end, the job's log says what the calls used.
+/// `each` as it comes back, so the count moves call by call.
 async fn ai_batches<'c, C, T, Fut>(
     run: &Run<'_>,
     kind: AiKind,
@@ -114,8 +104,7 @@ where
     Ok(())
 }
 
-/// A request that failed. The lane logs it, counts it and goes on to the
-/// next title; any other error from a source (a database write) ends the run.
+/// A request that failed.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct Fetch(pub anyhow::Error);
@@ -137,7 +126,7 @@ impl<T> Fetched<T> for Result<T> {
 pub struct Opt {
     pub id: &'static str,
     pub label: &'static str,
-    /// On unless turned off. HowLongToBeat and the AI steps are opt-in.
+    /// On unless turned off.
     pub default_on: bool,
     /// A word on cost for the Settings page ("slow", "uses the AI").
     pub note: Option<&'static str>,
@@ -177,15 +166,13 @@ pub trait TitleSource: Send + Sync {
     fn wanted(&self, run: &Run<'_>) -> bool {
         self.options().iter().any(|o| run.on(o.id))
     }
-    /// Whether it can run this time (a key that works, Linux mode on). Asked
-    /// once at the start of a run; logs why not.
+    /// Whether it can run this time (a key that works, Linux mode on).
     async fn available(&self, _run: &Run<'_>) -> bool {
         true
     }
     /// Called with the library as it is when the lanes start.
     fn start(&self, _all: &[GameView], _run: &Run<'_>) {}
-    /// Whether this title needs it (nothing stored yet, or a refresh). Decides
-    /// which titles the run processes.
+    /// Whether this title needs it (nothing stored yet, or a refresh).
     fn needs(&self, g: &GameView, run: &Run<'_>) -> bool;
     /// Takes each title only after the Steam store step, with the appid that
     /// step found (a name match can give a title its first appid).
@@ -196,9 +183,8 @@ pub trait TitleSource: Send + Sync {
     fn wants(&self, t: &Title<'_>, run: &Run<'_>) -> bool {
         self.needs(t.g, run)
     }
-    /// Failures in a row after which it stops for the rest of the run. Three
-    /// by default: a service that is down would otherwise have every title
-    /// wait out its backoff, which holds the whole job for hours.
+    /// Failures in a row after which it stops for the rest of the run. Without
+    /// this, a service that is down would hold the job for hours.
     fn give_up_after(&self) -> Option<u32> {
         Some(GIVE_UP_AFTER)
     }
@@ -206,7 +192,7 @@ pub trait TitleSource: Send + Sync {
     fn gives_up_on(&self, _e: &anyhow::Error) -> bool {
         false
     }
-    /// Fetch and store for one title. Counts what it stored with `run.count`.
+    /// Fetch and store for one title.
     async fn run(&self, t: &Title<'_>, run: &Run<'_>) -> Result<()>;
 }
 
@@ -219,28 +205,23 @@ pub trait Pass: Send + Sync {
     }
     /// What to call it in "… failed (non-fatal)" log lines.
     fn name(&self) -> &'static str;
-    /// The lane it shows as while it runs. Passes that talk to the same
-    /// service share one ("Wikidata").
+    /// The lane it shows as while it runs.
     fn lane(&self) -> &'static str {
         self.name()
     }
     fn wanted(&self, run: &Run<'_>) -> bool;
-    /// Whether it can run this time. Asked once at the start of a run.
+    /// Whether it can run this time.
     async fn available(&self, _run: &Run<'_>) -> bool {
         true
     }
-    /// Whether an error from `run` ends the whole enrich run. Passes that
-    /// handle their own request failures only return database errors, which
-    /// should end it. The Wikidata passes return request failures, which
-    /// are logged and counted instead.
+    /// Whether an error from `run` ends the whole enrich run.
     fn errors_are_fatal(&self) -> bool {
         true
     }
     async fn run(&self, run: &Run<'_>) -> Result<()>;
 }
 
-/// The sources of one run, in order. Built fresh per run: sources keep what
-/// they have seen during a run (appids already fetched) in themselves.
+/// The sources of one run, in order.
 pub struct Registry {
     pub before: Vec<Box<dyn Pass>>,
     pub titles: Vec<Box<dyn TitleSource>>,
@@ -334,8 +315,6 @@ mod tests {
         }
     }
 
-    /// The first call hits the usage limit: no call starts after it, the
-    /// ones already running finish and are counted, and the lane says why.
     #[tokio::test]
     async fn ai_batches_stop_at_a_usage_limit() {
         let dir = tempfile::tempdir().unwrap();
@@ -425,8 +404,6 @@ mod tests {
         assert_eq!(started.load(Ordering::SeqCst), AI_PARALLEL + 1, "the first's place was taken, and nothing started after the cancel");
     }
 
-    /// The ids are the jobs API's option keys and the Settings page's
-    /// checkboxes. Renaming one breaks saved choices in the browser.
     #[test]
     fn option_ids_are_the_api_keys() {
         let mut ids = ids();

@@ -1,21 +1,15 @@
 //! GOG Galaxy 2.0 import from `galaxy-2.0.db` (Windows:
-//! `C:\ProgramData\GOG.com\Galaxy\storage\galaxy-2.0.db`). Galaxy aggregates
-//! GOG plus every linked platform, and tracks playtime. Best-effort: the
-//! schema is undocumented. Galaxy keeps the file open while it runs, so it is
-//! copied with SQLite's backup API and the copy is read.
+//! `C:\ProgramData\GOG.com\Galaxy\storage\galaxy-2.0.db`), which has GOG plus
+//! every linked platform, with playtime. The schema is undocumented. Galaxy
+//! keeps the file open, so it is copied with SQLite's backup API.
 //!
-//! Galaxy's library holds more than what you own, so these are left out:
-//! - releases of an integration the `galaxy_skip` setting names. Galaxy's
-//!   other stores come through community plugins that can disappear or
-//!   disconnect, and it keeps unlinked integrations "Connected", so its
-//!   connection state is reported, never acted on: each integration is
-//!   listed with when Galaxy last added a game to it, for the user to judge
-//!   (decided 2026-10-09);
-//! - releases Galaxy says aren't owned (`LicensedReleases.isOwned`, which
-//!   covers Steam Family Sharing's `SubscriptionReleases`), and subscription
-//!   titles (an `@subscription` key, as EA Play's);
-//! - betas, test servers, playtests, demos and teasers, by name, as the Steam
-//!   sync leaves them out.
+//! Left out:
+//! - releases of an integration `galaxy_skip` names. Galaxy keeps unlinked
+//!   integrations "Connected", so each is listed with when it last gained a
+//!   game, for the user to judge;
+//! - releases Galaxy says aren't owned (`LicensedReleases.isOwned`) and
+//!   subscription titles (an `@subscription` key);
+//! - betas, test servers, playtests, demos and teasers, by name.
 
 use crate::db::ImportedGame;
 use anyhow::{Context, Result, bail};
@@ -49,11 +43,9 @@ pub struct Integration {
     pub platform: String,
     /// Games from it, after the rules above, whether kept or not.
     pub games: usize,
-    /// When Galaxy last added a game from it (`YYYY-MM-DD`). Long ago can
-    /// mean the integration was unlinked.
+    /// When Galaxy last added a game from it (`YYYY-MM-DD`).
     pub last_added: Option<String>,
     /// What Galaxy's `PlatformConnections` says, when it says anything.
-    /// Reported only: it isn't reliable either way.
     pub connected: Option<bool>,
     /// The `galaxy_skip` setting leaves its games out.
     pub left_out: bool,
@@ -109,9 +101,8 @@ impl Drop for TempFile {
     }
 }
 
-/// Copy the database at `path` to `to` with SQLite's backup API, which
-/// reads a consistent copy while Galaxy has the file open (and starts over
-/// if Galaxy writes to it meanwhile), and open the copy.
+/// Copy the database at `path` to `to` with SQLite's backup API, which reads a
+/// consistent copy while Galaxy has the file open, and open the copy.
 fn snapshot(path: &Path, to: &Path) -> Result<Connection> {
     let src = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     src.busy_timeout(std::time::Duration::from_secs(5))?;
@@ -249,8 +240,7 @@ fn last_added(conn: &Connection) -> Result<HashMap<String, String>> {
     Ok(last_added)
 }
 
-/// Minutes played and the last session's end, by release. A few versions of
-/// Galaxy keep the last session in `GameTimes`, others only in `LastPlayedDates`.
+/// Minutes played and the last session's end, by release.
 fn play_times(conn: &Connection) -> Result<(HashMap<String, i64>, HashMap<String, i64>)> {
     let mut times: HashMap<String, i64> = HashMap::new();
     let mut last_played: HashMap<String, i64> = HashMap::new();
@@ -485,8 +475,6 @@ mod tests {
         assert_eq!(w.run_url.as_deref(), Some("goggalaxy://openGameView/gog_1207658924"));
     }
 
-    /// Galaxy keeps the file open and writes to it: the copy is read, and
-    /// a write that hasn't finished isn't in it.
     #[test]
     fn reads_while_galaxy_is_writing() {
         let dir = tempfile::tempdir().unwrap();
@@ -513,8 +501,8 @@ mod tests {
         assert_eq!(parse_played_at(&V::Null), None);
     }
 
-    /// The tables as the reader first assumed them: art in "media" and the
-    /// last session in `GameTimes`. Kept for those fallbacks.
+    /// The tables as the reader first assumed them: art in "media" and the last
+    /// session in `GameTimes`.
     fn galaxy_db(path: &Path) {
         let c = Connection::open(path).unwrap();
         c.execute_batch(
@@ -634,8 +622,6 @@ mod tests {
         assert_eq!(integration_line(&lib.integrations[4]), "Ubisoft Connect: 1 game, not connected in Galaxy");
     }
 
-    /// The integrations the setting names are left out, and say so; GOG's
-    /// own games can't be.
     #[test]
     fn leaves_out_the_integrations_named() {
         let dir = tempfile::tempdir().unwrap();
@@ -650,7 +636,6 @@ mod tests {
         assert_eq!(lib.integrations.last().map(|i| i.platform.as_str()), Some("xboxone"), "left out ones last");
     }
 
-    /// Both fixtures, so a change has to read both shapes.
     #[test]
     fn the_older_shape_reports_its_integrations_too() {
         let dir = tempfile::tempdir().unwrap();

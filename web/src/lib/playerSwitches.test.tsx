@@ -12,8 +12,6 @@ function player(id: number, name: string): Player {
   return { id, name, colour: '#4f8cff', has_pin: false, created_at: 1790000000, default: id === 1 }
 }
 
-// The key the shells give their page (code health B-WEB-2): the same while
-// the players load, another on a switch, so the page starts afresh.
 it('changes on a switch of player, not while the players load', async () => {
   let current = 1
   vi.spyOn(api, 'players').mockImplementation(async () => ({ players: [player(1, 'Alex'), player(2, 'Sam')], current, bound: false }))

@@ -7,8 +7,7 @@ const HERO_BTN =
   'flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-0'
 
 /** The top of the sheet: the game's wide art, or the screenshot picked below
- *  it. ‹ › step through every screenshot in place; the corner button opens the
- *  full-screen viewer. */
+ * it. ‹ › step through every screenshot in place. */
 export function Hero({
   game,
   shots,
@@ -35,8 +34,7 @@ export function Hero({
   const cur = Math.max(selected, shots.length ? min : -1)
   const shot = cur >= 0 ? shots[cur] : null
   // One frame for the art and the screenshots, so picking a screenshot moves
-  // nothing below it. The store's header, the last fallback, carries
-  // the title in it, so it's shown whole over a blurred copy of itself.
+  // nothing below it.
   const whole = src === game.header_image && shots.length > 0
   return (
     <div

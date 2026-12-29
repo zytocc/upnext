@@ -10,7 +10,7 @@ use anyhow::Result;
 /// server is asked to stop.
 const JOB_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 /// How long the server waits, after being asked to stop, before it stops
-/// whatever is still open (a slow AI call). Under systemd's 30 s in the unit.
+/// whatever is still open (a slow AI call).
 const STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Serve until SIGTERM (`systemctl --user stop upnext`) or Ctrl-C, then stop
@@ -41,10 +41,7 @@ pub async fn serve(state: AppState) -> Result<()> {
     Ok(())
 }
 
-/// Serve until `stop` resolves. Then no job starts, a running one is asked
-/// to stop and given `JOB_GRACE` to record its progress, new connections are
-/// refused and open requests finish. After `STOP_LIMIT`, or a second Ctrl-C,
-/// it returns without waiting for the rest.
+/// Serve until `stop` resolves.
 pub async fn serve_until(
     listener: tokio::net::TcpListener,
     state: AppState,
@@ -83,11 +80,9 @@ pub async fn serve_until(
     Ok(())
 }
 
-/// SIGTERM, which systemd sends to stop a service, or Ctrl-C in a terminal.
-/// On Windows, Ctrl-C, Ctrl-Break, closing the console window, signing out
-/// or shutting down. After the last three Windows ends the process within
-/// about 5 seconds, wherever the stop has got to; a job cut off there is
-/// recorded later as stopped without finishing, as after a crash.
+/// SIGTERM or Ctrl-C; on Windows also Ctrl-Break, closing the console window,
+/// signing out or shutting down. After the last three, Windows ends the process
+/// within about 5 seconds.
 pub(crate) async fn stop_signal() {
     #[cfg(unix)]
     let term = async {

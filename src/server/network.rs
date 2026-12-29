@@ -1,16 +1,9 @@
-//! UpNext on the home network: what this server
-//! announces (`announce`), and, for the app window on this computer, using
-//! another computer's UpNext instead of its own ("Use the library on another
-//! computer", `upnext app --connect`).
-//!
-//! The window's connect page finds the computers that announce themselves
-//! (`GET /api/network/computers`), or takes an address; this server then
-//! asks that computer to allow it (`POST /api/network/connect`, which makes
-//! the request of `approval` there) and collects the answer
-//! (`GET /api/network/connect`). Allowed, the token goes into
-//! `computers.json` in the config folder, and the window opens on that
-//! computer (`desktop`). All of it is local-only: another device has no
-//! business making this server call out, or reading the tokens it keeps.
+//! UpNext on the home network: what this server announces, and using another
+//! computer's UpNext in this computer's app window. The connect page lists the
+//! computers found (`GET /api/network/computers`), and this server asks the
+//! chosen one to allow it (`/api/network/connect`). The token goes into
+//! `computers.json`. All of it is local-only: another device has no business
+//! making this server call out.
 
 use super::{ApiError, AppState};
 use crate::announce::{self, Announcement, Found};
@@ -165,8 +158,7 @@ async fn computers(State(state): State<AppState>) -> Result<Json<Nearby>, ApiErr
     Ok(Json(Nearby { this, found, saved }))
 }
 
-/// Forget a computer: its token is dropped here. It stays in that
-/// computer's own device list until revoked there.
+/// Forget a computer: its token is dropped here.
 #[utoipa::path(delete, path = "/network/computers/{id}", tag = "devices", operation_id = "network_forget",
     description = "Forget a computer this one was allowed on, and the token it gave. Revoke it in that computer's \
         device list too. Only on the computer UpNext runs on.",
@@ -183,8 +175,7 @@ async fn forget(State(state): State<AppState>, Path(id): Path<String>) -> Result
 }
 
 /// The address to open, from what was found or typed: `den.lan`,
-/// `192.168.0.42:8787`, `https://den.tailnet.ts.net`. Without a scheme it's
-/// plain HTTP, and without a port UpNext's.
+/// `192.168.0.42:8787`, `https://den.tailnet.ts.net`.
 pub fn address_of(typed: &str) -> Option<String> {
     let typed = typed.trim().trim_end_matches('/');
     if typed.is_empty() || typed.contains(char::is_whitespace) {
@@ -253,7 +244,6 @@ fn view(o: &Outgoing, status: ConnectStatus) -> Connection {
     Connection { status, match_code: o.match_code.clone(), computer: o.computer.clone(), address: o.address.clone(), id }
 }
 
-/// Ask another computer to allow this one.
 #[utoipa::path(post, path = "/network/connect", tag = "devices", operation_id = "network_connect",
     description = "Ask the UpNext at `address` to allow this computer: that computer shows the request, with the match \
         number in the answer, until someone allows or denies it there. Any earlier request from here ends. Only on the \

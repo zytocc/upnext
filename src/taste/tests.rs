@@ -1,7 +1,6 @@
 //! The taste profile against a small library: five short story games you
-//! finished, five grindy ones you put down three months ago (four over the
-//! grind, two since marked Abandoned), one you left only because life got
-//! busy, and a few you haven't touched.
+//! finished, five grindy ones you put down three months ago, one you left only
+//! because life got busy, and a few you haven't touched.
 
 use super::*;
 use crate::config::Config;
@@ -368,8 +367,6 @@ fn sources_say_what_is_kept_and_delete_it() {
     assert!(e["statements"].as_array().unwrap().iter().all(|r| r["kind"] == "pattern"));
 }
 
-/// When you keep most games, "you stick with" is still reachable: the rule
-/// is on odds, not points (a 20-point rule asked 92% here, of 5 games).
 #[test]
 fn stick_is_reachable_when_you_keep_most_games() {
     let (_dir, db, _cfg, _ids) = library();
@@ -385,8 +382,6 @@ fn stick_is_reachable_when_you_keep_most_games() {
     assert!(sentences(&f).contains(&"You stick with story-driven games."), "{:?}", sentences(&f));
 }
 
-/// Merging titles keeps the survivor's favorite, else takes the other's;
-/// the play diary's rows follow.
 #[test]
 fn favourites_follow_title_merges() {
     let (_dir, db, _cfg, ids) = library();

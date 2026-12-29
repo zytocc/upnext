@@ -1,16 +1,8 @@
-//! This computer's addresses on its network, as another device would open
-//! them: the address in a pairing code's QR code and in `upnext pair`.
-//!
-//! A computer can have several: the home network's, a VPN's, a container
-//! bridge's. The one to offer is the interface the system's default route
-//! leaves from, then the private ranges a home network uses
-//! (192.168/16, then 172.16/12, then 10/8), then anything else, then a
-//! tunnel's or an interface that's down, then link-local; loopback never. A
-//! VPN or another point-to-point tunnel never counts as the default route
-//! and its addresses come after every other but link-local, since a
-//! full-tunnel VPN can steer traffic for the outside through itself while
-//! the phone on the sofa is still on the home network. The
-//! order is fixed (`ranked`), so the same address comes first every run.
+//! This computer's addresses on its network, as another device would open them.
+//! First the interface of the default route, then the private ranges
+//! (192.168/16, 172.16/12, 10/8), then the rest, then tunnels, then link-local.
+//! A tunnel never counts as the default route: a full-tunnel VPN can carry the
+//! traffic while the phone is still on the home network.
 
 use std::net::{IpAddr, Ipv4Addr};
 
@@ -25,8 +17,7 @@ pub struct Interface {
     pub tunnel: bool,
 }
 
-/// This computer's addresses another device could open, best first. Empty
-/// when the system won't list its interfaces and no route leaves it.
+/// This computer's addresses another device could open, best first.
 pub fn addresses() -> Vec<IpAddr> {
     let Ok(list) = if_addrs::get_if_addrs() else {
         return probe().into_iter().collect();
@@ -41,10 +32,8 @@ pub fn lan_address() -> Option<IpAddr> {
     addresses().into_iter().next()
 }
 
-/// The addresses another device could open, best first, from the
-/// interfaces and the name of the one the default route leaves from.
-/// Ties go by interface name and then address, so the order doesn't
-/// depend on the order the system lists them in.
+/// The addresses another device could open, best first, from the interfaces and
+/// the name of the one the default route leaves from.
 pub fn ranked(interfaces: &[Interface], default_route: Option<&str>) -> Vec<IpAddr> {
     let mut usable: Vec<(u8, bool, &str, IpAddr)> = interfaces
         .iter()
@@ -58,9 +47,7 @@ pub fn ranked(interfaces: &[Interface], default_route: Option<&str>) -> Vec<IpAd
     usable.into_iter().map(|u| u.3).collect()
 }
 
-/// Where an address goes, lower first; None for one another device can't
-/// open. A link-local IPv6 address needs its interface named, which an
-/// address in a URL can't carry everywhere.
+/// Where an address goes, lower first; None for one another device can't open.
 fn class(i: &Interface, default_route: Option<&str>) -> Option<u8> {
     let ip = i.ip.to_canonical();
     if ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() {
@@ -100,9 +87,8 @@ fn private_range(v4: Ipv4Addr) -> Option<u8> {
 }
 
 /// The interface the default route leaves from. On Linux that's the main
-/// routing table's, which a full-tunnel WireGuard leaves alone (it routes
-/// through its own table); elsewhere, the interface holding the address a
-/// connection to the outside would leave from. A tunnel never counts.
+/// routing table's, which a full-tunnel WireGuard leaves alone. A tunnel never
+/// counts.
 fn default_route(interfaces: &[Interface]) -> Option<String> {
     #[cfg(target_os = "linux")]
     if let Some(name) = std::fs::read_to_string("/proc/net/route").ok().and_then(|t| default_route_in(&t)) {
@@ -133,8 +119,7 @@ fn default_route_in(table: &str) -> Option<String> {
         .map(|(_, name)| name)
 }
 
-/// The address a connection to the outside would leave from. Nothing is
-/// sent: connecting a UDP socket only picks the route.
+/// The address a connection to the outside would leave from.
 fn probe() -> Option<IpAddr> {
     let probe = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
     probe.connect("192.0.2.1:9").ok()?;

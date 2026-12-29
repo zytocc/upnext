@@ -24,12 +24,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import io.github.zytocc.upnext.core.Saved
 
-/**
- * UpNext itself: the computer's own web UI in a full-screen WebView. The
- * token goes in as the paired-browser cookie, a session cookie set just
- * before the first page loads and cleared when the person leaves the
- * computer, so the only copy at rest is the sealed one in the [Vault].
- */
+/** UpNext itself: the computer's own web UI in a full-screen WebView. */
 class WebActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var problem: View
@@ -138,9 +133,7 @@ class WebActivity : ComponentActivity() {
             // browser back to the computer, stay here.
             val steamSignIn = url.scheme == "https" && url.host == "steamcommunity.com" && url.path.orEmpty().startsWith("/openid")
             if (sameOrigin(url) || steamSignIn) return false
-            // Only web links go to another app. Play's steam:// and heroic://
-            // links, and any other scheme, have nowhere to go on a phone: the
-            // game starts on the computer.
+            // Only web links go to another app.
             if (url.scheme != "http" && url.scheme != "https") {
                 say(getString(R.string.play_on_computer, saved.name))
                 return true

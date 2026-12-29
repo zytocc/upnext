@@ -1,7 +1,4 @@
-// An OpenAI-compatible stand-in for the model, for the smoke test: it picks
-// the first candidates the prompt lists ("#12 Name | …") that the request
-// didn't turn down, then the next ones as spares, like the fake in src/server/api_tests.rs. Every reply used
-// 1,000 tokens in and 50 out.
+// An OpenAI-compatible stand-in for the model, for the smoke test.
 import { createServer } from 'node:http'
 import { verdictsService } from './fake-verdicts.mjs'
 
@@ -15,10 +12,8 @@ function reply(content) {
   }
 }
 
-// What a model would say about the games the README and store screenshots
-// show (readme-shot.spec.ts), so the shots don't carry a placeholder: a model
-// writes one or two sentences on why each pick fits the request and the
-// player. Every other game gets a placeholder.
+// What a model would say about the games the README and store screenshots show
+// (readme-shot.spec.ts), so the shots don't carry a placeholder.
 const REASONS = {
   Unpacking: 'Calm and wordless: you learn a life from the things in the boxes, and a few moves fill an hour.',
   'Citizen Sleeper': 'A quiet, tender story told a day at a time, so an hour ends at a natural stop.',
@@ -31,9 +26,8 @@ const REASONS = {
 function answer(body) {
   const prompt = body.messages?.[1]?.content ?? ''
   const schema = body.response_format?.json_schema?.schema?.properties ?? {}
-  // Turned-down games stay in the list, named under "Not this time"; a
-  // model leaves them out, and so does this one ("Curate around this" puts
-  // the drawn game, which its words match, at the top).
+  // Turned-down games stay in the list, named under "Not this time"; a model
+  // leaves them out, and so does this one.
   const turnedDown = new Set([...(prompt.match(/I turned down: (.*)\. Don't pick these\./)?.[1] ?? '').matchAll(/#(\d+)/g)].map((m) => Number(m[1])))
   const candidates = [...prompt.matchAll(/^#(\d+) ([^|[\n]+)/gm)]
     .map((m) => ({ id: Number(m[1]), name: m[2].trim() }))

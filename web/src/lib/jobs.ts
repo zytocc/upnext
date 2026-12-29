@@ -178,10 +178,9 @@ export function progressText(job: Job, { source = true, message = true }: { sour
   return parts.join(' · ')
 }
 
-/** While no game is counted done yet but the lanes are working, what they
- *  have done: "2 of 9 sources done", or the busiest one's count,
- *  "Wikidata 120 of 261". Otherwise a run reads "starting" for as long as its
- *  first sources take. */
+/** While no game is counted done yet but the lanes are working, what they have
+ * done. Otherwise a run reads "starting" for as long as its first sources
+ * take. */
 export function lanesText(job: Job): string | null {
   if (job.done > 0 || job.lanes.length === 0) return null
   const finished = job.lanes.filter((l) => l.state === 'done').length

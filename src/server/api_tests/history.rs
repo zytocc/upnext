@@ -3,12 +3,8 @@
 
 use super::*;
 
-/// Three lineups of one pick each, a day apart, oldest first: "something
-/// calm", "a long 50% story" and "short_and_sweet". Returns their batch ids
-/// and the pick each showed. Each leaves out the picks before it: the
-/// ranking's seed follows the local date, and a pick request can't set it,
-/// so on some days two lineups would otherwise show the same game and "what
-/// came of them" would find both.
+/// Three lineups of one pick each, a day apart, oldest first: "something calm",
+/// "a long 50% story" and "short_and_sweet".
 async fn three_lineups(app: &TestApp) -> Vec<(String, i64)> {
     let mut out: Vec<(String, i64)> = vec![];
     for prompt in ["something calm", "a long 50% story", "short_and_sweet"] {

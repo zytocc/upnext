@@ -33,7 +33,7 @@ function Page() {
 }
 
 describe('useSignInReturn', () => {
-  it('back from Steam, Settings says "Signed in with Steam" once in a development build (B-WEB-7)', () => {
+  it('back from Steam, Settings says "Signed in with Steam" once in a development build', () => {
     vi.spyOn(api, 'settings').mockReturnValue(new Promise(() => {}))
     vi.spyOn(api, 'players').mockReturnValue(new Promise(() => {}))
     const toast = fakeToast()

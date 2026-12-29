@@ -1,6 +1,4 @@
-/** A big screen list that didn't load: what failed and Try again, where it
- *  used to say the list was empty ("0 games") with no way to retry (code
- *  health B-WEB-4). */
+/** A big screen list that didn't load. */
 export function BigLoadError({ what, error, retrying, onRetry }: { what: string; error: Error; retrying: boolean; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-[0.75rem]">

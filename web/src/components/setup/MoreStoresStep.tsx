@@ -4,10 +4,9 @@ import { plural } from '../../lib/format'
 import { RowGrid } from '../settings/parts'
 import { StepButtons, StepHead, type StepProps } from './parts'
 
-/** After GOG's step (4a, so the other steps keep their numbers): the Epic
- *  Games Launcher, the EA app, Ubisoft Connect and the Xbox app, read for themselves
- *  rather than through Heroic or GOG Galaxy, and the stores whose
- *  games can only be listed by hand. */
+/** After GOG's step: the Epic Games Launcher, the EA app, Ubisoft Connect and
+ * the Xbox app, read for themselves rather than through Heroic or GOG Galaxy,
+ * and the stores whose games can only be listed by hand. */
 export function MoreStoresStep({ setup, next, back }: StepProps) {
   const epic = setup.stores.epic
   const installed = setup.stores.ea.installed + setup.stores.ubisoft.installed + setup.stores.xbox.installed

@@ -23,7 +23,6 @@ pub struct PickRatingBody {
     reason: Option<String>,
 }
 
-/// How well a pick fit its lineup's request: the thumbs on its card.
 #[utoipa::path(put, path = "/picks/{batch_id}/rating", tag = "picks",
     description = "Rate how well a pick fit its lineup's request: `good` (\"Good pick\") or `not_a_fit` (\"Not a fit\", with an \
         optional reason), or take the rating back with a null verdict. A rating is not a card action: the pick stays where it is. \
@@ -67,7 +66,6 @@ pub struct GameRatingBody {
     rating: Option<i64>,
 }
 
-/// Your own rating of a game, 1 to 5 stars, on its page.
 #[utoipa::path(put, path = "/games/{id}/rating", tag = "games",
     description = "Your own rating of a game, 1 (\"Disliked it\") to 5 (\"Loved it\") stars, or null to clear it. Picks read it as \
         part of your taste profile.",

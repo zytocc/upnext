@@ -1,5 +1,4 @@
-//! The taste profile (docs/api/taste.md). `/api/profile`
-//! is the Steam profile, so these live under `/api/taste`.
+//! The taste profile (docs/api/taste.md).
 
 use super::jobs::task_json;
 use super::players::Me;
@@ -34,7 +33,6 @@ fn not_found(id: i64) -> ApiError {
     ApiError::not_found(format!("nothing in your profile has id {id}"))
 }
 
-/// The profile, with the job that counts the patterns.
 #[utoipa::path(get, path = "/taste", tag = "taste", operation_id = "taste_get",
     description = "The taste profile: what you said, the patterns UpNext counted, suggestions, the play diary, with \
         `task` (the job that counts the patterns) and `rules` (`half_life_days`, `min_games`).",
@@ -112,7 +110,6 @@ async fn delete_source(State(state): State<AppState>, Me(me): Me, Path(source): 
     Ok(Json(json!({ "deleted": deleted })))
 }
 
-/// The whole profile as a JSON file.
 #[utoipa::path(get, path = "/taste/export", tag = "taste", operation_id = "taste_export",
     description = "The whole profile as a JSON file (`upnext-profile-YYYYMMDD.json`).",
     responses((status = 200, body = Object, description = "`{exported_at, statements, statuses, reactions, play_diary, ratings, routines, sources}`, \

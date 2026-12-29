@@ -1,6 +1,5 @@
 //! Heroic Games Launcher import: reads Heroic's local library caches for the
-//! Epic (legendary), GOG and Amazon (nile) stores. Read-only; no credentials
-//! are touched.
+//! Epic (legendary), GOG and Amazon (nile) stores.
 
 use crate::db::ImportedGame;
 use anyhow::{Context, Result, bail};
@@ -43,7 +42,7 @@ fn home_config_dirs(home: &Path) -> [PathBuf; 3] {
 }
 
 /// Heroic's folder in each of `homes` that has one, for setup to offer
-/// (`other_users`). Only whether its store cache is there is checked.
+/// (`other_users`).
 pub fn config_dirs_in(homes: &[PathBuf]) -> Vec<PathBuf> {
     homes.iter().filter_map(|home| home_config_dirs(home).into_iter().find(|p| p.join("store_cache").is_dir())).collect()
 }
@@ -70,14 +69,13 @@ fn s(v: &Value, key: &str) -> Option<String> {
 pub struct Libraries {
     /// `(source, games)` per store whose cache was read.
     pub stores: Vec<(String, Vec<ImportedGame>)>,
-    /// Why each cache that is there wasn't read (Heroic halfway through
-    /// writing it, or damaged). That store's games stay as they were.
+    /// Why each cache that is there wasn't read (Heroic halfway through writing
+    /// it, or damaged).
     pub unread: Vec<String>,
 }
 
-/// Read every store Heroic knows about, per store that has a cache file;
-/// DLC, redistributables and mods are skipped. A cache that can't be read
-/// leaves the others alone; only when none of them can is it an error.
+/// Read every store Heroic knows about, per store that has a cache file; DLC,
+/// redistributables and mods are skipped.
 pub fn read_libraries(config_dir: &Path) -> Result<Libraries> {
     let cache = config_dir.join("store_cache");
     let legendary_meta = config_dir.join("legendaryConfig/legendary/metadata");
@@ -270,9 +268,6 @@ mod tests {
         assert_eq!(libs.stores.iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>(), ["amazon"]);
     }
 
-    /// The code-health review's B-STORES-7: a store cache Heroic is halfway through
-    /// writing (or that's damaged) is left out with why, and the other
-    /// stores' caches are still read; only when none can be is it an error.
     #[test]
     fn one_damaged_cache_leaves_the_other_stores() {
         let dir = tempfile::tempdir().unwrap();

@@ -12,8 +12,7 @@ import { Hint } from './Glyph'
 import { keys, useSetupState } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** Big screen's top bar with two or more players: who's playing,
- *  opening the switcher. Nothing with one player. */
+/** Big screen's top bar with two or more players: who's playing, opening the switcher. */
 export function BigPlayerButton() {
   const { current, multi } = usePlayers()
   const [open, setOpen] = useState(false)
@@ -34,10 +33,8 @@ export function BigPlayerButton() {
   )
 }
 
-/** The switcher, made for a pad: each other player to play as (with the
- *  PIN pad for one who has a PIN), and the current player's own setup,
- *  which needs typing, so it leaves big screen. A device bound to one
- *  player can't switch. */
+/** The switcher, made for a pad: each other player to play as, and the current
+ * player's own setup, which needs typing, so it leaves big screen. */
 export function BigPlayers({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const qc = useQueryClient()

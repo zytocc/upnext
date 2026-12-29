@@ -7,9 +7,8 @@ import { useSettingsSave } from './useSettingsSave'
 import { keys, useSettings } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** "Backlog verdicts from other players": the switch,
- *  the snapshot kept, a download now, and whether the picks AI reads them
- *  too (on by default since the A/B). */
+/** "Backlog verdicts from other players": the switch, the snapshot kept, a
+ * download now, and whether the picks AI reads them too. */
 export function CommunityVerdictsRow() {
   const qc = useQueryClient()
   const toast = useToast()

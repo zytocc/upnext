@@ -13,9 +13,7 @@ import { PlayerDisc } from './PlayerDisc'
 import { keys } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** "Who's playing?" over every page: when this browser hasn't chosen a
- *  player (`pickerNeeded`), when the server says nobody is chosen, and when
- *  the switcher asks for it. */
+/** "Who's playing?" over every page. */
 export function PlayerGate() {
   const qc = useQueryClient()
   const { data } = usePlayers()

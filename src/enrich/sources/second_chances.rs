@@ -1,9 +1,6 @@
-//! Second Chance's "Now": for each abandoned game on the page,
-//! and each one shelved again for a second try, its player reviews read again
-//! when they're over 3 months old, then what the ones written since it
-//! was put down say about why, a few games per call. A game whose "Now" was
-//! written from the same reasons and reviews is left alone, unless the run
-//! is a refresh. Off unless asked for: it uses the LLM.
+//! Second Chance's "Now": what the reviews written since a game was put down
+//! say about why, a few games per call. Reviews over 3 months old are fetched
+//! again first.
 
 use super::{Opt, Pass, gog, steam_reviews};
 use crate::db::PlayerId;
@@ -19,10 +16,8 @@ const OPTIONS: &[Opt] = &[Opt::new("second_chances", "AI second chances").off().
 
 pub struct SecondChances;
 
-/// The review fetches' failures in a row, one count per service, given up
-/// after as many as the service's own source allows: with a service down,
-/// every request waits out its backoff, and the run would otherwise sit
-/// through that for every game on the page.
+/// The review fetches' failures in a row, one count per service. After too
+/// many, the rest of the run skips that service.
 struct Fetches {
     steam: Streak,
     gog: Streak,
@@ -34,8 +29,7 @@ impl Fetches {
     }
 }
 
-/// A failed fetch, logged and counted. The stored reviews are used, and
-/// after the failure that reaches the limit, for the rest of the run.
+/// A failed fetch, logged and counted.
 fn fetch_failed(run: &Run<'_>, streak: &mut Streak, service: &str, (title_id, name): (i64, &str), e: anyhow::Error) {
     run.error_game(title_id, format!("{service} reviews failed for {name}: {e:#}"));
     if let Some(limit) = streak.failed() {
@@ -47,10 +41,9 @@ fn fetch_failed(run: &Run<'_>, streak: &mut Streak, service: &str, (title_id, na
 }
 
 impl SecondChances {
-    /// Fetch the Steam and GOG reviews again for a game whose stored ones
-    /// are older than `REVIEWS_FRESH_DAYS` (or on a refresh), unless that
-    /// service has given up. A failure is logged and the stored reviews are
-    /// used. Whether anything was asked for.
+    /// Fetch the Steam and GOG reviews again for a game whose stored ones are
+    /// older than `REVIEWS_FRESH_DAYS` (or on a refresh), unless that service
+    /// has given up.
     async fn fresh_reviews(&self, g: &GameView, run: &Run<'_>, fetches: &mut Fetches) -> Result<bool> {
         let fresh_secs = second_chance::REVIEWS_FRESH_DAYS * 86_400;
         let stale = |fetched: Option<i64>| run.refresh || fetched.is_none_or(|t| crate::db::now() - t > fresh_secs);
@@ -125,10 +118,9 @@ impl Pass for SecondChances {
             message: format!("Reading recent reviews of {} put down", crate::enrich::plural(listed.len(), "game", "games")),
         };
         run.sink.update(&progress);
-        // The limit counts the games this run works on, those whose reviews
-        // it fetches and those whose "Now" it writes, as the lanes count the
-        // titles they take. It applies as the games are reached, so none
-        // past it is fetched.
+        // The limit counts the games this run works on, those whose reviews it
+        // fetches and those whose "Now" it writes, as the lanes count the
+        // titles they take.
         let mut fetches = Fetches::new();
         let mut pending: Vec<(PlayerId, GameView)> = vec![];
         let mut taken = 0;

@@ -125,7 +125,7 @@ async fn jobs_post(
             }
             // A path names a file on the computer UpNext runs on, as the
             // galaxy_db setting does; from elsewhere it could ask whether any
-            // file there exists. The path already set is fine.
+            // file there exists.
             let set = state.cfg().galaxy_db.map(|p| p.display().to_string());
             if !local && o.galaxy_db.is_some() && o.galaxy_db != set {
                 return Err(ApiError::forbidden(
@@ -198,7 +198,6 @@ async fn scheduled_get(State(state): State<AppState>) -> ApiResult<Value> {
     Ok(Json(scheduled_json(&state)?))
 }
 
-/// Change a task's schedule, options or backups kept.
 #[utoipa::path(put, path = "/jobs/scheduled/{task}", tag = "jobs",
     description = "Change a task's schedule, options, backups kept, or the most titles an AI job takes a run \
         (`limit`, 0 for none). Every field is optional; options are merged.",
@@ -285,7 +284,6 @@ async fn job_get(State(state): State<AppState>, Me(me): Me, Path(id): Path<i64>,
     Ok(Json(v))
 }
 
-/// The whole log as a text file.
 #[utoipa::path(get, path = "/jobs/{id}/log.txt", tag = "jobs",
     description = "A job's whole log as a text file, one line each: local time, level, [lane], message.",
     params(("id" = i64, Path, description = "Job id")),
@@ -348,7 +346,6 @@ pub struct LogsQuery {
     level: Option<String>,
 }
 
-/// The server's recent warnings and errors, from jobs and from everything else.
 #[utoipa::path(get, path = "/logs", tag = "system",
     description = "The server's recent warnings and errors (the last 300), from jobs and everything else, oldest first.",
     params(LogsQuery),

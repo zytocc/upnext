@@ -73,8 +73,7 @@ export function Found({ ok, children }: { ok: boolean | null; children: ReactNod
   )
 }
 
-/** Lines to copy, as they'd be typed, with a Copy button. Without a
- *  clipboard (an http:// address that isn't localhost) Copy selects them. */
+/** Lines to copy, as they'd be typed, with a Copy button. */
 export function CopyLines({ label, text }: { label: string; text: string }) {
   const block = useRef<HTMLPreElement>(null)
   // What was copied last: a change to the lines takes "Copied" away.

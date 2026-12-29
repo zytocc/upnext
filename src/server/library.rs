@@ -117,9 +117,9 @@ async fn titles_merge(State(state): State<AppState>, Me(me): Me, Json(body): Jso
     if body.ids.len() < 2 {
         return Err(ApiError::bad("give at least two title ids"));
     }
-    // Only titles this player sees: a merge changes every player's library,
-    // so a title hidden from them (by its owner, or by them) isn't theirs to
-    // merge, and saying it isn't there gives nothing away.
+    // Only titles this player sees: a merge changes every player's library, so
+    // a title hidden from them isn't theirs to merge, and saying it isn't there
+    // gives nothing away.
     for &id in &body.ids {
         if state.db.game(me, id)?.is_none() {
             return Err(ApiError::not_found(format!("title {id} not found")));

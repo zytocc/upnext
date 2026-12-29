@@ -1,7 +1,6 @@
-//! GOG account access: OAuth login (the same public Galaxy client that
-//! Heroic, gogdl and lgogdownloader use), owned-games listing, and per-game
-//! playtime from GOG's cloud session log. The token lives in a local JSON
-//! file under the data directory.
+//! GOG account access: OAuth login (the same public Galaxy client that Heroic,
+//! gogdl and lgogdownloader use), owned-games listing, and per-game playtime
+//! from GOG's cloud session log.
 
 use crate::db::ImportedGame;
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
@@ -16,14 +15,13 @@ use std::time::Duration;
 use tokio::sync::Mutex;
 
 // GOG Galaxy's own public OAuth client, which every Galaxy install ships and
-// Heroic, Lutris and gogdl use too: not a secret of this project, and nothing
-// it grants is tied to UpNext. `.gitleaks.toml` allowlists it for scanners.
+// Heroic, Lutris and gogdl use too.
 const CLIENT_ID: &str = "46899977096215655";
 const CLIENT_SECRET: &str = "9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9";
 const REDIRECT_URI: &str = "https://embed.gog.com/on_login_success?origin=client";
 
 /// GOG only accepts its own landing page as the redirect URI, so the code is
-/// read from there: by the login window, or pasted by hand as a fallback.
+/// read from there.
 pub fn auth_url() -> String {
     format!("https://auth.gog.com/auth?client_id={CLIENT_ID}&redirect_uri={}&response_type=code&layout=client2", urlencode(REDIRECT_URI))
 }
@@ -55,9 +53,7 @@ pub struct GogStatus {
 #[error("{0}")]
 struct TokenRejected(String);
 
-/// A sign-in in a browser that isn't the server's (Docker, another device):
-/// the "Send to UpNext" bookmark brings GOG's code back with this sign-in's
-/// state, issued here. Kept in memory: a restart ends every one.
+/// A sign-in in a browser that isn't the server's (Docker, another device).
 #[derive(Debug, Clone)]
 struct BrowserLogin {
     at: i64,
@@ -109,9 +105,8 @@ pub struct GogClient {
 }
 
 impl GogClient {
-    /// `base` stands in for GOG's auth, account and gameplay hosts (tests
-    /// pass a local mock server); None means the real ones. The sign-in is
-    /// kept in the file `token_path`.
+    /// `base` stands in for GOG's auth, account and gameplay hosts (tests pass
+    /// a local mock server); None means the real ones.
     #[cfg(test)]
     pub fn new(http: Client, token_path: std::path::PathBuf, base: Option<&str>) -> Self {
         Self::stored_in(http, std::sync::Arc::new(FileSignIn::new(token_path)), base)
@@ -180,10 +175,7 @@ impl GogClient {
         self.store.clear()
     }
 
-    /// One request for a token. Only GOG saying no ends a sign-in: a 400 or
-    /// 401, or an OAuth error naming a bad grant or token. Throttling, a
-    /// timeout, a CDN's 403 page or GOG being down is tried again a few
-    /// times, then fails with the sign-in kept, as Epic's does.
+    /// One request for a token.
     async fn token_request(&self, params: &[(&str, &str)]) -> Result<GogToken> {
         let mut tries = 0u32;
         let resp = loop {
@@ -229,8 +221,7 @@ impl GogClient {
     }
 
     /// Open the native login window (`upnext gog-window`) and finish the login
-    /// in the background when it reports a code. Poll `status()` for the outcome.
-    /// `desktop` is where it opens (`display::detect`).
+    /// in the background when it reports a code.
     pub fn start_window_login(self: &std::sync::Arc<Self>, desktop: &crate::display::Desktop) -> Result<()> {
         if !cfg!(feature = "desktop") {
             bail!("this UpNext was built without its windows (the `desktop` feature); sign in with the link and paste where it lands");
@@ -320,10 +311,9 @@ impl GogClient {
         state
     }
 
-    /// Finish a browser sign-in: the state must be one issued here to
-    /// `owner`, within its time, and it's used up whatever happens next, so
-    /// a link made elsewhere can't attach another GOG account. The code is
-    /// never logged.
+    /// Finish a browser sign-in. The state must be one issued here to `owner`,
+    /// within its time, and works once, so a link made elsewhere can't attach
+    /// another GOG account. The code is never logged.
     pub async fn finish_browser_login(&self, owner: &str, state: &str, code_or_url: &str) -> Result<GogStatus, BrowserLoginError> {
         let issued = self.browser.lock().unwrap_or_else(|e| e.into_inner()).remove(state);
         if !issued.is_some_and(|l| l.owner == owner && crate::db::now() - l.at < BROWSER_LOGIN_TTL) {
@@ -429,11 +419,9 @@ impl GogClient {
     }
 }
 
-/// One page of `account/getFilteredProducts`: the games on it (base games
-/// only) and the total page count, when it gives one. A page with no
-/// `products` list is an error, not an empty page: a sync takes the games it
-/// returns as the whole library, so reading an error answer as "no games"
-/// would mark every game on it and the pages after it as gone.
+/// One page of `account/getFilteredProducts`: its base games and the total page
+/// count. A page with no `products` list is an error: reading it as "no games"
+/// would mark the rest of the library as gone.
 fn parse_products_page(body: &Value) -> Result<(Vec<ImportedGame>, Option<i64>)> {
     let mut games = vec![];
     let total_pages = body.get("totalPages").and_then(Value::as_i64);
@@ -473,9 +461,7 @@ fn parse_products_page(body: &Value) -> Result<(Vec<ImportedGame>, Option<i64>)>
     Ok((games, total_pages))
 }
 
-/// A product's release date as YYYY-MM-DD. The API sends an object
-/// `{date: "2008-09-16 00:00:00.000000", timezone_type, timezone}`; a Unix
-/// timestamp (number or string) is also accepted.
+/// A product's release date as YYYY-MM-DD.
 fn release_date(r: &Value) -> Option<String> {
     if let Some(d) = r.get("date").and_then(Value::as_str) {
         return d.get(..10).filter(|s| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()).map(str::to_string);
@@ -591,8 +577,6 @@ mod tests {
             .await;
     }
 
-    /// The "Send to UpNext" bookmark's way in: only a state issued here, to
-    /// the same device, once.
     #[tokio::test]
     async fn a_browser_sign_in_needs_its_own_state_once() {
         let server = MockServer::start().await;
@@ -705,11 +689,8 @@ mod tests {
         assert!(gog.status().connected);
     }
 
-    /// A later page that answers without its products (an error object
-    /// with a 200) fails the library instead of ending it there: a sync
-    /// takes what comes back as the whole library, so a short one would mark
-    /// the rest of the games as gone. A page that leaves the page count out
-    /// keeps the first page's.
+    /// A later page without its products fails the library. A short list would
+    /// mark the rest of the games as gone.
     #[tokio::test]
     async fn a_page_without_products_fails_the_library() {
         let server = MockServer::start().await;
@@ -734,9 +715,6 @@ mod tests {
         assert_eq!(names, ["One", "Two"]);
     }
 
-    /// The code-health review's B-STORES-5: a 403 page from in front of GOG's token
-    /// endpoint (a CDN or a block) is tried again, then fails with the
-    /// sign-in kept; it no longer signs the user out.
     #[tokio::test]
     async fn a_403_page_on_refresh_keeps_the_sign_in() {
         let server = MockServer::start().await;
@@ -752,9 +730,6 @@ mod tests {
         assert!(gog.status().connected);
     }
 
-    /// A 403 ends the sign-in only when GOG names a bad grant in it: one
-    /// with another OAuth error keeps the sign-in (the old rule signed out
-    /// on every 403), and one saying `invalid_grant` drops it.
     #[tokio::test]
     async fn a_403_signs_out_only_when_it_names_a_bad_grant() {
         let refresh_answered = |error: &'static str| async move {

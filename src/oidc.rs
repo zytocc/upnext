@@ -1,18 +1,9 @@
-//! Signing in through an OpenID Connect provider, the
-//! relying party's side: discovery from the issuer's address, the
-//! authorization code flow with PKCE, and checking the ID token the
-//! provider returns. The server's part, the routes and what a sign-in
-//! makes, is `server::oidc`.
-//!
-//! The ID token's signature is checked against the provider's published
-//! keys (RS256 and the other RSA, ECDSA and Ed25519 algorithms), with the
-//! crypto library rustls already brings, rather than a crate of its own:
-//! `openidconnect` would bring the `rsa` crate and its open advisory. An
-//! unsigned token (`alg: none`) and one signed with the client secret
-//! (`HS256`) are refused: the keys are the provider's word.
-//!
-//! The issuer is the household's setting, so its address is where every
-//! request goes; tests point it at a `wiremock` server with a test key.
+//! Signing in through an OpenID Connect provider: discovery, the authorization
+//! code flow with PKCE, and checking the ID token. `server::oidc` has the
+//! routes. The signature is checked with the crypto library rustls already
+//! brings: the `openidconnect` crate would bring `rsa` and its open advisory.
+//! An unsigned token (`alg: none`) and one signed with the client secret
+//! (`HS256`) are refused.
 
 use crate::http::text_capped;
 use anyhow::{Context, Result, anyhow, bail};
@@ -118,7 +109,6 @@ pub fn random() -> Result<String> {
     Ok(URL_SAFE_NO_PAD.encode(b))
 }
 
-/// PKCE's S256 challenge for a verifier.
 pub fn challenge(verifier: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
 }
@@ -214,7 +204,6 @@ pub struct Identity {
     pub groups: Vec<String>,
 }
 
-/// The provider's published keys.
 pub async fn keys(client: &reqwest::Client, p: &Provider) -> Result<Vec<Value>> {
     let r = client.get(&p.jwks_uri).send().await.context("asking the provider for its keys")?;
     let v = json_from(r, "keys").await?;
@@ -297,8 +286,7 @@ pub fn verify(token: &str, keys: &[Value], p: &Provider, client_id: &str, nonce:
     Ok(Identity { subject: subject.to_string(), name, username: shown("preferred_username"), email: shown("email"), groups })
 }
 
-/// Whether `key` (a JWK) signed `msg` with `alg`. An error for a key or an
-/// algorithm UpNext can't check.
+/// Whether `key` (a JWK) signed `msg` with `alg`.
 fn check_signature(alg: &str, key: &Value, msg: &[u8], sig: &[u8]) -> Result<bool> {
     use aws_lc_rs::signature as s;
     let field = |f: &str| -> Result<Vec<u8>> {
@@ -390,7 +378,6 @@ pub mod test_provider {
         json!({"iss": issuer, "sub": sub, "aud": CLIENT_ID, "exp": now + 300, "iat": now, "nonce": nonce})
     }
 
-    /// Discovery and the keys, served by `server` as issuer `issuer`.
     pub async fn serve(server: &MockServer, issuer: &str, key: &Key) {
         let base = server.uri();
         Mock::given(method("GET"))

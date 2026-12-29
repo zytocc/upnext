@@ -1,10 +1,7 @@
 //! The app window (`upnext app`): the web UI in a native window, with tao and
-//! wry (WebKitGTK on Linux). `cli::app` decides which server it shows; this
-//! is the window, and where the links in it go.
-//!
-//! The page is loaded over HTTP from 127.0.0.1, so the UI's `fetch('/api/…')`
-//! calls, the Steam sign-in's `return_to` and the server's loopback checks
-//! all work as they do in a browser.
+//! wry (WebKitGTK on Linux). `cli::app` decides which server it shows. The page
+//! is loaded over HTTP from 127.0.0.1, so everything works as it does in a
+//! browser.
 
 use reqwest::Url;
 use serde_json::{Value, json};
@@ -26,53 +23,42 @@ fn window_app_id(sandbox: Option<&crate::flatpak::Flatpak>) -> &str {
     sandbox.map_or(APP_ID, |f| f.id.as_str())
 }
 
-/// Told to the page when the window gets the focus back, so it can fetch
-/// what may have changed in the browser meanwhile (a Steam sign-in), and
-/// when the tray changes a setting Settings shows. `web/src/App.tsx`
-/// listens for it.
+/// Told to the page when the window gets the focus back, so it can fetch what
+/// may have changed in the browser meanwhile (a Steam sign-in), and when the
+/// tray changes a setting Settings shows.
 const FOCUS_SCRIPT: &str = "window.dispatchEvent(new Event('upnext:focus'))";
 
 /// Tells the page it's in the app's window rather than a browser, whichever
-/// server the window shows (its own, the service's or `upnext serve`'s):
-/// the setup wizard says so, and that the Steam sign-in and other sites open
-/// in the browser. `web/src/lib/setup.ts` reads it.
+/// server the window shows: the setup wizard says so, and that the Steam
+/// sign-in and other sites open in the browser.
 const APP_SCRIPT: &str = "window.upnextApp = true";
 
-/// Tells the page the window was opened in big screen (`--big-screen`),
-/// so it starts there whatever the webview remembers
-/// from a window opened without it. `web/src/lib/bigscreen.ts` reads it.
+/// Tells the page the window was opened in big screen (`--big-screen`), so it
+/// starts there whatever the webview remembers from a window opened without it.
 const BIG_SCRIPT: &str = "window.upnextBigScreen = true";
 
-/// Whether the window goes without the system's title bar and frame, with
-/// the UI drawing its own title bar in their place. Windows and
-/// Linux only: macOS isn't scheduled, and tao can't resize a window by
-/// hand there.
+/// Whether the UI draws its own title bar. Windows and Linux only: tao can't
+/// resize a window by hand on macOS.
 const FRAMELESS: bool = cfg!(any(windows, target_os = "linux"));
 
-/// Tells the page the window has no title bar of its own, so the UI draws
-/// one (`web/src/components/TitleBar.tsx`), and which system it's on: the
-/// edges the UI makes for resizing differ (`web/src/lib/frame.ts`). Set
-/// only in the frameless window, never in a browser.
+/// Tells the page the window has no title bar of its own, so the UI draws one
+/// (`web/src/components/TitleBar.tsx`), and which system it's on. Set only in
+/// the frameless window, never in a browser.
 #[cfg(windows)]
 const FRAME_SCRIPT: &str = "window.upnextFrame = { os: 'windows' }";
 #[cfg(not(windows))]
 const FRAME_SCRIPT: &str = "window.upnextFrame = { os: 'linux' }";
 
-/// How long the window waits, after a page has loaded, for the UI to say it
-/// drew its title bar (`window:framed`) before giving the window the system's
-/// frame back. A page that never says so would otherwise leave a window
-/// that can't be moved or closed with the mouse: the browser engine's own
-/// error page when the server doesn't answer, or the UI of an older UpNext
-/// server the window shows (a service not yet restarted after an upgrade).
+/// How long the window waits for the UI to say it drew its title bar
+/// (`window:framed`) before it takes the system's frame back. Without one, the
+/// window couldn't be moved or closed with the mouse.
 const FRAME_WAIT: std::time::Duration = std::time::Duration::from_millis(1500);
 /// The same, from when a page starts loading, in case the engine never
 /// says it finished.
 const FRAME_WAIT_LONG: std::time::Duration = std::time::Duration::from_secs(8);
 
-/// The window's keys, caught in the page (the webview has the keyboard, on
-/// WebView2 in a window of its own) before the UI's own shortcuts see them,
-/// and passed to [`Key`]. Ctrl only, so `/` and 1 to 5 stay the UI's; and
-/// F5 and F11, which no page of the UI uses.
+/// The window's keys, caught in the page before the UI's own shortcuts see
+/// them, and passed to [`Key`].
 const KEYS_SCRIPT: &str = r#"(() => {
   if (window.__upnextKeys) return
   window.__upnextKeys = true
@@ -128,8 +114,7 @@ impl Key {
 /// What the UI's title bar asks of the window (`web/src/lib/frame.ts`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum WindowAction {
-    /// The UI drew its title bar. It says so each time a page loads, and is
-    /// told the window's state in return.
+    /// The UI drew its title bar.
     Framed,
     /// The pointer moved on the title bar with the left button down: the
     /// window moves with it until the button comes up.
@@ -217,11 +202,8 @@ struct WindowState {
     fullscreen: bool,
 }
 
-/// The script that tells the title bar how the window is, as the event
-/// `upnext:window`, so its maximize button shows the real state (the window
-/// can be maximized by a double click, a key or snapping it to the screen's
-/// edge, not only by the button), it can dim while the window is behind
-/// another, and it steps aside while the window is full screen.
+/// The script that sends the title bar the window's state, as the event
+/// `upnext:window`.
 fn window_state_script(state: WindowState) -> String {
     let WindowState { maximized, focused, fullscreen } = state;
     format!(
@@ -243,11 +225,8 @@ pub(crate) fn zoomed(zoom: u32, key: Key) -> u32 {
 }
 
 /// Whether the window goes full screen (`Some(true)`) or leaves it
-/// (`Some(false)`) as the page goes into big screen (`on`) or leaves it,
-/// for a window that is `fullscreen` now, `for_big` when that's big
-/// screen's doing. Big screen is made for the whole screen, so going into
-/// it fills the screen; leaving it gives back the windowed size, but not
-/// when the full screen is F11's.
+/// (`Some(false)`) as the page goes into big screen (`on`) or leaves it, for a
+/// window that is `fullscreen` now, `for_big` when that's big screen's doing.
 pub(crate) fn fullscreen_for_big_screen(on: bool, fullscreen: bool, for_big: bool) -> Option<bool> {
     match (on, fullscreen) {
         (true, false) => Some(true),
@@ -256,13 +235,10 @@ pub(crate) fn fullscreen_for_big_screen(on: bool, fullscreen: bool, for_big: boo
     }
 }
 
-/// What the window remembers from one run to the next: the `window_size`,
-/// `window_maximized` and `window_zoom` settings, read from the server it
-/// shows when it opens and saved there when it closes.
+/// What the window remembers from one run to the next.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Remembered {
-    /// Width and height, not maximized, in logical pixels. `None` until
-    /// the window has closed once.
+    /// Width and height, not maximized, in logical pixels.
     pub size: Option<(u32, u32)>,
     pub maximized: bool,
     /// Percent.
@@ -281,8 +257,7 @@ const FIRST_SIZE: (u32, u32) = (1280, 860);
 const MIN_SIZE: (u32, u32) = (640, 480);
 
 impl Remembered {
-    /// From `GET /api/settings`. What isn't there (a server from before
-    /// these settings) or doesn't make sense stays at its default.
+    /// From `GET /api/settings`.
     pub(crate) fn from_settings(settings: &Value) -> Self {
         let size = settings["window_size"].as_str().and_then(|s| {
             let (w, h) = s.split_once('x')?;
@@ -312,12 +287,9 @@ impl Remembered {
     }
 }
 
-/// The screen (logical pixels) the window's size is kept within as it opens:
-/// the primary one, where the system names one, which is where Windows and
-/// X11 open a new window; otherwise the largest. GTK on Wayland names no
-/// primary screen and the compositor picks where the window goes, so the
-/// first screen in the list, which could be a small portrait one beside a
-/// wide one, would shrink the window for no reason.
+/// The screen (logical pixels) the window's size is kept within: the primary
+/// one, else the largest. GTK on Wayland names no primary screen, and the first
+/// one could be a small portrait one that would shrink the window.
 pub(crate) fn open_screen(primary: Option<(u32, u32)>, all: impl IntoIterator<Item = (u32, u32)>) -> Option<(u32, u32)> {
     primary.or_else(|| {
         all.into_iter().fold(None, |big: Option<(u32, u32)>, s| match big {
@@ -329,7 +301,7 @@ pub(crate) fn open_screen(primary: Option<(u32, u32)>, all: impl IntoIterator<It
 
 pub(crate) enum AppEvent {
     /// The server inside the app stopped: the window closed, or Ctrl-C or
-    /// SIGTERM reached the process. With the error, if it failed.
+    /// SIGTERM reached the process.
     ServerStopped(Option<String>),
     /// One of the window's keys was pressed in the page.
     Key(Key),
@@ -421,9 +393,8 @@ pub(crate) fn notice_on_local(text: String) {
     let _ = NOTICE.set(text);
 }
 
-/// Tells a page from another computer which one it is, so Settings can say
-/// so and offer this computer's library again (`connect:here`).
-/// `web/src/lib/connect.ts` reads it.
+/// Tells a page from another computer which one it is, so Settings can say so
+/// and offer this computer's library again (`connect:here`).
 fn remote_script(name: &str) -> String {
     format!("window.upnextRemote = {{ name: {} }}", json!(name))
 }
@@ -435,9 +406,8 @@ pub(crate) struct Places {
     pub config_dir: PathBuf,
 }
 
-/// Where the window goes when the chosen computer's address doesn't answer
-/// as that computer: the connect page, saying which and why, with this
-/// computer's library a tap away. None when it's the same computer.
+/// Where the window goes when the chosen computer's address doesn't answer as
+/// that computer.
 pub(crate) fn when_reached(local: &Url, id: &str, reach: &crate::computers::Reach) -> Option<Target> {
     use crate::computers::Reach;
     let why = match reach {
@@ -517,24 +487,18 @@ pub(crate) trait ServerSettings {
 /// The tray's part of the window.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct Background {
-    /// A tray icon: on Windows, when the app runs its own server. The server
-    /// can then outlive the window, and the icon is the way back to it.
+    /// A tray icon: on Windows, when the app runs its own server.
     pub tray: bool,
     /// Start with the tray icon only and no window (`upnext-app
     /// --background`, which the Run key starts at sign-in).
     pub hidden: bool,
     /// Whether Start with Windows has its checkmark when the menu is made.
     pub start_with_windows: bool,
-    /// Opened by `--big-screen`: full screen, with the
-    /// page in big screen. `cli::app` gives such a window no tray icon, so
-    /// closing it ends it, as a launcher that started it expects.
+    /// Opened by `--big-screen`: full screen, with the page in big screen.
     pub big_screen: bool,
 }
 
-/// Whether closing the window leaves the server running: only with a tray
-/// icon to come back through, when the `keep_running` setting is on (read
-/// as the window closes, since Settings may have changed it) and the server
-/// hasn't failed. Quit from the tray always stops it.
+/// Whether closing the window leaves the server running.
 pub(crate) fn keeps_running(tray: bool, quit: bool, failed: bool, settings: Option<&Value>) -> bool {
     // A server that doesn't answer isn't worth keeping.
     let keep = settings.is_some_and(|v| v["keep_running"].as_bool().unwrap_or(true));
@@ -547,10 +511,9 @@ pub(crate) fn starts_with_windows(settings: &Value) -> bool {
     settings["start_with_windows"].as_bool().unwrap_or(false)
 }
 
-/// The tray's Start with Windows was clicked, and its check already shows
-/// `on`. Once the server has it, `page` tells the window to read its
-/// settings again: a native menu doesn't take the focus from the window, so
-/// Settings showed the old state until it was reloaded (Windows retest).
+/// The tray's Start with Windows was clicked, and its check already shows `on`.
+/// `page` then tells the window to read its settings again: a native menu
+/// doesn't take its focus, so it wouldn't on its own.
 pub(crate) fn start_with_windows_from_tray(on: bool, server: &impl ServerSettings, page: impl FnOnce()) -> Result<(), String> {
     server.put(&json!({ "start_with_windows": on }))?;
     page();
@@ -563,10 +526,7 @@ pub(crate) enum Route {
     /// In the window: one of the UI's own pages.
     Stay,
     /// To the desktop, which opens web pages in the default browser and the
-    /// Play buttons' links in their launcher. The browser gets other sites
-    /// (store pages, trailers, HLTB) and the server's own links that aren't
-    /// pages (the Steam sign-in, downloads), which it handles better than a
-    /// window with no address bar or downloads folder.
+    /// Play buttons' links in their launcher.
     System,
     /// Nowhere.
     Block,
@@ -611,31 +571,24 @@ fn handed_out(scheme: &str) -> bool {
     matches!(scheme, "http" | "https" | "mailto") || launcher_link(scheme)
 }
 
-/// The launchers' schemes, which the UI uses only for the Play buttons'
-/// links. Epic's and Ubisoft's are their launchers' own (`epic::run_url`,
-/// `ubisoft::run_url`). The Xbox app's games start through Windows' own
-/// `shell:` links, which can name any folder or program, so those are
-/// checked whole (`xbox::run_link`) rather than by their scheme.
+/// The launchers' schemes, used only for the Play buttons' links. Windows'
+/// `shell:` links can name any program, so those are checked whole
+/// (`xbox::run_link`).
 fn launcher_link(scheme: &str) -> bool {
     matches!(scheme, "steam" | "heroic" | "goggalaxy" | "com.epicgames.launcher" | "uplay")
 }
 
-/// Whether the Play button's link starts the game. GOG Galaxy's
-/// (`goggalaxy://openGameView/…`) only shows the game's page in Galaxy,
-/// with Galaxy's own Play button, so nothing has started yet when the
-/// desktop takes it.
+/// Whether the Play button's link starts the game.
 fn starts_a_game(url: &Url) -> bool {
     launcher_link(url.scheme()) && url.scheme() != "goggalaxy"
 }
 
-/// What Steam sets for a program it starts from Big Picture or a Deck's
-/// Gaming mode: `SteamGamepadUI` in both, and `SteamTenfoot` in Big
-/// Picture, older versions of which set only that. The device test saw both
-/// in Big Picture on Linux.
+/// What Steam sets for a program it starts from Big Picture or a Deck's Gaming
+/// mode.
 const STEAM_GAMING_MODE: [&str; 2] = ["SteamGamepadUI", "SteamTenfoot"];
 
-/// What Steam sets on a Deck for anything it starts, in Gaming mode and,
-/// it is believed, in Desktop mode too. Unverified until the Deck test.
+/// What Steam sets on a Deck for anything it starts, in Gaming mode and, it is
+/// believed, in Desktop mode too.
 const STEAM_DECK: &str = "SteamDeck";
 
 /// Whether `env` (the process's environment) has `key` set to `1`, as Steam
@@ -649,9 +602,7 @@ fn under_steams_big_screen(env: &impl Fn(&str) -> Option<std::ffi::OsString>) ->
     STEAM_GAMING_MODE.iter().any(|k| set(env, k))
 }
 
-/// Whether the window opens in big screen because of how Steam started it:
-/// from Big Picture or a Deck's Gaming mode, or anywhere on a Deck, whose
-/// Desktop mode is still a handheld's screen.
+/// Whether the window opens in big screen because of how Steam started it.
 pub(crate) fn steam_asks_big_screen(env: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
     under_steams_big_screen(&env) || set(&env, STEAM_DECK)
 }
@@ -661,26 +612,15 @@ pub(crate) fn steam_asks_big_screen(env: impl Fn(&str) -> Option<std::ffi::OsStr
 /// has the link, before the window and any server inside it stop.
 const LAUNCH_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
-/// Whether the window closes after it handed `to` to the desktop, which
-/// took it when `opened`, with `env` the process's environment. Only a
-/// Play button's link that starts the game, and only in a window Steam
-/// started from Big Picture or a Deck's Gaming mode: Steam counts UpNext, a
-/// non-Steam shortcut there, as the game that is running, so a game started
-/// from inside it leaves Big Picture waiting on UpNext after that game
-/// closes. When the window ends, Steam sees the shortcut finish and shows
-/// the game. A Steam game and another launcher's are alike, since Steam
-/// waits on UpNext either way. `SteamDeck` alone doesn't count, since a
-/// Deck's Desktop mode has no Big Picture to give back to. A link the
-/// desktop couldn't open leaves the window as it was, to try again; web
-/// pages and the window started any other way never close it.
+/// Whether the window closes after it handed `to` to the desktop, which took it
+/// when `opened`. A link the desktop couldn't open, a web page, or a window
+/// started any other way never closes it.
 pub(crate) fn closes_after_launch(to: &str, opened: bool, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
     let plays = crate::xbox::run_link(to).is_some() || Url::parse(to).is_ok_and(|url| starts_a_game(&url));
     opened && plays && under_steams_big_screen(&env)
 }
 
-/// Hand `url` to the desktop; whether it took it. On Linux that means
-/// `xdg-open` started, not that a launcher answered. An Xbox app game's
-/// link goes as UpNext made it, whatever the webview encoded on the way.
+/// Hand `url` to the desktop; whether it took it.
 fn open_outside(url: &str) -> bool {
     let url = crate::xbox::run_link(url).unwrap_or_else(|| url.to_string());
     open::that_detached(&url).inspect_err(|e| tracing::warn!("couldn't open {url}: {e}")).is_ok()
@@ -688,7 +628,6 @@ fn open_outside(url: &str) -> bool {
 
 /// The window's icon on Windows: the exe's own, which `build.rs` adds as
 /// resource 1, so the title bar and the taskbar show UpNext's.
-/// Elsewhere none: on Linux the desktop file names the icon, by the app id.
 pub(crate) fn window_icon() -> Option<tao::window::Icon> {
     #[cfg(windows)]
     {
@@ -699,21 +638,17 @@ pub(crate) fn window_icon() -> Option<tao::window::Icon> {
     None
 }
 
-/// The folder a window's webview keeps its data in (cookies, local storage,
-/// its cache): `window` under `webview` in `Config::webview_cache`, UpNext's
-/// cache folder (`%LOCALAPPDATA%\upnext\cache\webview\app` on Windows)
-/// unless only the data folder was moved. Each window
-/// that runs in a process of its own has its own folder, since WebView2
-/// refuses to share one between processes started with other options.
+/// The folder a window's webview keeps its data in (cookies, local storage, its
+/// cache): `window` under `webview` in `Config::webview_cache`, UpNext's cache
+/// folder (`%LOCALAPPDATA%\upnext\cache\webview\app` on Windows) unless only
+/// the data folder was moved.
 pub(crate) fn webview_dir(cache: &Path, window: &str) -> PathBuf {
     cache.join("webview").join(window)
 }
 
 /// The webview's context, with its data in `dir` on Windows. Without one,
-/// WebView2 makes `upnext-app.exe.WebView2` beside the program, so from a
-/// folder the user can't write to (Program Files) the window never opens
-///. WebKitGTK keeps its own folders as before, so on Linux what the
-/// pages stored stays where it was.
+/// WebView2 writes beside the program, so from Program Files the window never
+/// opens.
 pub(crate) fn web_context(dir: PathBuf) -> WebContext {
     if cfg!(windows) {
         // WebView2 makes the folder, but not always its parents.
@@ -726,8 +661,7 @@ pub(crate) fn web_context(dir: PathBuf) -> WebContext {
     }
 }
 
-/// The event loop. It owns the main thread from here on, and it's made
-/// before the server so the server can tell it when it stops.
+/// The event loop.
 pub(crate) fn event_loop() -> anyhow::Result<EventLoop<AppEvent>> {
     #[cfg(target_os = "linux")]
     {
@@ -736,8 +670,8 @@ pub(crate) fn event_loop() -> anyhow::Result<EventLoop<AppEvent>> {
                 "no desktop to open a window on (neither WAYLAND_DISPLAY nor DISPLAY is set). `upnext serve` runs the web UI without one"
             );
         }
-        // GTK names the window after the program, and Wayland passes that on
-        // as the app id. Set, so a renamed or wrapped binary is still UpNext.
+        // GTK names the window after the program, and Wayland passes that on as
+        // the app id.
         glib::set_prgname(Some(window_app_id(crate::flatpak::get())));
         glib::set_application_name("UpNext");
         if screen_readers_shut_out(|k| std::env::var_os(k)) {
@@ -747,14 +681,9 @@ pub(crate) fn event_loop() -> anyhow::Result<EventLoop<AppEvent>> {
     Ok(EventLoopBuilder::<AppEvent>::with_user_event().build())
 }
 
-/// Whether `env` (the process's environment) keeps screen readers out of
-/// the window: `NO_AT_BRIDGE=1` stops GTK loading its AT-SPI bridge, as
-/// AT-SPI reads it (the number at its start is 1). The window's own process
-/// then never joins the accessibility bus, while its web process still
-/// does, so a screen reader gets the page's events with no program to tie
-/// them to and says nothing. That is what Orca did with the window on a
-/// test computer. With the bridge, every event names UpNext
-/// and the page's whole tree hangs under the window.
+/// Whether `env` keeps screen readers out of the window: `NO_AT_BRIDGE=1` stops
+/// GTK loading its AT-SPI bridge, so a screen reader can't tie the page's
+/// events to a program and says nothing.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn screen_readers_shut_out(env: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
     env("NO_AT_BRIDGE").is_some_and(|v| {
@@ -766,17 +695,11 @@ fn screen_readers_shut_out(env: impl Fn(&str) -> Option<std::ffi::OsString>) -> 
     })
 }
 
-/// Open the window on `app` and run it until it closes. `stop`, when the
-/// server runs inside the app, stops that server; the process then waits for
-/// it (`AppEvent::ServerStopped`) before it quits, so a running job can
-/// record where it got to. The window opens as `remembered` says, and on
-/// closing (or Ctrl+Q) saves its size, maximized state and zoom to `server`
-/// when they changed, while the server is still there to take them. The
-/// webview keeps its data in `data` (`webview_dir`).
-///
-/// With a tray icon (`background`, on Windows), closing the window can leave
-/// the server running instead (`keeps_running`): the window and its webview
-/// go, and the icon opens a new one. Quit in its menu ends it all.
+/// Open the window on `app` and run it until it closes. `stop` stops the server
+/// inside the app; the process waits for it (`AppEvent::ServerStopped`), so a
+/// running job can record where it got to. On closing, the window saves its
+/// size and zoom to `server`. With a tray icon (`background`, on Windows),
+/// closing can leave the server running (`keeps_running`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     event_loop: EventLoop<AppEvent>,
@@ -939,7 +862,7 @@ pub(crate) fn run(
                 Some(e) => {
                     eprintln!("UpNext's server stopped: {e}");
                     // With a window it says so there: the app started from the
-                    // Start menu has no console. One closed to the tray opens again.
+                    // Start menu has no console.
                     let page = error_page(&format!("UpNext's server stopped: {e}"), START_AGAIN);
                     let ours = stop.take().is_some();
                     if ours && shown.is_none() {
@@ -1045,9 +968,8 @@ struct Shown {
     /// The state the title bar was last told, so it's told only when that
     /// changes.
     told: Option<WindowState>,
-    /// Whether it's full screen because big screen is on (opened with
-    /// `--big-screen`, or the page went into big screen), rather than by
-    /// F11: only then does leaving big screen leave full screen.
+    /// Whether it's full screen because big screen is on, rather than by F11:
+    /// only then does leaving big screen leave full screen.
     full_for_big: bool,
 }
 
@@ -1076,9 +998,8 @@ impl Shown {
             .with_decorations(!FRAMELESS)
             // On the monitor it opens on; F11 gives back the window as it was.
             .with_fullscreen(big_screen.then_some(Fullscreen::Borderless(None)));
-        // Windows keeps the shadow, and with it the resize borders on the
-        // left, right and bottom and snapping the window to the screen's
-        // edges; the UI makes the top edge (`web/src/lib/frame.ts`).
+        // Windows keeps the shadow, and with it the resize borders on the left,
+        // right and bottom and snapping the window to the screen's edges.
         #[cfg(windows)]
         let builder = {
             use tao::platform::windows::WindowBuilderExtWindows;
@@ -1184,8 +1105,7 @@ impl Shown {
         })
     }
 
-    /// Do what the title bar asked. Nothing once the server has failed: the
-    /// window then has the system's frame, and the page is the error's.
+    /// Do what the title bar asked.
     fn act(&mut self, action: WindowAction, failed: bool) {
         if failed {
             return;
@@ -1306,16 +1226,9 @@ impl Shown {
         self.window.set_focus();
     }
 
-    /// End the webview's web process as the app quits, on Linux. Left to
-    /// itself, WebKitGTK's web process notices the app has gone and exits
-    /// through its exit handlers, which tear down the graphics driver, and
-    /// with Mesa that teardown once crashed and dumped core as UpNext closed
-    /// under Steam's Big Picture. Ended here, it runs none of
-    /// them. The web process keeps nothing that needs saving: cookies and
-    /// the pages' storage are WebKit's network process's, and the UI saves
-    /// nothing as it unloads. After a close the window is already hidden;
-    /// when the server stopped by itself or the app exits on an error it is
-    /// still on screen for the moment before the process ends.
+    /// End the webview's web process as the app quits, on Linux. Left to itself
+    /// it tears down the graphics driver on exit, which has crashed with Mesa
+    /// under Steam's Big Picture.
     fn end_web_process(&self) {
         #[cfg(target_os = "linux")]
         {
@@ -1353,8 +1266,7 @@ mod tray {
     }
 
     impl Tray {
-        /// Add the icon. Clicks on it and choices in its menu come to the
-        /// event loop as `AppEvent::Tray`.
+        /// Add the icon.
         pub(crate) fn new(proxy: EventLoopProxy<AppEvent>, start_with_windows: bool) -> anyhow::Result<Self> {
             let [(open, _), (start, _), (quit, _)] = TrayAction::MENU;
             let open = MenuItem::with_id(open, "Open UpNext", true, None);
@@ -1390,8 +1302,7 @@ mod tray {
             Ok(Self { _icon: built, start_with_windows: start })
         }
 
-        /// Whether Start with Windows has its checkmark. The menu turns it
-        /// over itself when it's chosen.
+        /// Whether Start with Windows has its checkmark.
         pub(crate) fn start_with_windows(&self) -> bool {
             self.start_with_windows.is_checked()
         }
@@ -1425,9 +1336,9 @@ mod tray {
 
 /// The window's size in logical pixels, as it's set when it opens.
 fn logical_size(window: &tao::window::Window) -> (u32, u32) {
-    // GTK draws its own title bar and shadow on Wayland (and asks for room
-    // for them), and tao's size counts them, so saving that would grow the
-    // window each time it opens. GTK's own size leaves them out.
+    // GTK draws its own title bar and shadow on Wayland, and tao's size counts
+    // them, so saving that would grow the window each time it opens. GTK's own
+    // size leaves them out.
     #[cfg(target_os = "linux")]
     {
         use gtk::prelude::GtkWindowExt;
@@ -1445,10 +1356,8 @@ fn logical_size(window: &tao::window::Window) -> (u32, u32) {
 /// What the error windows advise when nothing better is known.
 pub(crate) const START_AGAIN: &str = "Close this window and start UpNext again. `upnext doctor` in a terminal checks the setup.";
 
-/// A window that says why UpNext couldn't start and what to do (`advice`),
-/// for the app with no console (`upnext-app`), until it's closed. Its
-/// webview keeps its data in `data`. Comes back only when the window can't
-/// be made.
+/// A window that says why UpNext couldn't start and what to do (`advice`), for
+/// the app with no console (`upnext-app`), until it's closed.
 pub(crate) fn show_error(event_loop: EventLoop<AppEvent>, message: &str, advice: &str, data: PathBuf) -> anyhow::Result<()> {
     let window = WindowBuilder::new()
         .with_title("UpNext")
@@ -1491,10 +1400,8 @@ fn error_page(message: &str, advice: &str) -> String {
     )
 }
 
-/// A message box with `text`, for when not even the error window opens
-/// (WebView2 missing or broken, or no folder it can write to): the app has
-/// no console, so on Windows this is the one place left to say why. Elsewhere
-/// the error goes to the terminal, as it always has.
+/// A message box with `text`, for when not even the error window opens: the app
+/// has no console, so on Windows this is the one place left to say why.
 pub(crate) fn message_box(text: &str) {
     #[cfg(windows)]
     {
@@ -1514,10 +1421,8 @@ pub(crate) fn message_box(text: &str) {
 /// Bootstrapper installs it for the whole PC and keeps it up to date.
 pub(crate) const WEBVIEW2_PAGE: &str = "https://developer.microsoft.com/microsoft-edge/webview2/";
 
-/// Whether the WebView2 Runtime, which draws every UpNext window on Windows,
-/// is missing. Windows 11 includes it and the installer carries no copy
-///, so this is a PC where it was taken out; nothing else can be
-/// shown there but a message box. Elsewhere it's never missing.
+/// Whether the WebView2 Runtime is missing on Windows. Windows 11 includes it,
+/// so this is a PC where it was taken out.
 pub(crate) fn webview2_missing() -> bool {
     #[cfg(windows)]
     return wry::webview_version().is_err();

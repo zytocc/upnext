@@ -11,7 +11,7 @@ describe('money', () => {
     expect(usdText(12.4)).toMatch(/^US\$12\.40$/)
   })
 
-  it('writes every amount the same way in a comma-decimal locale (B-WEB-5)', () => {
+  it('writes every amount the same way in a comma-decimal locale', () => {
     const own = Number.prototype.toLocaleString
     vi.spyOn(Number.prototype, 'toLocaleString').mockImplementation(function (this: number, locales, options) {
       return own.call(this, locales ?? 'de-DE', options)

@@ -29,9 +29,8 @@ object Device {
             ?: "Android device"
 }
 
-/** The screens draw under the status and navigation bars (edge to edge, as
- *  Android 15 and later insist), so each pads its root by the bars and the
- *  display cutout, and the WebView by the keyboard too. */
+/** The screens draw under the status and navigation bars, so each pads its root
+ * by the bars and the display cutout, and the WebView by the keyboard too. */
 fun padForSystemBars(view: View, keyboard: Boolean = false) {
     ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
         var types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()

@@ -12,10 +12,8 @@ import { BigTextField } from '../../components/bigscreen/BigKeyboard'
 import { Hint } from '../../components/bigscreen/Glyph'
 import { useToast } from '../../components/useToast'
 
-/** Big screen's Curate: your routines and the request as chips, with
- *  an optional line of your own words, then the lineup as large cards. A
- *  request made here counts as "on a controller" for picks, unless the
- *  routine chosen says what it's played on. */
+/** Big screen's Curate: your routines and the request as chips, with an
+ * optional line of your own words, then the lineup as large cards. */
 export function BigCuratePage() {
   const toast = useToast()
   const location = useLocation()
@@ -54,9 +52,7 @@ export function BigCuratePage() {
   const showRequest = editing || asked > curatedAt || (!batch && !last.isPending) || m.isPending
   useEffect(() => {
     if (!asked) return
-    // The first of the request's own chips, past the routines, not Curate:
-    // Y is for changing the request, and the routine that fits now is
-    // usually chosen already.
+    // The first of the request's own chips, past the routines, not Curate.
     requestAnimationFrame(() => {
       const chip = requestRef.current?.querySelector<HTMLElement>('[data-focus-group]:not([data-focus-group="routine"]) .big-chip')
       if (chip) focusElement(chip)

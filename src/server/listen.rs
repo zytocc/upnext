@@ -1,15 +1,12 @@
-//! The listener: plain HTTP and, with a certificate, HTTPS on the
-//! same port, on loopback or on every address ("Allow other devices"),
-//! changed while the server runs.
+//! The listener: plain HTTP and, with a certificate, HTTPS on the same port,
+//! on loopback or on every address, changed while the server runs.
 //!
-//! - One port for both: a connection whose first byte starts a TLS
-//!   handshake (0x16) gets HTTPS, anything else plain HTTP. This computer's
-//!   browser and the desktop app keep using `http://127.0.0.1:8787`.
+//! - A connection whose first byte starts a TLS handshake (0x16) gets HTTPS,
+//!   anything else plain HTTP.
 //! - Each connection carries its [`Peer`]: the address, and whether it came
-//!   over TLS (`access` refuses plain HTTP from a public address).
-//! - Settings that change what it listens on (`allow_other_devices`,
-//!   `tls_cert`, `tls_key`) are applied by [`Control::apply`]: the old socket
-//!   closes and the new one opens; open connections carry on.
+//!   over TLS.
+//! - [`Control::apply`] closes the old socket and opens the new one; open
+//!   connections carry on.
 
 use super::AppState;
 use crate::config::Config;
@@ -50,10 +47,7 @@ impl Connected<IncomingStream<'_, Listener>> for Peer {
     }
 }
 
-/// Whether an address is on this computer or a private network: loopback,
-/// the private IPv4 ranges, link-local, the 100.64/10 range Tailscale and
-/// carrier NAT use, and IPv6's unique local and link-local addresses.
-/// Plain HTTP is answered only from these.
+/// Whether an address is on this computer or a private network.
 pub fn is_private(ip: IpAddr) -> bool {
     match ip.to_canonical() {
         IpAddr::V4(v4) => {
@@ -75,7 +69,7 @@ pub struct Listening {
     /// A certificate is loaded: HTTPS works on the same port.
     pub https: bool,
     /// Why the last change didn't take (a port in use, a certificate that
-    /// doesn't load). What's listed above is what's in effect.
+    /// doesn't load).
     pub error: Option<String>,
 }
 
@@ -90,13 +84,11 @@ impl Listening {
 pub struct Control {
     now: Mutex<Option<Listening>>,
     /// To the running acceptor: apply the settings, and say when it's done.
-    /// None in the router tests, which have no socket.
     acceptor: Mutex<Option<mpsc::Sender<oneshot::Sender<()>>>>,
 }
 
 impl Control {
-    /// What's in effect. With no socket (the router tests), what the
-    /// settings ask for.
+    /// What's in effect.
     pub fn now(&self, cfg: &Config) -> Listening {
         self.now.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| Listening {
             host: wanted_host(cfg),
@@ -123,15 +115,13 @@ impl Control {
     }
 }
 
-/// Where the server should listen: `host`, or every address when "Allow
-/// other devices" is on and `host` is loopback. A `host` beyond loopback
-/// (`UPNEXT_HOST=0.0.0.0` in a container) wins.
+/// Where the server should listen: `host`, or every address when "Allow other
+/// devices" is on and `host` is loopback.
 pub fn wanted_host(cfg: &Config) -> String {
     if cfg.allow_other_devices && is_loopback_host(&cfg.host) { "0.0.0.0".to_string() } else { cfg.host.clone() }
 }
 
-/// The certificate and key from the settings, ready to serve. None without
-/// them; an error when only one is set or they don't load.
+/// The certificate and key from the settings, ready to serve.
 pub fn load_tls(cfg: &Config) -> Result<Option<Arc<rustls::ServerConfig>>> {
     let (cert, key) = match (&cfg.tls_cert, &cfg.tls_key) {
         (None, None) => return Ok(None),

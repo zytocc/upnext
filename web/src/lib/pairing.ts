@@ -2,9 +2,8 @@
 export const ASK_EVERY_MS = 1500
 
 /** The code a pairing QR code carries in the address's fragment
- *  (`/#pair=482913`). A fragment never reaches the server, and the
- *  UI takes it out of the address as it loads, so the code stays in neither
- *  the history nor a bookmark. */
+ * (`/#pair=482913`). A fragment never reaches the server, and the UI takes it
+ * out of the address as it loads. */
 export function codeInHash(hash: string): string | null {
   const m = /^#pair=(\d{6})$/.exec(hash)
   return m ? m[1] : null

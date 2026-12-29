@@ -2,9 +2,7 @@ import { useState } from 'react'
 import type { GameView } from '../types'
 import { cx, toneVar } from '../lib/format'
 
-/** Game art with a rounded frame. `portrait` (2:3) uses the square/box art,
- *  `wide` (460:215) the store header. Without art, or when an image fails,
- *  shows a theme-toned tile with the title set in the display face. */
+/** Game art with a rounded frame. */
 export function Cover({
   game,
   shape = 'portrait',

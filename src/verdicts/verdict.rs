@@ -1,11 +1,7 @@
-//! One backlog verdict as it is sent (`docs/verdicts/verdict.md`), and the checks
-//! both sides run on it.
-//!
-//! [`Verdict`] is the allowlist: the install builds one with only these
-//! fields, and the service refuses a body with any other, as the shared data's
-//! reader does. Nothing here can carry a Steam ID, a name, a rating, exact playtime,
-//! a time finer than a day or anything from settings, and the typed text is
-//! checked for the ways people put contact details in by accident.
+//! One backlog verdict as it is sent (`docs/verdicts/verdict.md`), and the
+//! checks both sides run on it. [`Verdict`] is the allowlist: the service
+//! refuses a body with any other field. The typed text is checked for contact
+//! details put in by accident.
 
 use super::consent::{CONSENT_VERSION, LICENCE};
 use super::vocab::{self, Field, STOPPED_OUTCOMES, VOCAB};
@@ -27,18 +23,15 @@ pub const CLIENT_MAX: usize = 32;
 /// the consent text must be accepted before anyone sends again.
 pub const OLDEST_CONSENT: i64 = 1;
 
-/// A player's key starts with this, so people and secret scanners know it,
-/// as API tokens start with `upnext_`. 64 lowercase hex characters (32
-/// random bytes) follow; the service keeps only the SHA-256 of the whole key.
+/// A player's key starts with this, so people and secret scanners know it, as
+/// API tokens start with `upnext_`.
 pub const KEY_PREFIX: &str = "upnext_v_";
 
 /// Why a text shown in the app can be reported, with the words the menu uses.
 pub const REPORT_REASONS: [(&str, &str); 4] =
     [("spam", "Spam"), ("personal", "Personal information"), ("abuse", "Abuse or hate"), ("off_topic", "Not about this game")];
 
-/// One verdict as it is sent. The answers are codes from [`vocab`]; the two
-/// required ones are options here so a draft can leave them unanswered and
-/// [`Verdict::check`] says so.
+/// One verdict as it is sent.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Verdict {
@@ -96,8 +89,7 @@ impl Verdict {
         }
     }
 
-    /// Everything wrong with it, the answers first; empty when it can be
-    /// sent. The service runs the same checks.
+    /// Everything wrong with it, the answers first; empty when it can be sent.
     pub fn check(&self) -> Vec<Problem> {
         let mut out = vec![];
         let mut bad = |field: &'static str, why: String| out.push(Problem { field, why });
@@ -211,10 +203,7 @@ pub fn is_gog_id(s: &str) -> bool {
 }
 
 /// A check on typed text: what it refuses, why in the form's words, and the
-/// pattern. Patterns are case-insensitive and use nothing beyond what both
-/// Rust's `regex` and JavaScript's `RegExp` (without the `u` flag) read the
-/// same way: other characters are written as four-digit `\uXXXX` escapes,
-/// so the service runs these exact strings.
+/// pattern.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextCheck {
     pub code: &'static str,
@@ -222,15 +211,11 @@ pub struct TextCheck {
     pub pattern: &'static str,
 }
 
-/// In order: the first that matches is the one the form names.
-///
-/// `control` refuses control characters other than new lines, tabs and
-/// carriage returns, and the characters that reorder text as it's shown
-/// (bidirectional embeddings, overrides and isolates), which could make a
-/// reversed address read the right way round. `wide` refuses full-width
-/// letters, digits, `＠`, `．` and `／`, which read like their ordinary
-/// forms but would slip past every pattern after it; full-width `：`, `！`,
-/// `？` and the like that Chinese and Japanese text uses stay allowed.
+/// In order: the first that matches is the one the form names. `control`
+/// refuses control characters other than new lines and tabs, and the ones that
+/// reorder text, which could make a reversed address read the right way round.
+/// `wide` refuses full-width letters, digits, `＠`, `．` and `／`, which would
+/// slip past every pattern after it.
 pub const TEXT_CHECKS: [TextCheck; 8] = [
     TextCheck {
         code: "control",
@@ -250,14 +235,7 @@ pub const TEXT_CHECKS: [TextCheck; 8] = [
     TextCheck { code: "phone", why: "has what looks like a phone number", pattern: r"\+?\(?[0-9]([ ().-]{0,2}[0-9]){8,}" },
 ];
 
-/// Characters that show as nothing and change nothing about the words: the
-/// soft hyphen, the combining grapheme joiner, the Mongolian vowel
-/// separator, the zero-width space, non-joiner and joiner, the left-to-right
-/// and right-to-left marks (and Arabic's), the word joiner and invisible
-/// operators, and the byte order mark. They're removed before the
-/// [`TEXT_CHECKS`] run, so "example" with a zero-width space before ".com"
-/// is still a link, while the joiners that emoji, Persian and Indic scripts
-/// need stay in the text that's sent.
+/// Characters that show as nothing and change nothing about the words.
 pub const IGNORED: &str = r"[\u00ad\u034f\u061c\u180e\u200b-\u200f\u2060-\u2064\ufeff]";
 
 static TEXT_REGEXES: LazyLock<Vec<Regex>> =
@@ -273,7 +251,7 @@ pub fn text_refusal(text: &str) -> Option<&'static TextCheck> {
 }
 
 /// Check typed text: not blank, at most `max` characters, and none of the
-/// [`TEXT_CHECKS`]. Says which part is refused rather than dropping it.
+/// [`TEXT_CHECKS`].
 pub fn check_typed(text: &str, max: usize) -> Result<(), String> {
     if text.trim().is_empty() {
         return Err("is empty; leave it out instead".into());
@@ -288,7 +266,6 @@ pub fn check_typed(text: &str, max: usize) -> Result<(), String> {
     }
 }
 
-/// The checks as the contract's `text_checks`.
 pub fn text_checks_json() -> Value {
     Value::Array(TEXT_CHECKS.iter().map(|c| json!({"code": c.code, "why": c.why, "pattern": c.pattern, "flags": "i"})).collect())
 }

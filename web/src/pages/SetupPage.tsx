@@ -41,9 +41,8 @@ const VIEWS: Record<StepId, (p: StepProps) => React.ReactNode> = {
 
 const headingId = (id: StepId) => `step-${id.replace('_', '-')}`
 
-/** The first-run wizard: every page comes here until the library
- *  has games or setup is finished or skipped, and Settings › Accounts runs it
- *  again. Each step reuses the Settings page's own rows. */
+/** The first-run wizard: every page comes here until the library has games or
+ * setup is finished or skipped, and Settings › Accounts runs it again. */
 export function SetupPage() {
   useThemeSync()
   const qc = useQueryClient()
@@ -53,10 +52,7 @@ export function SetupPage() {
   const setup = useQuery({
     queryKey: ['setup'],
     queryFn: api.setup,
-    // While a job runs, its progress and the library's counts move; while a
-    // container installs Claude Code; and while the background work waits
-    // to start something (a sync, Fetch details, the shared data once the
-    // first sync brought games), so the step shows the change.
+    // While a job runs, its progress and the library's counts move.
     refetchInterval: (q) => {
       const d = q.state.data
       const bg = d?.background
@@ -86,9 +82,7 @@ export function SetupPage() {
 
   useSignInReturn({ steam: 'Your SteamID is saved', gog: 'Its games come in with the first sync' })
 
-  // A first run whose first input is a gamepad goes to big screen's own
-  // setup: someone holding a controller has no keyboard
-  // to type into these steps with. Leaving big screen comes back here.
+  // A first run whose first input is a gamepad goes to big screen's own setup.
   const firstRun = data?.setup.setup === 'open' && !data.library.titles
   useEffect(() => {
     if (!firstRun) return

@@ -1,7 +1,5 @@
-//! Backlog verdicts from other players (docs/api/community-verdicts.md):
-//! a game's, as its page shows them, and the snapshot
-//! this install keeps. The daily job downloads it (`POST /jobs` with the
-//! `verdicts` task runs it now); `verdicts_receive` turns it on.
+//! Backlog verdicts from other players (docs/api/community-verdicts.md): a
+//! game's, as its page shows them, and the snapshot this install keeps.
 
 use super::players::Me;
 use super::{ApiError, AppState};

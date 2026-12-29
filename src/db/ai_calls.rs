@@ -1,6 +1,4 @@
-//! AI calls and the tokens they used. Each call is recorded when it comes
-//! back (`ai_usage::call`), whether it worked or not, and kept for a year. A
-//! job's tokens and a pick batch's are sums over their calls.
+//! AI calls and the tokens they used.
 
 use super::{Db, Job, JobStatus, PlayerId, now};
 use crate::llm::Usage;
@@ -16,7 +14,7 @@ pub const KEEP_AI_CALLS_SECS: i64 = 365 * 86_400;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum AiKind {
-    /// Picks from the library. A Curate again is another pick.
+    /// Picks from the library.
     Pick,
     /// Help me decide, on Versus.
     Decide,
@@ -69,7 +67,6 @@ impl AiKind {
     }
 }
 
-/// One AI call, as recorded.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AiCall {
     /// When it came back (Unix seconds).
@@ -98,7 +95,6 @@ pub struct AiCall {
     pub job_id: Option<i64>,
     /// Whose request it answered; None for the library's own work.
     pub player_id: Option<PlayerId>,
-    /// The AI account that ran it.
     pub ai_account_id: Option<i64>,
 }
 
@@ -176,9 +172,6 @@ pub struct JobAiUsage {
 }
 
 /// The aggregate columns `totals_at` reads, in order.
-/// The calls player `?2` sees in Usage: theirs, and those on the AI accounts
-/// they own. A call from before there were AI accounts on calls was the
-/// first account's, and one with no player the library's.
 const SEEN_BY: &str = "(player_id = ?2
      OR COALESCE(ai_account_id, (SELECT MIN(id) FROM ai_accounts)) IN (SELECT id FROM ai_accounts WHERE owner_id = ?2)
      OR (?2 = 1 AND ai_account_id IS NULL AND player_id IS NULL AND NOT EXISTS (SELECT 1 FROM ai_accounts)))";
@@ -305,9 +298,8 @@ impl Db {
         })
     }
 
-    /// Those calls added up per AI account that ran them, with
-    /// each account's owner and backend while it still exists. A call from
-    /// before there were AI accounts on calls was the first account's.
+    /// Those calls added up per AI account that ran them, with each account's
+    /// owner and backend while it still exists.
     pub fn ai_usage_by_account(&self, since: i64, p: PlayerId) -> Result<Vec<AccountTotals>> {
         self.with(|c| {
             let mut stmt = c.prepare(&format!(
@@ -395,8 +387,7 @@ impl Db {
         })
     }
 
-    /// Each pick batch's calls, added up (a retried pick made two). Batches
-    /// whose calls reported no tokens are left out.
+    /// Each pick batch's calls, added up (a retried pick made two).
     pub(super) fn ai_usage_by_batch(&self, ids: &[String]) -> Result<HashMap<String, AiTotals>> {
         self.with(|c| {
             let mut stmt = c.prepare(&format!(
@@ -524,9 +515,6 @@ mod tests {
         assert!(!by.contains_key("b2"), "a backend that reported no tokens");
     }
 
-    /// History gives each batch its calls' figures. A batch from before its
-    /// calls were recorded keeps its old cost only as a list-price figure:
-    /// the first builds stored the Claude CLI's there.
     #[test]
     fn old_batches_costs_are_not_charges() {
         let (_dir, db) = db();
@@ -559,8 +547,6 @@ mod tests {
         assert_eq!(of("new"), (None, Some(0.012), true));
     }
 
-    /// While a job runs, its estimate is its tokens so far plus its own
-    /// average per title for the titles left; once it ends, only what it used.
     #[test]
     fn a_running_job_estimates_the_rest() {
         let (_dir, db) = db();
@@ -596,7 +582,6 @@ mod tests {
         assert_eq!(done.ai_usage.as_ref().map(|u| (u.totals.calls, u.estimated_tokens)), Some((3, None)));
     }
 
-    /// A pass with work left and no call back yet can't be estimated.
     #[test]
     fn no_estimate_before_the_first_call() {
         let (_dir, db) = db();

@@ -9,7 +9,6 @@ const THEME_LABEL: Record<ThemeName, string> = { arcade: 'Arcade', ember: 'Ember
 
 // Preview swatches for themes that aren't active, so they can't come from the
 // CSS variables (those only exist for the current <html data-theme>).
-// Values mirror --ground and --accent in index.css.
 const SWATCH: Record<ThemeName, { ground: string; accent: string }> = {
   arcade: { ground: '#101218', accent: '#ffc93c' },
   ember: { ground: '#151412', accent: '#ff7a45' },

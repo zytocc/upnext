@@ -1,7 +1,4 @@
-//! `verdicts sync|apply`: other players' backlog verdicts from
-//! the terminal. `sync` runs the daily job now; `apply` puts a
-//! downloaded snapshot in place, for an install that can't reach the
-//! service, and turns receiving on, since asking for one is choosing it.
+//! `verdicts sync|apply`: other players' backlog verdicts from the terminal.
 
 use super::format::{accent, green};
 use super::open_db;
@@ -26,8 +23,7 @@ pub async fn sync(cfg: &Config) -> Result<()> {
     Ok(())
 }
 
-/// Put a snapshot from a file, a folder or an address in place. One no
-/// newer than the kept one is skipped with a warning, unless `force`.
+/// Put a snapshot from a file, a folder or an address in place.
 pub async fn apply(cfg: &Config, from: &str, force: bool) -> Result<()> {
     let (db, _) = open_db(cfg)?;
     let http = crate::http::client()?;

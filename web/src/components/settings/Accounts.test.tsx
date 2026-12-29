@@ -41,9 +41,8 @@ describe('Settings, the Steam row', () => {
     expect(screen.getByText('Paste a key below to test it.')).toBeTruthy()
   })
 
-  // On the Windows retest the account found on this computer, beside
-  // Change, ran over the name: it is a line of its own under the row, and
-  // the right side says only how the key stands.
+  // On Windows the account found on this computer, beside Change,
+  // ran over the name.
   it('says who the account is on a line of its own, not beside Change', () => {
     const persona = 'A persona name long enough to fill the row twice over'
     mount(steam({ steam_id_source: 'steam client', steam_persona: persona, steam_api_key_set: true }))
@@ -91,8 +90,6 @@ describe('Settings, the GOG row', () => {
     expect(screen.queryByText(/Google doesn’t allow signing in inside an app’s window/)).toBeNull()
   })
 
-  // As for Epic: a long GOG username, the row's status, sits in the right
-  // side's own box, which goes below the name when it doesn't fit beside it.
   it('keeps a long username out of the name side', async () => {
     const long = 'Sam the very patient backlogger'
     vi.spyOn(api, 'gog').mockResolvedValue({

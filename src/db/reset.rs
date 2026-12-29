@@ -1,23 +1,14 @@
-//! What "Restart setup" can clear before the wizard starts:
-//! sign-ins and keys, the AI choice, the taste profile, statuses and history,
-//! or the whole library. `server::setup` takes a backup first.
-//!
-//! Every table is named in exactly one of the lists below, so a new table
-//! has to say which part it belongs to (`every_table_has_a_part`).
-//!
-//! With two or more players, the taste profile and the history are
-//! the asking player's own: only their rows go, and the others keep theirs.
-//! The whole library is everyone's, so it still takes every player's.
+//! What "Restart setup" can clear before the wizard starts. `server::setup`
+//! takes a backup first. Every table is named in exactly one of the lists below
+//! (`every_table_has_a_part`). The taste profile and the history are the asking
+//! player's own; the library is everyone's.
 
 use super::Db;
 use anyhow::Result;
 use rusqlite::{Connection, params};
 
-/// Never cleared: the settings (cleared key by key), what the app keeps
-/// about itself (meta, cleared key by key), the API tokens, the jobs and
-/// their logs, and the record of AI calls and plan readings, which say what
-/// was spent. Only the test reads it; it's the list a new table is checked
-/// against.
+/// Never cleared: the settings and meta (cleared key by key), the API tokens,
+/// the jobs and their logs, and the record of AI calls.
 #[cfg(test)]
 const KEPT: &[&str] = &[
     "settings",
@@ -43,12 +34,8 @@ const KEPT: &[&str] = &[
 /// and the play diary.
 const TASTE: &[&str] = &["profile_statements", "routines", "play_diary"];
 
-/// Statuses and history: the statuses and ratings you set, why you
-/// stopped, Play later, and every lineup with what you did with its picks
-/// and how you rated them, and your backlog verdicts as this computer
-/// keeps them (the service still has the sent ones, and the key, a setting,
-/// can list them again). Second Chance answers and "This game can be
-/// played endlessly" are columns, cleared on their own.
+/// Statuses and history: statuses, ratings, why you stopped, Play later,
+/// lineups and your backlog verdicts on this computer.
 const HISTORY: &[&str] = &[
     "overrides",
     "game_ratings",
@@ -105,8 +92,7 @@ const LIBRARY: &[&str] = &[
 /// last try, and when the patterns were last worked out.
 const TASTE_META: &[&str] = &["diary_reading", "diary_tried", "diary_error", "taste_updated_at"];
 
-/// Which parts to clear. The whole library takes the taste profile and the
-/// history with it, since both are about its games.
+/// Which parts to clear.
 #[derive(Debug, Clone)]
 pub struct ResetParts {
     /// Settings to remove, so the environment's or the built-in value
@@ -184,9 +170,8 @@ fn clear(c: &Connection, tables: &[&str]) -> Result<()> {
 /// lineup rather than a column of their own.
 const BY_LINEUP: &[&str] = &["picks", "pick_feedback", "pick_ratings"];
 
-/// Clear the taste profile and the history of `parts.player` alone, with
-/// other players in the household. "This game can be played endlessly" is
-/// a fact about the game, so it stays for the others.
+/// Clear the taste profile and the history of `parts.player` alone, with other
+/// players in the household.
 fn clear_for(c: &Connection, parts: &ResetParts) -> Result<()> {
     let p = parts.player;
     if parts.taste {
@@ -316,8 +301,6 @@ mod tests {
         assert!(db.meta_get("galaxy_skip_note").unwrap().is_some(), "only those keys");
     }
 
-    /// Clearing history clears the ending switch a merge kept for a split,
-    /// as it clears the titles' own.
     #[test]
     fn a_history_reset_clears_the_ending_switch_kept_for_a_split() {
         use crate::db::{ImportedGame, PlayerId};

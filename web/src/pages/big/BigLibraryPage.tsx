@@ -19,8 +19,8 @@ const FILTERS: { key: string; label: string; query: GamesQuery }[] = [
 
 const PAGE = 60
 
-/** Big screen's Library: the cover grid, a few filters and a search, with
- *  more covers on request. The table stays in the normal layout. */
+/** Big screen's Library: the cover grid, a few filters and a search, with more
+ * covers on request. */
 export function BigLibraryPage() {
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')

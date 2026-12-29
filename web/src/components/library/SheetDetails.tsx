@@ -292,8 +292,7 @@ export function Details({
   )
 }
 
-/** Credits for the data sources. RAWG's free tier needs a visible backlink wherever its data shows. ProtonDB's
- * ratings only show with Linux compatibility on. */
+/** Credits for the data sources. */
 export function DataLine({ game, linuxActive }: { game: GameView; linuxActive: boolean }) {
   const links = [
     ['RAWG', game.rawg_url],

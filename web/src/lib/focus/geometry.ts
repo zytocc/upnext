@@ -9,15 +9,10 @@ export interface Box {
   bottom: number
 }
 
-/** How much more a step sideways counts than a step in the direction asked:
- *  moving down should land on the item below, not on a nearer one off to the
- *  side of it. */
+/** How much more a step sideways counts than a step in the direction asked. */
 const SIDEWAYS = 3
 
-/** Picks the box the focus should move to from `from` in `dir`: the nearest
- *  one that lies that way, where an item lined up with `from` beats one that
- *  is off to the side by more than the gap between them. -1 when nothing lies
- *  that way. */
+/** Picks the box the focus should move to from `from` in `dir`. */
 export function nearest(from: Box, boxes: Box[], dir: Dir): number {
   let best = -1
   let bestScore = Infinity

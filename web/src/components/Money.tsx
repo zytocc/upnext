@@ -1,10 +1,8 @@
 import { costText, pricesTitle, useShowUsd } from '../lib/money'
 import { useAiPrices } from '../lib/useAiPrices'
 
-/**
- * What some AI calls cost, in US dollars, when "Show costs in US dollars" is on; nothing otherwise.
- * Hovering it gives the prices' date; as a link (`link`) it opens the provider's pricing page.
- */
+/** What some AI calls cost, in US dollars, when "Show costs in US dollars" is
+ * on; nothing otherwise. */
 export function Money({ cost, link = false, prefix = '' }: { cost: { cost_usd?: number | null; api_usd?: number | null }; link?: boolean; prefix?: string }) {
   const show = useShowUsd()
   const prices = useAiPrices()

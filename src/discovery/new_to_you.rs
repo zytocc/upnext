@@ -1,19 +1,13 @@
-//! New to you: a gentle way into a genre you don't usually play,
-//! or a mechanic you haven't tried, from your own library.
+//! New to you: a gentle way into a genre you don't usually play, or a
+//! mechanic you haven't tried, from your own library.
 //!
 //! - **A genre you don't usually play** has under `unfamiliar_share` percent
 //!   of your played hours and fewer than 2 played games.
-//! - **A mechanic you haven't tried** is on none of the games you've played
-//!   or sampled.
+//! - **A mechanic you haven't tried** is on none of the games you've played.
 //!
-//! A game is a way into one when it's among its store's five strongest tags
-//! or its store genres, as far as a hard no reaches (`taste::HARD_NO_TAGS`).
-//! Never a hard no, a genre or mechanic you dislike, or a game picks don't
-//! offer. The guardrails keep it gentle: not hard, not a steep learning
-//! curve or deep systems, and short (`new_to_you_max_hours`, or short
-//! sessions when HowLongToBeat has no time; an endless game needs an easy
-//! learning curve instead, or, when reviews don't say, simple systems or a
-//! Casual or Relaxing tag).
+//! A game counts when the genre or mechanic is among its five strongest tags
+//! or its store genres. It is never a hard no or a dislike, never hard or
+//! steep to learn, and always short (`new_to_you_max_hours`).
 
 use super::Member;
 use crate::config::Config;
@@ -67,9 +61,7 @@ pub const GENRES: &[&str] = &[
     "Arcade",
 ];
 
-/// Mechanics: the kinds of play it looks for (deckbuilding, roguelike,
-/// city builder, rhythm, puzzle platformer, immersive sim, metroidvania,
-/// tactics, visual novel, colony sim, 4X, survival crafting and so on).
+/// Mechanics: the kinds of play it looks for.
 pub const MECHANICS: &[&str] = &[
     "Deckbuilding",
     "Roguelike",
@@ -104,7 +96,7 @@ const PLAYED_TAGS: usize = 10;
 /// Played games a genre needs before it's familiar.
 const FAMILIAR_GAMES: usize = 2;
 
-/// What New to you follows. The defaults match `config::SETTINGS`.
+/// What New to you follows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rules {
     /// The longest main story, in hours.
@@ -300,8 +292,7 @@ pub fn too_much(g: &GameView, rules: &Rules) -> Option<&'static str> {
         return Some("deep systems");
     }
     if g.kind == Kind::Endless {
-        // No ending to be short: easy to learn instead. Reviews say so for
-        // few games, so simple systems or a Casual or Relaxing tag do too.
+        // No ending to be short: easy to learn instead.
         let easy = match scale("learning") {
             Some(l) => l == "gentle",
             None => scale("complexity") == Some("simple") || tagged(EASY_TAGS),
@@ -316,8 +307,7 @@ pub fn too_much(g: &GameView, rules: &Rules) -> Option<&'static str> {
     }
 }
 
-/// The games New to you may pick: offered by picks and not played yet, not
-/// a hard no, gentle, and a way into something new to you.
+/// The games New to you may pick.
 pub fn members(games: &[GameView], profile: Option<&Profile>, rules: &Rules) -> HashMap<i64, Member> {
     let familiar = Familiar::of(games, rules);
     let mut out = HashMap::new();

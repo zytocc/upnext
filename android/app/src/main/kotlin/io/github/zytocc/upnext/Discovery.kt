@@ -13,18 +13,10 @@ import io.github.zytocc.upnext.core.Announcement
 import io.github.zytocc.upnext.core.Found
 import java.net.InetAddress
 
-/**
- * Computers announcing UpNext on the network, through Android's own mDNS
- * (`NsdManager`), so the app needs no multicast lock and no library of its
- * own. Everything reaches [onChange] on the main thread.
- *
- * Before Android 17, or with the Nearby devices permission, it lists every
- * computer found. On Android 17 and later without it ([LocalNetwork.held])
- * an app may only see what the person chose in the system's picker
- * (`DiscoveryRequest.FLAG_SHOW_PICKER`, [pick]), so [start] lists only the
- * computers chosen there before (`FLAG_USER_APPROVED_ONLY`), with no prompt.
- * Either way each computer found is looked up once, as before.
- */
+/** Computers announcing UpNext on the network, found with Android's own mDNS
+ * (`NsdManager`). [onChange] runs on the main thread. On Android 17 and later
+ * without the Nearby devices permission ([LocalNetwork.held]), [start] lists
+ * only the computers chosen in the system's picker ([pick]). */
 class Discovery(private val context: Context, private val onChange: (List<Found>) -> Unit) {
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val executor = ContextCompat.getMainExecutor(context)
@@ -45,8 +37,7 @@ class Discovery(private val context: Context, private val onChange: (List<Found>
      *  rather than listed as they announce themselves. */
     val picks: Boolean get() = LocalNetwork.held(context)
 
-    /** Whether the picker is showing. The picker may be a screen of its
-     *  own, so the screen behind keeps discovery running meanwhile. */
+    /** Whether the picker is showing. */
     var picking = false
         private set
 
@@ -55,12 +46,8 @@ class Discovery(private val context: Context, private val onChange: (List<Found>
         listen(if (picks) Mode.CHOSEN_BEFORE else Mode.ALL)
     }
 
-    /**
-     * Android 17 and later: the system's picker, where the person chooses
-     * one computer among those announcing UpNext. The chosen one is looked
-     * up like any other and stays listed; the picker remembers it, so the
-     * next [start] finds it again without asking.
-     */
+    /** Android 17 and later: the system's picker, where the person chooses one
+     * computer among those announcing UpNext. */
     fun pick() {
         if (nsd == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return
         listener?.let { l ->

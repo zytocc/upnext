@@ -1,7 +1,5 @@
-//! The recommended wishlist (docs/api/wishlist.md): the
-//! suggestions and the wishlist, adding a game, answering a suggestion and
-//! forgetting one. With the `wishlist` setting off it shows nothing and
-//! changes nothing, except that a row can still be deleted.
+//! The recommended wishlist (docs/api/wishlist.md): the suggestions and the
+//! wishlist, adding a game, answering a suggestion and forgetting one.
 
 use super::jobs::task_json;
 use super::players::Me;
@@ -25,7 +23,6 @@ fn turned_off() -> ApiError {
     ApiError::conflict("the wishlist is turned off (Settings › Picks)")
 }
 
-/// Suggestions and the wishlist, with what's behind them.
 #[utoipa::path(get, path = "/wishlist", tag = "library", operation_id = "wishlist_get",
     description = "Games you don't own: suggestions from your series waiting for an answer, and the wishlist (yours and your Steam wishlist's). With the `wishlist` setting off, `enabled` is false and the lists are empty.",
     responses((status = 200, body = Object, description = "`{enabled, suggested: [entry], wishlist: [entry], dismissed, owned_elsewhere, in_library, steam_account, task, rules {series_hours, min_positive, min_reviews, per_series}}`")))]
@@ -66,8 +63,6 @@ struct AddBody {
     name: Option<String>,
 }
 
-/// Puts a suggestion on the wishlist, or a game found by name. Answers with
-/// the wishlist as `GET` does.
 #[utoipa::path(post, path = "/wishlist", tag = "library", operation_id = "wishlist_add",
     description = "Puts a suggestion on the wishlist (`id`), or finds a game on Steam's store by name and adds it (`name`). Answers as `GET /wishlist`.",
     request_body = AddBody,
@@ -107,7 +102,6 @@ struct StateBody {
     state: String,
 }
 
-/// Answers a suggestion, or changes a wishlisted game's state.
 #[utoipa::path(put, path = "/wishlist/{id}", tag = "library", operation_id = "wishlist_set",
     description = "Answers a suggestion (Add to wishlist, Not interested, Owned elsewhere) or changes a wishlisted game's state. Answers as `GET /wishlist`.",
     params(("id" = i64, Path, description = "Wishlist entry id")),
@@ -129,7 +123,6 @@ async fn wishlist_put(State(state): State<AppState>, Me(me): Me, Path(id): Path<
     wishlist_get(State(state), Me(me)).await
 }
 
-/// Forgets one entry entirely: a collection may suggest it again.
 #[utoipa::path(delete, path = "/wishlist/{id}", tag = "library", operation_id = "wishlist_forget",
     description = "Forgets one entry entirely, so a series may suggest it again. Works with the wishlist turned off. Answers as `GET /wishlist`.",
     params(("id" = i64, Path, description = "Wishlist entry id")),

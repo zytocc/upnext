@@ -14,9 +14,8 @@ import { useActions } from './pad'
 /** The words "It's too ___" offers on a pad, where typing one is slow. */
 const TOO = ['long', 'short', 'slow', 'hard', 'grindy']
 
-/** One pick in big screen's lineup: the art and name open the game page, and
- *  under them Play, Not tonight and the ratings Good pick and Not a fit. X (or
- *  M) opens the rest: Play later, "It's too ___" and Never recommend this. */
+/** One pick in big screen's lineup. X (or M) opens the rest: Play later, "It's
+ * too ___" and Never recommend this. */
 export function BigPickCard({
   pick,
   number,

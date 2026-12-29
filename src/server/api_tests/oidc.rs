@@ -1,8 +1,5 @@
-//! Signing in through an identity provider, the whole
-//! flow against a `wiremock` provider with a test signing key: a new
-//! account makes a player and pairs the browser, a known one finds its
-//! player, a same-named one doesn't take anyone over, an armed link takes
-//! the next new account, the rules refuse, and signing out revokes.
+//! Signing in through an identity provider, the whole flow against a `wiremock`
+//! provider with a test signing key.
 
 use super::access::{Ask, LAN, ask};
 use super::*;
@@ -228,7 +225,7 @@ async fn an_armed_link_waits_for_a_confirmation_on_this_computer() {
     assert_eq!(app.players_as(&token.unwrap()).await["current"], json!(2));
 
     // Linking another account to player 1 signs out the browsers the old one
-    // signed in, and only those: a device paired with a code for them stays.
+    // signed in, and only those.
     let (_, old_browser) = app.sign_in_as(&idp, "u-first", json!({})).await;
     let old_browser = old_browser.unwrap();
     let paired = json!({ "name": "Alex's phone", "scope": "full", "player_id": 1, "pin": "1357" });

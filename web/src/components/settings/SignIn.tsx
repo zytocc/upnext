@@ -3,9 +3,7 @@ import type { Settings, SettingSource } from '../../types'
 import { Checkbox, InlineField, Row, Status } from './parts'
 import type { SaveFn } from './useSettingsSave'
 
-/** Why a sign-in field can't be changed here, or null when it can. These
- *  decide who gets in, so the server takes them only from the computer
- *  UpNext runs on, and the environment wins over the app. */
+/** Why a sign-in field can't be changed here, or null when it can. */
 function lockedBy(source: SettingSource, here: boolean): string | null {
   if (source === 'env') return 'Set in the environment.'
   if (!here) return 'Set only on the computer UpNext runs on, or in its environment.'
@@ -54,9 +52,9 @@ function Note({ children }: { children: ReactNode }) {
   return <p className="m-0 mt-1.5 max-w-[760px] text-[13.5px] text-dim">{children}</p>
 }
 
-/** Settings › Devices and API, for the household's first player:
- *  signing in with an identity provider, and the proxies whose
- *  forwarding headers UpNext believes. Both are off until set. */
+/** Settings › Devices and API, for the household's first player: signing in
+ * with an identity provider, and the proxies whose forwarding headers UpNext
+ * believes. */
 export function SignInRows({ s, save }: { s: Settings; save: SaveFn }) {
   const here = s.listen.this_computer
   const set = !!(s.oidc_issuer && s.oidc_client_id)

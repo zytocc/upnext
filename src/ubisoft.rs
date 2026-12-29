@@ -1,8 +1,6 @@
-//! Ubisoft Connect's installed games, on Windows. Ubisoft has no
-//! sign-in a program like UpNext may use, so its owned library can't be
-//! read; what is installed can. Ubisoft Connect keeps each install under
-//! `HKLM\SOFTWARE\Ubisoft\Launcher\Installs\<game id>` with its folder, and
-//! names it in Windows' Apps list as `Uplay Install <game id>`.
+//! Ubisoft Connect's installed games, on Windows. Ubisoft Connect keeps each
+//! install under `HKLM\SOFTWARE\Ubisoft\Launcher\Installs\<game id>` with its
+//! folder, and names it in Windows' Apps list as `Uplay Install <game id>`.
 
 use crate::db::ImportedGame;
 use crate::installs::{UninstallEntry, registry_path};
@@ -20,8 +18,7 @@ pub struct UbisoftInstall {
 }
 
 /// The games among Ubisoft Connect's install keys, `(game id, InstallDir)`,
-/// named from the Apps list, else by their folder. A key whose folder is
-/// gone is left out: Ubisoft Connect doesn't always remove it on uninstall.
+/// named from the Apps list, else by their folder.
 pub fn installed(installs: &[(String, String)], entries: &[UninstallEntry]) -> Vec<UbisoftInstall> {
     let mut out: Vec<UbisoftInstall> = vec![];
     for (id, dir) in installs {

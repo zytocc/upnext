@@ -25,8 +25,7 @@ interface Props {
   onUpdated?: (g: GameView) => void
 }
 
-/** The game detail panel. Every page opens games through this one component;
- *  pass `game` to open it and `null` to close it. */
+/** The game detail panel. */
 export function GameSheet({ game, onClose, onUpdated }: Props) {
   if (!game) return null
   // No key: opening another game while one is showing swaps it in place.
@@ -124,10 +123,9 @@ function SheetPanel({ game: initial, onClose, onUpdated }: { game: GameView; onC
   const saved = game.saved_at != null
   const busy = setStatus.isPending
 
-  // After a mark that ends something, the verdicts section offers a verdict,
-  // pre-filled from the mark. The offer waits for the form fetched
-  // after the mark: the editor keeps the answers it opens with, so a quick
-  // "Write a verdict" on the form from before the mark would open it blank.
+  // After a mark that ends something, the verdicts section offers a verdict. It
+  // waits for the form fetched after the mark: the editor keeps the answers it
+  // opens with, so an earlier form would open blank.
   const qc = useQueryClient()
   const [offerFor, setOfferFor] = useState<number | null>(null)
   // Only the latest mark's offer: an earlier one's fetch may land after it.
@@ -172,9 +170,7 @@ function SheetPanel({ game: initial, onClose, onUpdated }: { game: GameView; onC
         </button>
 
         <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
-          {/* Keyed, like the sections below that hold state of their own:
-              another game swapped in starts from its own art, not from the
-              fallback the last one's broken picture had moved to. */}
+          {/* Keyed, like the sections below that hold state of their own. */}
           <Hero key={game.id} game={game} shots={shots} selected={heroShot} onSelect={setShot} onExpand={setGallery} />
 
           <div className="flex flex-col gap-4 px-6 pb-10 pt-7 sm:px-10">

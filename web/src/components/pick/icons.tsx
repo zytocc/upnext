@@ -1,10 +1,8 @@
 import { cx } from '../../lib/format'
 
-/** Small inline icons from the design boards. All decorative (aria-hidden). */
+/** Small inline icons from the design boards. */
 
-/** Three cards in rank order: picks are chosen, not rolled. While
- *  `busy` they trade heights, as if being sorted into a lineup; the
- *  reduced-motion rule in index.css keeps them still. */
+/** Three cards in rank order: picks are chosen, not rolled. */
 export function CurateIcon({ className = 'h-5 w-5', busy = false }: { className?: string; busy?: boolean }) {
   const card = (x: number, scale: number) => (
     <rect

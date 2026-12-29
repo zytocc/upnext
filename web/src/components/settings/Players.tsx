@@ -224,11 +224,7 @@ function PlayerRow({
   )
 }
 
-/** Linking a player to an account at the identity provider:
- *  while "Link next sign-in" waits (ten minutes), a new account that
- *  signs in waits to be confirmed here as this player, with their PIN; it's
- *  never linked just for signing in first. Unlinking signs out the browsers
- *  that account signed in. */
+/** Linking a player to an account at the identity provider. */
 function SignInLink({ player, provider }: { player: Player; provider: string }) {
   const qc = useQueryClient()
   const toast = useToast()
@@ -335,8 +331,7 @@ function SignInLink({ player, provider }: { player: Player; provider: string }) 
   )
 }
 
-/** Your PIN: set, change or remove it. Asked for when someone switches to
- *  you, when your Hidden by me list opens, and when you are removed. */
+/** Your PIN: set, change or remove it. */
 function PinRow({ player }: { player: Player }) {
   const qc = useQueryClient()
   const toast = useToast()

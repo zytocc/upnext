@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// Routines: make one on the Profile, choose it on the Pick page, and
-// see the lineup and History say what it was picked for.
 test('make a routine and curate for it', async ({ page, request }) => {
   await page.goto('/profile#routines')
   const section = page.locator('#routines')

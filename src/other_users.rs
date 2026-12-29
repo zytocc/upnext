@@ -1,18 +1,14 @@
-//! Other users of the computer UpNext runs on. Steam and Heroic each keep
-//! one sign-in per user, so a second player's own is usually in their own
-//! home folder, which UpNext, running as the first player's user, never
-//! looks in by itself. Setup lists such folders for a player to choose;
-//! finding one only checks that the files are there, and nothing in it is
-//! read until a player picks it.
+//! Other users of this computer. Steam and Heroic keep one sign-in per user, so
+//! a second player's own is usually in their own home folder.
 
 use std::path::{Path, PathBuf};
 
 /// Profiles Windows keeps beside the users' own, which belong to nobody.
 const SHARED: [&str; 4] = ["Public", "Default", "Default User", "All Users"];
 
-/// The home folders of this computer's other users: those in `users_dirs`
-/// when it's given (as tests give it), else those beside this user's own
-/// ([`home_roots`]). A folder this user can't list is skipped.
+/// The home folders of this computer's other users: those in `users_dirs` when
+/// it's given (as tests give it), else those beside this user's own
+/// ([`home_roots`]).
 pub fn homes(users_dirs: Option<&[PathBuf]>) -> Vec<PathBuf> {
     let own = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from);
     if let Some(roots) = users_dirs {
@@ -27,14 +23,9 @@ pub fn homes(users_dirs: Option<&[PathBuf]>) -> Vec<PathBuf> {
     homes_under(&home_roots(&own), &own)
 }
 
-/// Where the other users' homes are: the folder holding this user's own
-/// when that is a folder of homes (`/home`, `/Users`, `C:\Users`), and
-/// only that, since the other users' homes are beside it. Otherwise, on
-/// Linux, `/home`, for a service user whose home is elsewhere
-/// (`/var/lib/upnext`). The folder holding any other home (`/` for
-/// `/root`) holds no one's, so it isn't looked in. The end-to-end server's
-/// home is in a folder of homes of its own, so it never looks at the real
-/// `/home` of the machine it runs on.
+/// Where the other users' homes are: the folder holding this user's own when
+/// that is a folder of homes (`/home`, `/Users`, `C:\Users`), else `/home` on
+/// Linux.
 fn home_roots(own: &Path) -> Vec<PathBuf> {
     let homes_folder =
         |p: &&Path| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| ["home", "users"].iter().any(|h| n.eq_ignore_ascii_case(h)));
@@ -87,9 +78,7 @@ mod tests {
         assert_eq!(homes_under(&roots, &root.join("you")), [root.join("alex"), root.join("sam")]);
     }
 
-    /// Only a folder of homes is looked in, never `/` or `/var/lib`; a
-    /// home that is in one is looked beside alone, so a home in a folder of
-    /// homes elsewhere (as the end-to-end server's is) never adds `/home`.
+    /// Only a folder of homes is looked in, never `/` or `/var/lib`.
     #[test]
     fn only_folders_of_homes_are_looked_in() {
         let service = if cfg!(target_os = "linux") { vec![PathBuf::from("/home")] } else { vec![] };

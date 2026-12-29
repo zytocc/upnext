@@ -13,9 +13,8 @@ function dismissed(): boolean {
   }
 }
 
-/** One line under the request box while the profile has nothing you said in
- *  it: the first-run questions are where first picks get good. Until plan
- *  8's wizard asks them on the first run. */
+/** One line under the request box while the profile has nothing you said in it:
+ * the first-run questions are where first picks get good. */
 export function TuneNudge() {
   const [hidden, setHidden] = useState(dismissed)
   const sources = useQuery({ queryKey: ['taste-sources'], queryFn: api.tasteSources, staleTime: 60_000, enabled: !hidden })

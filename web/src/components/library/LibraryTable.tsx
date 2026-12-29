@@ -16,9 +16,8 @@ interface Column {
   className?: string
 }
 
-// Between 768 and 1023 px the table must fit the page without scrolling in
-// its box, and there the rating's column would push it past the edge; the
-// sort menu still sorts by it.
+// Between 768 and 1023 px the table must fit the page without scrolling in its
+// box, and there the rating's column would push it past the edge.
 const RATING_CELL = 'md:max-lg:hidden'
 // Other backlog players' headline needs the room only wide screens have.
 const BACKLOG_CELL = 'max-xl:hidden'
@@ -40,8 +39,8 @@ const COLUMNS: Column[] = [
 const TD = 'border-b border-line-soft py-3 pr-4 align-middle'
 const NUM = 'text-right font-mono text-[11.5px]'
 
-/** Table view. Every header is a sort button; clicking the active one flips it. */
-/** One row. Memoised: opening a game re-renders the page, not every row. */
+/** Table view. */
+/** One row. */
 const TableRow = memo(function TableRow({
   g,
   linuxActive,

@@ -1,11 +1,5 @@
-//! A made-up library for trying UpNext without a real one
-//! (`upnext mock-library`): about a hundred real games with details written
-//! by hand in `tests/fixtures/mock-library.json`, playtimes and dates that
-//! give a spread of statuses (staples, played through, shelved, abandoned,
-//! untouched), a taste profile, and a second player with a small Steam
-//! account of their own. Nothing in it comes from anyone's
-//! library, so it can be committed and shared, and machines with no real
-//! library, such as CI and development containers, use it.
+//! A made-up library for trying UpNext without a real one (`upnext
+//! mock-library`).
 
 use crate::db::PlayerId;
 use crate::db::{AddedGame, Db, DetailsRow, HideScope, HltbRow, ImportedGame, NewDiaryRow, Override, ReviewRow, now};
@@ -70,14 +64,13 @@ struct Game {
     /// The store: steam (default), or epic or gog through Heroic.
     #[serde(default)]
     s: Option<String>,
-    /// The launcher, when it isn't Steam or Heroic: `epic` (the Epic
-    /// sign-in, with playtime), `origin` or `uplay` (installed, read on
-    /// Windows), or `manual` (a list typed in, saved as Settings saves it).
+    /// The launcher, when it isn't Steam or Heroic: `epic` (the Epic sign-in,
+    /// with playtime), `origin` or `uplay` (installed, read on Windows), or
+    /// `manual`.
     #[serde(default)]
     l: Option<String>,
-    /// Where a game added from no store is from ("RPCS3"), which makes it
-    /// one, added as the Library's Add a game does; `a` 0 when Steam has
-    /// no match for it.
+    /// Where a game added from no store is from ("RPCS3"), which makes it one,
+    /// added as the Library's Add a game does.
     #[serde(default)]
     fr: Option<String>,
     y: i32,
@@ -181,9 +174,8 @@ pub struct Seeded {
     pub routines: usize,
 }
 
-/// Steam's controller support for a made-up game, guessed from its genres
-/// the way it tends to go: strategy is played with a mouse, simulations and
-/// RPGs often take a pad in part, and the rest fully.
+/// Steam's controller support for a made-up game, guessed from its genres the
+/// way it tends to go.
 fn controller_support(genres: &[String]) -> Option<String> {
     let has = |g: &str| genres.iter().any(|x| x.eq_ignore_ascii_case(g));
     if has("Strategy") {
@@ -225,8 +217,7 @@ fn fill(db: &Db, two_players: bool) -> Result<Seeded> {
         installed: g.d.is_some_and(|d| d <= 60),
         playtime_minutes: if g.s.is_none() || g.l.as_deref() == Some("epic") { Some(g.m.unwrap_or(0)) } else { None },
         last_played: g.d.filter(|_| g.m.unwrap_or(0) > 0).map(|d| t - d * DAY).unwrap_or(0),
-        // Play links as sync makes them, so a Play button has somewhere to
-        // go; the EA app's, the Epic launcher's and games added by hand have none.
+        // Play links as sync makes them, so a Play button has somewhere to go.
         run_url: match (launcher(g).as_str(), g.s.as_deref()) {
             ("steam", _) => Some(format!("steam://run/{}", g.a)),
             // Heroic names Epic's runner legendary.
@@ -387,8 +378,7 @@ fn fill(db: &Db, two_players: bool) -> Result<Seeded> {
 }
 
 /// The mock library's snapshot of other players' backlog verdicts, as the
-/// service would publish it: `tests/fixtures/verdicts/mock/` is a copy the
-/// end to end run's fake service serves.
+/// service would publish it.
 pub fn verdicts_snapshot() -> Result<crate::verdicts::format::Snapshot> {
     let lib: Library = serde_json::from_str(LIBRARY).context("reading the mock library")?;
     crate::verdicts::format::write_snapshot(verdicts::DATE, &verdicts::all(&lib.games)?)
@@ -415,9 +405,9 @@ fn second_player(db: &Db, sam: PlayerId, second: &SecondPlayer, ids: &BTreeMap<S
     Ok(())
 }
 
-/// Three weeks of a made-up play diary, switched on: an hour or so on
-/// weeknight evenings with the games being played now, and three-hour
-/// weekend evenings that start with a co-op game. Returns the rows written.
+/// Three weeks of a made-up play diary, switched on: an hour or so on weeknight
+/// evenings with the games being played now, and three-hour weekend evenings
+/// that start with a co-op game.
 fn diary(db: &Db, t: i64) -> Result<usize> {
     use chrono::{Datelike, TimeZone};
     let games = db.all_games(PlayerId::FIRST)?;
@@ -527,8 +517,6 @@ mod tests {
         assert!(seed(&db).is_err(), "never into a library that has games");
     }
 
-    /// `--one-player`: the first player alone, with their whole profile and
-    /// nothing from the second player.
     #[test]
     fn the_mock_library_can_have_one_player() {
         let dir = tempfile::tempdir().unwrap();

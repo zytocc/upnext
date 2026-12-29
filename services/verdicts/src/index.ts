@@ -1,7 +1,5 @@
-// UpNext's backlog verdicts service: a Cloudflare Worker
-// with a D1 database for verdicts and an R2 bucket for the daily snapshot.
-// `docs/VERDICTS.md` is the contract it follows; `README.md` beside this
-// folder says how to run, test and deploy it.
+// UpNext's backlog verdicts service: a Cloudflare Worker with a D1 database for
+// verdicts and an R2 bucket for the daily snapshot.
 
 import { admin } from "./admin";
 import * as api from "./api";
@@ -12,9 +10,8 @@ import { dayOf } from "./util";
 
 const SNAPSHOT_FILE = /^\/(verdicts\.json|verdicts-(summary|all)-\d{4}-\d{2}-\d{2}\.jsonl\.gz)$/;
 
-// The snapshot's files, served from R2 under the same address as the
-// endpoint, so UpNext's one `verdicts_url` setting covers both. An
-// unchanged manifest costs one small request with `If-None-Match`.
+// The snapshot's files, served from R2 under the same address as the endpoint,
+// so UpNext's one `verdicts_url` setting covers both.
 async function file(req: Request, env: Env, name: string): Promise<Response> {
   const obj = await env.SNAPSHOTS.get(name, { onlyIf: req.headers });
   if (!obj) return new Response("Not found", { status: 404 });

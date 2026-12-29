@@ -1,8 +1,5 @@
-//! Find hidden gems: the AI rates the games in the gem pool that
-//! it hasn't rated yet (or rated with an older prompt, or all of them on a
-//! refresh) on how little-known the studio is, how rare the mechanics are
-//! and how odd the play is, many games per call (`discovery::gems`). Off
-//! unless asked for: it uses the LLM.
+//! Find hidden gems: the AI rates the games in the gem pool that have no rating
+//! from this prompt yet, many per call (`discovery::gems`).
 
 use super::{Opt, Pass};
 use crate::db::{AiKind, Failure, GameView};

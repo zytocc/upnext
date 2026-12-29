@@ -37,7 +37,7 @@ export function windowName(id: string, label: string, backend?: string): string 
   return label
 }
 
-/** "the session", "the week", "Fable's week": a window mid-sentence. The Codex CLI's session is "the 5-hour window". */
+/** "the session", "the week", "Fable's week": a window mid-sentence. */
 export function windowNoun(id: string, backend?: string): string {
   if (id === 'session') return backend === CODEX ? 'the 5-hour window' : 'the session'
   if (id === 'week') return 'the week'

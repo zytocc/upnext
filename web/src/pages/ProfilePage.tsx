@@ -38,7 +38,7 @@ export function ProfilePage() {
     [qc],
   )
 
-  /** Run a change, then refresh; a failure is a toast. Resolves to whether it worked. */
+  /** Run a change, then refresh; a failure is a toast. */
   const run = async (what: string, f: () => Promise<unknown>, done?: string): Promise<boolean> => {
     try {
       await f()

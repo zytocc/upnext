@@ -144,7 +144,6 @@ fn a_dislike_or_hard_no_is_never_a_way_in() {
     assert!(puzzle("Baba Is You"), "only one other puzzle game played");
 }
 
-/// A pick line-up from New to you, without the AI: three games, no way in twice.
 #[tokio::test]
 async fn new_to_me_without_ai_spans_three_ways_in() {
     let (_dir, db, cfg) = library(LIBRARY);
@@ -185,8 +184,7 @@ async fn new_to_me_without_ai_spans_three_ways_in() {
 
 /// Every roll without AI keeps the spread, whatever its little chance:
 /// Unpacking and Monument Valley are only ever a way into puzzle games, so
-/// never both picks. The one turned away is a spare, and stands for nothing
-/// until it's a pick, so Dorfromantik and Florence still fit.
+/// never both picks.
 #[test]
 fn every_roll_without_ai_keeps_the_spread() {
     let four = ["Unpacking", "Monument Valley", "Florence", "Dorfromantik", "Inscryption"];
@@ -237,7 +235,6 @@ fn every_roll_without_ai_keeps_the_spread() {
     assert!(puzzle_spares > 0, "the puzzle game turned away is kept as a spare");
 }
 
-/// Too few ways in for the lineup: no lineup, rather than one that repeats.
 #[tokio::test]
 async fn too_few_ways_in_say_so_rather_than_repeat_one() {
     let few: Vec<Spec> =
@@ -287,10 +284,6 @@ fn answer(picks: &'static [&'static str]) -> Answer {
     })
 }
 
-/// With the AI: only New to you's games are listed, each with what it's a
-/// way into, and two picks that are only a way into one thing are asked
-/// again. Slay the Spire and Monster Train are both deckbuilders, but each
-/// is a way into something else too, so they may share a lineup.
 #[tokio::test]
 async fn new_to_me_with_ai_asks_again_for_two_of_one_way_in() {
     let (_dir, db, cfg) = library(LIBRARY);
@@ -329,7 +322,6 @@ async fn new_to_me_with_ai_asks_again_for_two_of_one_way_in() {
     assert!(asked[1].prompt.contains("(Monument Valley) is a way into puzzle games, which another pick already is"), "{}", asked[1].prompt);
 }
 
-/// An explicit mode works without the words, and too few games say why.
 #[tokio::test]
 async fn too_few_new_games_say_so() {
     let (_dir, db, cfg) = library(&LIBRARY[..6]);

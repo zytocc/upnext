@@ -1,9 +1,5 @@
-// A stand-in for the backlog verdicts service (services/verdicts),
-// served by fake-llm.mjs under /verdicts: it keeps verdicts in memory, one
-// per key and game, so the end-to-end test sends and takes one down without
-// a real service, and serves the mock library's snapshot
-// (tests/fixtures/verdicts/mock/) as the daily one. GET /verdicts/_seen says
-// what it holds and how often the snapshot was asked for, for the tests.
+// A stand-in for the backlog verdicts service (services/verdicts), served by
+// fake-llm.mjs under /verdicts.
 import { readFileSync } from 'node:fs'
 
 const SNAPSHOT = new URL('../../tests/fixtures/verdicts/mock/', import.meta.url)

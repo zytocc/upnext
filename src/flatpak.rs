@@ -1,12 +1,4 @@
-//! Running inside a Flatpak (`contrib/flatpak/`). The
-//! sandbox shows UpNext the home folder at its real path but lets it write
-//! only to the app's own folder, `~/.var/app/<id>`, where Flatpak also points
-//! the XDG folders, so UpNext's data, settings and cache land there with no
-//! change. A few things need to know: Claude Code, which keeps its program
-//! and sign-in under the home folder, is given the app's folder as its home
-//! instead; "Add to Steam" can't write Steam's files, which the sandbox
-//! shows read-only, so it says how to add UpNext in Steam instead; and
-//! setup says where UpNext runs and what it can see.
+//! Running inside a Flatpak (`contrib/flatpak/`).
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -45,9 +37,7 @@ pub fn get() -> Option<&'static Flatpak> {
 }
 
 /// Inside a Flatpak, `flatpak run` sets `FLATPAK_ID` and puts the sandbox's
-/// description at `/.flatpak-info` (`info`); both are needed, so a variable
-/// left in the environment of a program started from a Flatpak app's
-/// terminal isn't taken for one.
+/// description at `/.flatpak-info` (`info`).
 fn detect(var: impl Fn(&str) -> Option<OsString>, info: &Path) -> Option<Flatpak> {
     let id = var("FLATPAK_ID")?.into_string().ok()?;
     if id.is_empty() || id.contains(['/', '\\']) || id.starts_with('.') || !info.is_file() {
@@ -62,15 +52,6 @@ fn detect(var: impl Fn(&str) -> Option<OsString>, info: &Path) -> Option<Flatpak
 const DROPPED: &str = "UPNEXT_DROPPED_CERT_ENV";
 
 /// The certificate variables the sandbox can't follow, with their values.
-/// Flatpak passes the host's environment through, so an `SSL_CERT_FILE` or
-/// `SSL_CERT_DIR` set on the host (for a company's proxy, say) can name a
-/// file or folder the sandbox doesn't show. rustls then reads only that,
-/// finds no certificates and refuses to make any HTTPS client ("No CA
-/// certificates were loaded from the system"), which stops `upnext serve`.
-/// Without the variable it reads the runtime's own certificates. A file
-/// that can be opened, or a list of folders of which one can be read, is
-/// kept, since rustls reads what it can there. Only the restart, which is
-/// for Unix, uses it outside the tests.
 #[cfg_attr(not(unix), allow(dead_code))]
 fn unreadable_cert_env(var: impl Fn(&str) -> Option<OsString>) -> Vec<(&'static str, OsString)> {
     let mut dropped = vec![];
@@ -88,10 +69,7 @@ fn unreadable_cert_env(var: impl Fn(&str) -> Option<OsString>) -> Vec<(&'static 
     dropped
 }
 
-/// Whether every certificate variable the marker names is still unset. The
-/// marker passes on to programs UpNext starts, and to a terminal opened
-/// from it, where the variable may be set again or nothing was dropped, and
-/// then there's nothing to say.
+/// Whether every certificate variable the marker names is still unset.
 fn still_dropped(marker: &str, var: impl Fn(&str) -> Option<OsString>) -> bool {
     let named: Vec<&str> = ["SSL_CERT_FILE", "SSL_CERT_DIR"]
         .into_iter()
@@ -100,8 +78,7 @@ fn still_dropped(marker: &str, var: impl Fn(&str) -> Option<OsString>) -> bool {
     !named.is_empty() && named.iter().all(|k| var(k).is_none())
 }
 
-/// "SSL_CERT_FILE=/etc/company/ca.pem", for the log. Unix only outside the
-/// tests, like `unreadable_cert_env`.
+/// "SSL_CERT_FILE=/etc/company/ca.pem", for the log.
 #[cfg_attr(not(unix), allow(dead_code))]
 fn describe(dropped: &[(&str, OsString)]) -> String {
     dropped.iter().map(|(k, v)| format!("{k}={}", v.to_string_lossy())).collect::<Vec<_>>().join(", ")
@@ -109,10 +86,8 @@ fn describe(dropped: &[(&str, OsString)]) -> String {
 
 /// Inside a Flatpak, starts this program again without the certificate
 /// variables the sandbox can't follow (`unreadable_cert_env`). A running
-/// program can't remove its own environment variables without `unsafe`, so
-/// it runs itself again with them removed; called first thing, before any
-/// thread or client exists. Returns only when nothing needs removing, or
-/// when starting again failed, and then the HTTPS clients fail as before.
+/// program can't remove its own environment variables without `unsafe`, so it
+/// runs itself again with them removed.
 #[cfg(unix)]
 pub fn restart_without_unreadable_cert_env() {
     use std::os::unix::process::CommandExt;
@@ -184,8 +159,6 @@ mod tests {
         assert_eq!(detect(env(&[("FLATPAK_ID", "io.github.zytocc.UpNext")]), &info), None, "no home folder");
     }
 
-    /// A host's certificate file or folder the sandbox doesn't show is
-    /// dropped; one it can read is kept.
     #[test]
     fn certificate_variables_the_sandbox_cant_read_are_dropped() {
         let dir = tempfile::tempdir().unwrap();
@@ -216,7 +189,6 @@ mod tests {
         );
     }
 
-    /// The warning is logged only while what the marker names is still unset.
     #[test]
     fn the_drop_is_logged_only_while_the_variable_is_gone() {
         let set = |names: &'static [&'static str]| move |k: &str| names.contains(&k).then(|| OsString::from("/etc/ssl/ca.pem"));

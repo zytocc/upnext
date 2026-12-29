@@ -1,11 +1,7 @@
-//! The recommended wishlist: games you don't own,
-//! suggested from the series you've played (Collections' missing entries)
-//! or read from your Steam wishlist, with the store's data fetched for them
-//! the way enrich fetches it for the library. Never a game you own, one
-//! Steam's store has no page for, one you said Not interested to, or a hard
-//! no. The table is `db::wishlist`, the job the `wishlist` pass
-//! (`enrich::sources::wishlist`), the API `server::wishlist`. The
-//! `wishlist` setting switches all of it.
+//! The recommended wishlist: games you don't own, suggested from the series
+//! you've played (Collections' missing entries) or read from your Steam
+//! wishlist, with the store's data fetched for them the way enrich fetches it
+//! for the library.
 
 use crate::db::PlayerId;
 use crate::db::{Db, GameView, NewWish, Status, StoreFacts, WishRow, WishSource, WishState, edition_of, loose_key};
@@ -28,10 +24,8 @@ pub const GOOD_REVIEWS: i64 = 50;
 pub const PER_SERIES: usize = 3;
 pub const MAX_SUGGESTED: usize = 30;
 
-/// The library title a game you don't own would be: the same Steam appid,
-/// or the same name on any copy, editions included ("Dishonored -
-/// Definitive Edition" is the Dishonored you have, and "The Witcher 3:
-/// Complete Edition" the "The Witcher 3: Wild Hunt - Complete Edition").
+/// The library title a game you don't own would be: the same Steam appid, or
+/// the same name on any copy, editions included.
 pub fn owned_as<'a>(games: &'a [GameView], appid: Option<u32>, name: &str) -> Option<&'a GameView> {
     if let Some(a) = appid
         && let Some(g) = games.iter().find(|g| g.appid == Some(a))
@@ -143,9 +137,8 @@ pub struct Candidate {
     pub year: Option<i32>,
 }
 
-/// Every candidate from the collections, most-played series first, then
-/// oldest first within a series. Entries without a Steam appid on Wikidata
-/// are left out: they can't be checked against the store or rated.
+/// Every candidate from the collections, most-played series first, then oldest
+/// first within a series.
 pub fn candidates(collections: &[Collection], games: &[GameView], profile: Option<&Profile>, rows: &[WishRow]) -> Vec<Candidate> {
     let known: std::collections::HashSet<u32> = rows.iter().map(|r| r.appid).collect();
     let mut out: Vec<Candidate> = vec![];
@@ -175,8 +168,7 @@ pub fn candidates(collections: &[Collection], games: &[GameView], profile: Optio
     out
 }
 
-/// Whether the store data lets a game be suggested: a game on Steam's store,
-/// rated well by enough players, and not a hard no. Err says why not.
+/// Whether the store data lets a game be suggested.
 pub fn judge(f: &StoreFacts, profile: Option<&Profile>) -> std::result::Result<(), String> {
     if f.details_checked && f.type_.is_none() {
         return Err("Steam's store has no page for it".into());
@@ -201,9 +193,7 @@ pub fn judge(f: &StoreFacts, profile: Option<&Profile>) -> std::result::Result<(
     Ok(())
 }
 
-/// What a sync found: games on the wishlist table that are in the library
-/// now. Each leaves the wishlist; the game page says "From your wishlist"
-/// when it was on it. Returns the names.
+/// What a sync found: games on the wishlist table that are in the library now.
 pub fn settle(db: &Db, p: PlayerId, games: &[GameView]) -> Result<Vec<String>> {
     let mut found = vec![];
     for r in db.wishlist_rows(p)?.into_iter().filter(|r| r.state != WishState::InLibrary) {
@@ -237,12 +227,9 @@ pub struct SteamChanges {
     pub left: usize,
 }
 
-/// Mirrors the Steam wishlist into the table, read-only: a game on it is on
-/// the wishlist (a suggestion of the same game becomes it, so it's never
-/// suggested), and one taken off it that only came from Steam is dropped
-/// as Not interested. Games you own are left out. `names` are the store's
-/// names for appids new to the table. A Steam account's wishlist is its
-/// owner's, `p`, and `games` their library.
+/// Mirrors the Steam wishlist into the table, read-only. A game on it is on the
+/// wishlist, and one taken off it that only came from Steam is dropped as Not
+/// interested.
 pub fn mirror_steam(
     db: &Db,
     p: PlayerId,
@@ -296,11 +283,7 @@ pub fn mirror_steam(
     Ok(out)
 }
 
-/// Fetches what the store tables lack for one game you don't own: the
-/// review summary, store details and Steam's tags (SteamSpy), in that
-/// order, stopping after the reviews when `rated_only` and they don't make
-/// a suggestion. Art is fetched in batches (`fetch_art`). Returns the facts
-/// as stored after.
+/// Fetches what the store tables lack for one game you don't own.
 pub async fn fetch_facts(db: &Db, p: PlayerId, clients: &Clients, appid: u32, rated_only: bool) -> Result<StoreFacts> {
     let have = db.store_facts(&[appid])?.remove(&appid).unwrap_or_default();
     if !have.reviews_checked {
@@ -331,7 +314,6 @@ pub async fn fetch_facts(db: &Db, p: PlayerId, clients: &Clients, appid: u32, ra
 }
 
 /// Cover art and screenshots for games you don't own, 100 per request.
-/// An appid the store has no art for is stored empty, so it isn't asked again.
 pub async fn fetch_art(db: &Db, clients: &Clients, appids: &[u32]) -> Result<usize> {
     let mut found = 0;
     for chunk in appids.chunks(100) {
@@ -411,12 +393,7 @@ pub enum AddError {
     Other(#[from] anyhow::Error),
 }
 
-/// A game added by name (`POST /api/wishlist` with `name`): found on
-/// Steam's store, checked against the library and put on the wishlist,
-/// with its store data fetched (not HowLongToBeat; the job does that).
-/// Someone is waiting, so each request is tried once (`http::quick`): when
-/// Steam doesn't answer, they hear so at once, and the background job
-/// keeps the long backoff.
+/// A game added by name (`POST /api/wishlist` with `name`).
 pub async fn add_by_name(db: &Db, p: PlayerId, clients: &Clients, games: &[GameView], name: &str) -> std::result::Result<i64, AddError> {
     crate::http::quick(add_by_name_now(db, p, clients, games, name)).await
 }

@@ -1,7 +1,5 @@
-//! Games added by hand from no store: a game in an emulator, one played
-//! only with a mod, a VR game from a headset's own store. What a player
-//! types is checked here before the database keeps it (`db::added`); the
-//! routes are in `server::stores` (docs/api/added-games.md).
+//! Games added by hand from no store: a game in an emulator, one played only
+//! with a mod, a VR game from a headset's own store.
 
 use crate::db::{AddedGame, Refused};
 use serde::Deserialize;
@@ -18,9 +16,8 @@ const MAX_URL_CHARS: usize = 2_000;
 /// The most hours a game can have been played, far past any real count.
 const MAX_HOURS: f64 = 100_000.0;
 
-/// The schemes a Play link may use: the launchers' own, which the desktop
-/// app opens (`desktop::launcher_link`). Nothing that runs a program or
-/// opens a file, since anyone who may change the library sets these.
+/// The schemes a Play link may use: the launchers' own, which the desktop app
+/// opens (`desktop::launcher_link`).
 pub const PLAY_SCHEMES: [&str; 5] = ["steam", "heroic", "goggalaxy", "com.epicgames.launcher", "uplay"];
 
 /// A game as the Add a game form sends it.
@@ -77,8 +74,7 @@ fn link(s: Option<&str>, what: &str, schemes: &[&str], allowed: &str) -> Result<
 }
 
 impl AddedBody {
-    /// What the database keeps, or why it won't. `today` is the date it is
-    /// now, so a last-played date can't be in the future.
+    /// What the database keeps, or why it won't.
     pub fn checked(&self, today: chrono::NaiveDate) -> Result<AddedGame, Refused> {
         let name = tidy(Some(&self.name)).ok_or_else(|| Refused("give the game a name".into()))?;
         if name.chars().count() > MAX_NAME_CHARS {

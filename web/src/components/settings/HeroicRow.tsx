@@ -4,9 +4,7 @@ import type { Settings, SetupInfo } from '../../types'
 import { Row, Status } from './parts'
 import { OtherUsersFolders } from '../setup/OtherUsersFolders'
 
-/** `setup`: the wizard's, which it already holds. Settings holds none, so
- *  the row asks for it there, and only at the computer UpNext runs on, the
- *  one place the server lists other users' folders. */
+/** `setup`: the wizard's, which it already holds. */
 export function HeroicRow({ s, setup }: { s: Settings; setup?: SetupInfo }) {
   const own = useQuery({
     queryKey: ['setup'],

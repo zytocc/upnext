@@ -1,7 +1,5 @@
-//! Each player's store connections and accounts, and AI accounts, with who
-//! they are offered to (`docs/players.md`, "Offering and choosing accounts"). Only
-//! an account's owner changes its sharing, renames or removes it; each
-//! player turns on the ones offered to them.
+//! Each player's store connections and accounts, and AI accounts, with who they
+//! are offered to (`docs/players.md`, "Offering and choosing accounts").
 
 use super::access::Caller;
 use super::players::{Me, Who};
@@ -30,10 +28,8 @@ fn bad(e: anyhow::Error) -> ApiError {
     ApiError::bad(e.to_string())
 }
 
-/// Refuse a SteamID another player's Steam connection already names, the
-/// first player's own reading this computer's when it names none: an
-/// account is whoever linked it, so a second player can't take
-/// someone else's library and hours by typing their SteamID.
+/// Refuse a SteamID another player's Steam connection already names, the first
+/// player's own reading this computer's when it names none.
 pub(crate) fn steam_id_free(state: &AppState, me: PlayerId, steam_id: &str) -> Result<(), ApiError> {
     let Ok(wanted) = crate::config::validate_setting("steam_id", steam_id) else {
         // A bad value is refused where it's saved, with that check's reason.
@@ -65,7 +61,6 @@ pub(crate) fn steam_id_free(state: &AppState, me: PlayerId, steam_id: &str) -> R
     Ok(())
 }
 
-/// [`steam_id_free`] for a connection's settings.
 fn steam_id_free_in(state: &AppState, me: PlayerId, settings: &Map<String, Value>) -> Result<(), ApiError> {
     match settings.get("steam_id").and_then(Value::as_str) {
         Some(id) if !id.trim().is_empty() => steam_id_free(state, me, id),

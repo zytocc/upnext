@@ -6,8 +6,7 @@ import { useToast } from '../useToast'
 import { bodyOf, fieldsOf, useAddedChanged, type Fields } from './addedGame'
 import { errorText } from '../../lib/errors'
 
-/** Places a game from no store often comes from, offered as the player types.
- *  An emulator's or console's name also finds the box art on libretro. */
+/** Places a game from no store often comes from, offered as the player types. */
 const PLACES = ['RPCS3', 'shadPS4', 'PCSX2', 'DuckStation', 'PPSSPP', 'Dolphin', 'Cemu', 'RetroArch', 'Meta Quest', 'SteamVR']
 
 /** Add a game from no store, or change one added before (`editing`). */

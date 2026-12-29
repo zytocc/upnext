@@ -1,9 +1,6 @@
-//! The first-run questions: your most-played games to choose
-//! favorites from, then quick questions on what you love, your hard nos,
-//! your sessions, who you play with and the play diary. The answers are the
-//! same statements the profile page writes, so picks read them at once.
-//! The setup wizard asks them, and they are also a flow of their own,
-//! "Tune your profile" on the profile page.
+//! The first-run questions: your most-played games to choose favorites from,
+//! then quick questions on what you love, your hard nos, your sessions, who you
+//! play with and the play diary.
 
 use super::{Subject, SubjectChoice, hard_no_matches, most_played, subject_choices};
 use crate::config::Config;
@@ -15,9 +12,8 @@ use std::collections::HashMap;
 
 /// Most-played games offered as covers.
 pub const MOST_PLAYED: usize = 12;
-/// With fewer games than this past 2 hours, the first question becomes a
-/// search of the library (a new account, or only Heroic's Epic and Amazon
-/// games, which report no playtime).
+/// With fewer games than this past 2 hours, the first question becomes a search
+/// of the library.
 pub const FEW_PLAYED: usize = 6;
 /// Genres and themes offered as loves, the ones most of your games have.
 const LOVED_TAGS: usize = 18;

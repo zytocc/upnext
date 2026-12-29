@@ -1,8 +1,4 @@
-//! Where the AI CLIs and the programs they need run from: as set when the
-//! setting is a path, else on `PATH`, else in the folders their installers
-//! use. Configuration names the programs (`claude_bin`, `codex_bin`,
-//! `copilot_bin`);
-//! `Config::claude_program`, `process.rs` and the AI CLIs find them here.
+//! Where the AI CLIs and the programs they need run from.
 
 use std::path::PathBuf;
 
@@ -16,12 +12,9 @@ pub enum Found {
     Usual,
 }
 
-/// Where `name` runs from: itself when it's a path, else the first match
-/// on `PATH`, else the folders the Claude and Codex installers use
-/// ([`usual_folders`]). The path is as given or as found, not made canonical.
-///
-/// `PATH` is the one the process started with, so a program installed while
-/// UpNext runs is found only in those folders.
+/// Where `name` runs from: itself when it's a path, else the first match on
+/// `PATH`, else the folders the Claude and Codex installers use
+/// ([`usual_folders`]). `PATH` is the one the process started with.
 pub fn find_program(name: &str) -> Option<(PathBuf, Found)> {
     if name.contains(['/', '\\']) {
         return std::path::Path::new(name).is_file().then(|| (PathBuf::from(name), Found::AsSet));
@@ -51,12 +44,8 @@ fn usual_folders(homes: &[PathBuf], windows: Vec<PathBuf>) -> Vec<PathBuf> {
 }
 
 /// The folders Windows installers put the AI CLIs and Node.js in, from the
-/// environment (`var`): npm's global folder (`claude.cmd`, `codex.cmd`,
-/// `copilot.cmd`), the Codex app's command line, WinGet's links
-/// (`copilot.exe` from `winget install GitHub.Copilot`), and Node.js, whose
-/// `node.exe` npm's scripts need. A program started outside a terminal may
-/// not have them on its `PATH`, and one started before they were installed
-/// never does.
+/// environment (`var`). A program started outside a terminal may not have them
+/// on its `PATH`, and one started before they were installed never does.
 fn windows_folders(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Vec<PathBuf> {
     let under = |name: &str, rel: &[&str]| var(name).map(|v| rel.iter().fold(PathBuf::from(v), |p, r| p.join(r)));
     [
@@ -71,12 +60,7 @@ fn windows_folders(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Vec<Path
     .collect()
 }
 
-/// [`find_program`]'s search through `on_path`, then `usual`. On Windows
-/// (`windows`) a name without an extension is `name.exe`, else `name.cmd`
-/// or `name.bat`, and every folder is searched for the `.exe` before any
-/// `.cmd`: the native Claude Code install wins over an npm one wherever each
-/// is on `PATH`. npm's extensionless `claude` beside its `claude.cmd` is a
-/// shell script, which Windows can't run, so it's never the answer there.
+/// [`find_program`]'s search through `on_path`, then `usual`.
 fn find_in(name: &str, on_path: &[PathBuf], usual: &[PathBuf], windows: bool) -> Option<(PathBuf, Found)> {
     let names: Vec<String> = if windows && std::path::Path::new(name).extension().is_none() {
         ["exe", "cmd", "bat"].iter().map(|e| format!("{name}.{e}")).collect()

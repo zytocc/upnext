@@ -1,6 +1,4 @@
-//! One game, and the library a game at a time: the filtered list, a game's
-//! page with its status, ending and series, Play later, and the Second
-//! Chance page.
+//! One game, and the library a game at a time.
 
 use super::errors::checked_reasons;
 use super::jobs::task_json;
@@ -56,9 +54,8 @@ async fn next_in_series(State(state): State<AppState>, Me(me): Me, Path(id): Pat
         if !c.members.iter().any(|g| g.id == id) {
             return None;
         }
-        // Members are in play order (side stories last): the first unplayed
-        // one after the game you beat, else the series' own next pick.
-        // Spin-offs and tools aren't "the next one".
+        // Members are in play order (side stories last): the first unplayed one
+        // after the game you beat, else the series' own next pick.
         let side: Vec<i64> = c.guide.as_ref().map(|g| g.side.iter().map(|s| s.id).collect()).unwrap_or_default();
         let unplayed =
             |g: &&crate::db::GameView| matches!(g.status, Status::Untouched | Status::Sampled) && g.id != id && !side.contains(&g.id);
@@ -332,7 +329,6 @@ fn set_later(state: &AppState, me: PlayerId, id: i64, saved: bool) -> ApiResult<
     Ok(Json(state.db.game(me, id)?.expect("just checked")))
 }
 
-/// Saved games, most recently saved first.
 #[utoipa::path(get, path = "/play-later", tag = "games",
     description = "Saved games, most recently saved first, without review texts, per-source tags and screenshots.",
     responses((status = 200, body = Vec<crate::db::GameView>)))]

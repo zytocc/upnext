@@ -1,17 +1,13 @@
-//! What the taste profile can talk about, and how each reads in a sentence.
-//!
-//! A subject is written `facet:<scale>:<value>` (a review-tag value),
-//! `tag:<Steam tag>`, `length:<short|medium|long>` or `text:<your words>`.
-//! Only the review-tag values and tags listed here can become patterns, so a
-//! pattern always has a sentence that reads well ("You drift away from games
-//! with heavy grind"); likes and dislikes can be about any of them, or about
-//! words of your own.
+//! What the taste profile can talk about, and how each reads in a sentence. A
+//! subject is `facet:<scale>:<value>`, `tag:<Steam tag>`,
+//! `length:<short|medium|long>` or `text:<your words>`. Only the values and
+//! tags listed here can become patterns, so a pattern always has a sentence
+//! that reads well.
 
 use crate::review_tags;
 
 /// Review-tag values that say something about taste, with the noun phrase a
-/// pattern uses. Middle values ("Steady pace", "Some learning curve") are
-/// left out: they're what most games are.
+/// pattern uses.
 pub const FACETS: &[(&str, &str)] = &[
     ("difficulty:easy", "easy games"),
     ("difficulty:hard", "hard games"),
@@ -64,8 +60,7 @@ pub const FACETS: &[(&str, &str)] = &[
 ];
 
 /// Genre and theme tags (Steam's names, which store genres share), with the
-/// noun phrase a pattern uses. Tags about looks, sound or the store
-/// ("Pixel Graphics", "Great Soundtrack", "Early Access") aren't here.
+/// noun phrase a pattern uses.
 pub const TAGS: &[(&str, &str)] = &[
     ("Action", "action games"),
     ("Adventure", "adventure games"),
@@ -239,8 +234,7 @@ impl Subject {
         }
     }
 
-    /// As a pattern's sentence says it: "games with heavy grind". None for
-    /// subjects patterns aren't drawn from.
+    /// As a pattern's sentence says it: "games with heavy grind".
     pub fn phrase(&self) -> Option<&'static str> {
         match self {
             Subject::Facet(f) => FACETS.iter().find(|(k, _)| k == f).map(|(_, p)| *p),
@@ -279,10 +273,7 @@ pub fn aspect_reason(aspect: &str) -> &'static str {
     }
 }
 
-/// What a game can be loved for, as a favorite's reasons: what players
-/// praise about it ("the story"), then its moods and what it asks of you,
-/// then its strongest tags. Aspects that are only ever complaints (bugs,
-/// monetization) aren't reasons.
+/// What a game can be loved for, as a favorite's reasons.
 pub fn aspect_why(aspect: &str) -> Option<&'static str> {
     Some(match aspect {
         "combat" => "the combat",

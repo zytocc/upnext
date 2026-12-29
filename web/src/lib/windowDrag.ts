@@ -27,15 +27,13 @@ export const windowDrag = {
   },
 }
 
-/** What makes a top bar move the window: pressing anywhere on it but its
- *  links, buttons and fields and moving, or a double click to maximize or
- *  restore. Nothing in a browser. */
+/** What makes a top bar move the window. */
 export function useWindowDrag(): Partial<typeof windowDrag> {
   return frameOs() ? windowDrag : {}
 }
 
-/** Move the window once the pointer has moved a little with the button down
- *  on a bar, wherever it has got to by then. Returns the cleanup. */
+/** Move the window once the pointer has moved a little with the button down on
+ * a bar, wherever it has got to by then. */
 export function trackDrag() {
   const move = (e: MouseEvent) => {
     if (!down) return

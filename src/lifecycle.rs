@@ -1,7 +1,4 @@
-//! Where a started game stands: whether it has an ending, whether
-//! it's one of your staples, and the status UpNext works out when you haven't
-//! set one. All of it is computed when the library is read, from playtime,
-//! last played, HowLongToBeat and tags, against [`StatusRules`].
+//! Where a started game stands.
 
 use crate::db::{Override, Status};
 use crate::review_tags::ReviewTags;
@@ -11,11 +8,10 @@ use serde::{Deserialize, Serialize};
 const DAY: i64 = 86_400;
 
 /// Played to this share of its HowLongToBeat main story, a game was likely
-/// finished: people beat games faster than the average, and a game left just
-/// short of its main story's time read as abandoned without this (2026-10-01).
+/// finished.
 const LIKELY_FINISHED: f64 = 0.8;
 
-/// The settings the statuses follow. The defaults match `config::SETTINGS`.
+/// The settings the statuses follow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StatusRules {
     /// Under this much playtime a game is sampled; at or above, played.
@@ -48,14 +44,7 @@ pub enum Kind {
 }
 
 /// Tags for games with no end state, each with how high among a game's tags
-/// (strongest first) it has to be to count. HowLongToBeat can't tell these
-/// games apart: it has a main-story time for nearly all of them (a
-/// shooter's short campaign, a strategy game's campaign, hundreds of hours
-/// for an MMO). The ranks come from a real library: further down, a tag is often
-/// a side mode or a passing feature. Titanfall 2, whose campaign is the
-/// point, has "Hero Shooter" 17th; Cult of the Lamb has "Colony Sim" 9th;
-/// Fallout 4 and Skyrim have "Sandbox" 15th and 14th; Arkham Knight has
-/// "Fighting" 10th. IGDB's names for the same things are included.
+/// (strongest first) it has to be to count.
 const ENDLESS_TAGS: &[(&str, usize)] = &[
     // What the game is, wherever it shows in the strongest 15.
     ("RTS", 15),
@@ -96,23 +85,18 @@ const ENDLESS_TAGS: &[(&str, usize)] = &[
     ("Sandbox", 5),
 ];
 
-/// For a game HowLongToBeat has no main-story time for, one of these among
-/// its 3 strongest tags makes it endless (the first rule;
-/// further down, "Multiplayer" is often a co-op mode of a story game).
+/// For a game HowLongToBeat has no main-story time for, one of these among its
+/// 3 strongest tags makes it endless.
 const UNTIMED_ENDLESS_TAGS: &[&str] = &["Multiplayer", "PvP", "Online PvP", "Simulation"];
 
-/// Store categories for playing against others. A game with one of these
-/// and no "Single-player" is played for its matches. Co-op isn't one: games
-/// like Split Fiction are co-op only and have an ending.
+/// Store categories for playing against others.
 const VERSUS_CATEGORIES: &[&str] = &["MMO", "PvP", "Online PvP"];
 
 fn has(list: &[String], names: &[&str]) -> bool {
     list.iter().any(|t| names.iter().any(|n| t.eq_ignore_ascii_case(n)))
 }
 
-/// Whether a game has an ending, from what UpNext knows about it: its tags
-/// (strongest first), its store categories, its HowLongToBeat main story and
-/// what the reviews say. The game page's switch overrides this.
+/// Whether a game has an ending, from what UpNext knows about it.
 pub fn infer_kind(tags: &[String], categories: &[String], hltb_main: Option<f64>, review_tags: Option<&ReviewTags>) -> Kind {
     let ranked = ENDLESS_TAGS.iter().any(|(name, within)| tags.iter().take(*within).any(|t| t.eq_ignore_ascii_case(name)));
     let versus_only = has(categories, VERSUS_CATEGORIES) && !has(categories, &["Single-player"]);
@@ -173,9 +157,7 @@ pub struct Standing {
     pub second_try: bool,
 }
 
-/// The status of one title at `now`. Anything you set wins, except that
-/// playing a game after marking it Shelved, Abandoned or Burnt out undoes
-/// the mark. Otherwise UpNext infers only Playing, Shelved and Abandoned.
+/// The status of one title at `now`.
 pub fn classify(f: &Facts, rules: &StatusRules, now: i64) -> Standing {
     let staple = !f.not_game && f.playtime_known && f.playtime_minutes >= rules.staple_hours * 60;
     let stand = |status: Status, mark: Option<Override>| Standing {
@@ -253,9 +235,8 @@ pub fn classify(f: &Facts, rules: &StatusRules, now: i64) -> Standing {
     if known && now - f.last_played < rules.shelve_after_days * DAY {
         return stand(Status::Playing, None);
     }
-    // Played to near its main story or past it, it was likely finished, or
-    // it's a game people play far past its ending; no known length counts
-    // as short of it.
+    // Played to near its main story or past it, it was likely finished, or it's
+    // a game people play far past its ending.
     let under_story = f.hltb_main.is_none_or(|h| (f.playtime_minutes as f64) < LIKELY_FINISHED * h * 60.0);
     if f.kind == Kind::Endless || staple || !under_story {
         return stand(Status::Played, None);
@@ -282,11 +263,7 @@ pub enum Offer {
     Session,
 }
 
-/// Whether picks can offer a game, and how. Out: Playing (you're playing
-/// it), Burnt out during its break, Beat it, Not for me, a played game with
-/// an ending that's no staple (likely finished), an abandoned game turned
-/// down since it was abandoned (Still no on the Second Chance page counts),
-/// and one whose reviews since say what stopped you is `still_the_same`.
+/// Whether picks can offer a game, and how.
 pub fn offer(status: Status, kind: Kind, staple: bool, rejections: u32, still_the_same: bool) -> Option<Offer> {
     match status {
         Status::Untouched | Status::Sampled => Some(Offer::New),
@@ -361,8 +338,8 @@ pub struct StopReasons {
 /// Why a game was stopped: reason codes and a note.
 pub type CheckedReasons = (Vec<String>, Option<String>);
 
-/// Check reason codes and a note as typed: known codes only, each once, in
-/// the menu's order; a blank note is none. Returns None when both are empty.
+/// Check reason codes and a note as typed: known codes only, each once, in the
+/// menu's order; a blank note is none.
 pub fn check_reasons(codes: &[String], note: Option<&str>) -> Result<Option<CheckedReasons>> {
     if let Some(bad) = codes.iter().find(|c| !REASONS.iter().any(|r| r.code == c.as_str())) {
         let known: Vec<&str> = REASONS.iter().map(|r| r.code).collect();

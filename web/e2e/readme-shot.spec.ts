@@ -1,12 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
-// The README's screenshot, docs/images/pick.png: the Pick page after
-// Curate on the mock library, at 1280 px and 1.25x, so 1600 × 1125. It runs
-// only with UPNEXT_README_SHOT=1, on a machine that reaches Steam's image
-// servers: the mock library's games are real ones, so their covers load from
-// there, and CI and development containers often can't reach them. It fails rather than save
-// a shot of name cards. Nothing in it comes from anyone's own library.
+// The README's screenshot, docs/images/pick.png: the Pick page after Curate on
+// the mock library, at 1280 px and 1.25x, so 1600 × 1125. It runs only with
+// UPNEXT_README_SHOT=1, on a machine that reaches Steam's image servers: the
+// mock library's games are real ones, so their covers load from there, and CI
+// and development containers often can't reach them.
 const out = fileURLToPath(new URL('../../docs/images/pick.png', import.meta.url))
 // Big screen's, for the Flatpak's store listing, at a
 // Steam Deck's 1280 × 800, taken the same way.
@@ -74,9 +73,8 @@ test.describe('README', () => {
   })
 })
 
-// The same page at twice the README's scale, 3200 × 2250, for the site's
-// hero on wide and high-density screens. It goes under test-results, which
-// git ignores; site/README.md says how the site's WebP copies are made from it.
+// The same page at twice the README's scale, 3200 × 2250, for the site's hero
+// on wide and high-density screens.
 test.describe('site', () => {
   test.use({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2.5, reducedMotion: 'reduce' })
 

@@ -1,8 +1,7 @@
 import { cx } from '../../lib/format'
 import { possessive } from '../../lib/players'
 
-/** A player's PIN typed into a form: when removing them, or binding a
- *  token or a device to them, which acts as them with no PIN after. */
+/** A player's PIN typed into a form. */
 export function PinField({ name, value, onChange, className }: { name: string; value: string; onChange: (pin: string) => void; className?: string }) {
   return (
     <label className={cx('flex max-w-[260px] flex-col gap-1 text-[13.5px] text-dim', className)}>

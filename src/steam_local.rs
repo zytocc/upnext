@@ -1,15 +1,15 @@
 //! Steam library from the local Steam client's cache files, with no API key:
 //!
 //! - `config/loginusers.vdf`            -> SteamID64 of the most recent account
-//! - `appcache/packageinfo.vdf`         -> owned packages and their appids (binary KV),
-//!   for the account signed in last
-//! - `steamapps/appmanifest_<appid>.acf` -> which account installed a game (`LastOwner`)
-//! - `appcache/appinfo.vdf`             -> app name + type (binary KV, string table)
-//! - `userdata/<account>/config/localconfig.vdf` -> playtime and last played (text VDF)
-//! - `config/libraryfolders.vdf`        -> installed appids (text VDF)
+//! - `appcache/packageinfo.vdf`         -> owned packages (binary KV), for the
+//!                                         account signed in last
+//! - `steamapps/appmanifest_<appid>.acf` -> which account installed a game
+//! - `appcache/appinfo.vdf`             -> app name + type (binary KV)
+//! - `userdata/<account>/config/localconfig.vdf` -> playtime and last played
+//! - `config/libraryfolders.vdf`        -> installed appids
 //!
-//! Formats are undocumented; parsing mirrors SteamKit2 (appinfo v29,
-//! packageinfo v28) and is defensive: unknown magic = clear error.
+//! The formats are undocumented; parsing mirrors SteamKit2 (appinfo v29,
+//! packageinfo v28), and an unknown magic is a clear error.
 
 use crate::db::ImportedGame;
 use anyhow::{Context, Result, bail};
@@ -20,15 +20,14 @@ const APPINFO_V28: u32 = 0x07_56_44_28;
 const APPINFO_V29: u32 = 0x07_56_44_29;
 const PACKAGEINFO_V28: u32 = 0x06_56_55_28;
 
-/// How deep a cache file's objects may nest. Steam's own files stay under
-/// ten levels; the cap keeps a damaged or crafted file from overflowing the
-/// stack, which would abort the whole server rather than fail one read.
+/// How deep a cache file's objects may nest. Steam's own stay under ten levels;
+/// the cap keeps a crafted file from overflowing the stack, which would abort
+/// the server.
 const MAX_DEPTH: usize = 64;
 
-/// The most keys appinfo.vdf's string table may hold. Steam's table is the
-/// set of distinct key names, some thousands; each entry costs a `String`
-/// (24 bytes) even when empty, so a file of nothing but NULs could otherwise
-/// cost 24 times its own size before anything else is checked.
+/// The most keys appinfo.vdf's string table may hold. Each costs a `String` (24
+/// bytes) even when empty, so a file of NULs could otherwise cost 24 times its
+/// size.
 const MAX_STRINGS: usize = 1 << 20;
 
 // ---------------------------------------------------------------------------
@@ -42,9 +41,8 @@ pub fn find_steam_dir(explicit: Option<&Path>) -> Option<PathBuf> {
 }
 
 /// Folders the Steam client may be in, most likely first: the `steam_dir`
-/// setting, then on Windows the folder Steam records in the registry (it
-/// can be on any drive), the places under `HOME` ([`home_steam_dirs`]),
-/// and Program Files (x86).
+/// setting, the registry's on Windows, the places under `HOME`
+/// ([`home_steam_dirs`]) and Program Files (x86).
 pub fn steam_dir_candidates(explicit: Option<&Path>) -> Vec<PathBuf> {
     let mut candidates: Vec<PathBuf> = explicit.map(Path::to_path_buf).into_iter().collect();
     // Tests never read the Steam client of the machine they run on, so they
@@ -75,8 +73,7 @@ fn home_steam_dirs(home: &Path) -> [PathBuf; 5] {
 }
 
 /// The Steam client's folder in each of `homes` that has one, for setup to
-/// offer (`other_users`). Only whether its app cache and login file are
-/// there is checked.
+/// offer (`other_users`).
 pub fn steam_dirs_in(homes: &[PathBuf]) -> Vec<PathBuf> {
     homes.iter().filter_map(|home| first_steam_dir(home_steam_dirs(home))).collect()
 }
@@ -109,8 +106,7 @@ fn registry_dir(root: &winreg::RegKey, key: &str, value: &str) -> Option<PathBuf
     registry_path(&raw)
 }
 
-/// A folder as the registry holds it. `SteamPath` uses forward slashes
-/// (`c:/program files (x86)/steam`); they become the platform's own.
+/// A folder as the registry holds it.
 #[cfg(any(windows, test))]
 fn registry_path(raw: &str) -> Option<PathBuf> {
     let raw = raw.trim();
@@ -155,9 +151,8 @@ pub fn parse_text_vdf(text: &str) -> Result<Vdf> {
     parse_text(text, false)
 }
 
-/// `parse_text_vdf` for a file UpNext will write back: a `}` with no `{`
-/// before it, or a map the file never closes, is an error rather than the
-/// end of what's read, so nothing after it can be lost in the rewrite.
+/// `parse_text_vdf` for a file UpNext will write back: an unbalanced `}` or an
+/// unclosed map is an error, so nothing after it can be lost in the rewrite.
 pub fn parse_text_vdf_strict(text: &str) -> Result<Vdf> {
     parse_text(text, true)
 }
@@ -301,8 +296,7 @@ impl<'a> Cursor<'a> {
     }
 }
 
-/// Parse one binary KV object. `strings` is the appinfo v29 key table; when
-/// `None`, keys are inline null-terminated strings.
+/// Parse one binary KV object.
 fn parse_binary_kv(c: &mut Cursor, strings: Option<&[String]>, depth: usize) -> Result<Vdf> {
     if depth > MAX_DEPTH {
         bail!("binary VDF nested more than {MAX_DEPTH} levels deep at {}", c.pos);
@@ -368,8 +362,7 @@ fn parse_appinfo(data: &[u8]) -> Result<HashMap<u32, AppInfo>> {
             let count = sc.u32()? as usize;
             // The count comes from the file: every string takes at least its
             // terminating NUL, so a count beyond the bytes left is damage, as
-            // is one far beyond any real table. The table grows as strings
-            // are read rather than being reserved from the count up front.
+            // is one far beyond any real table.
             if count > sc.remaining() {
                 bail!("appinfo.vdf's string table claims {count} strings in {} bytes", sc.remaining());
             }
@@ -459,10 +452,9 @@ pub struct LocalSteam {
     pub steam_id: String,
     pub games: Vec<ImportedGame>,
     pub skipped_non_games: usize,
-    /// Whether `games` is the account's whole library. Only the account
-    /// signed in last has its licenses in the client's cache; another is
-    /// read from what it played and installed, so a sync mustn't take a
-    /// game it lacks as gone.
+    /// Whether `games` is the account's whole library. Only the account signed
+    /// in last has its licenses in the client's cache, so for another a sync
+    /// mustn't take a missing game as gone.
     pub whole_library: bool,
 }
 
@@ -480,8 +472,7 @@ pub fn is_test_app(name: &str) -> bool {
         || crate::heroic::is_demo_title(name)
 }
 
-/// Appids installed in any Steam library folder (libraryfolders.vdf). The Web
-/// API does not report install state, so API syncs overlay this.
+/// Appids installed in any Steam library folder (libraryfolders.vdf).
 pub fn installed_appids(steam_dir: &Path) -> HashSet<u32> {
     std::fs::read_to_string(steam_dir.join("config/libraryfolders.vdf")).map(|t| parse_libraryfolders(&t)).unwrap_or_default()
 }
@@ -506,8 +497,7 @@ fn library_folders(text: &str) -> Vec<(Option<PathBuf>, Vec<u32>)> {
 }
 
 /// Who installed each installed app: the SteamID64 in its app manifest's
-/// `LastOwner`, or `None` when the manifest is missing, unreadable or says
-/// `0`. A folder without a path is taken to be the Steam folder itself.
+/// `LastOwner`, or `None` when the manifest is missing, unreadable or says `0`.
 fn installed_owners(steam_dir: &Path) -> HashMap<u32, Option<String>> {
     let text = std::fs::read_to_string(steam_dir.join("config/libraryfolders.vdf")).unwrap_or_default();
     let mut owners = HashMap::new();
@@ -526,15 +516,10 @@ fn installed_owners(steam_dir: &Path) -> HashMap<u32, Option<String>> {
 }
 
 /// Games hidden in the Steam client, for the account `steam_id` (SteamID64).
-/// The current client keeps its Hidden collection in the cloud-storage file
-/// (`user-collections.hidden`, whose value is a JSON string with `added` and
-/// `removed` appids); older ones mark `"Hidden" "1"` per app in
-/// sharedconfig.vdf. Both are read; a file that's missing or unreadable adds
-/// nothing, since hiding is a preference, not something a sync needs.
-///
-/// Where the current client keeps the collection
-/// is from memory of its format and waits on a check against a real Steam
-/// folder; until then, a folder with neither file hides nothing.
+/// The current client keeps them in the cloud-storage file
+/// (`user-collections.hidden`); older ones mark `"Hidden" "1"` per app in
+/// sharedconfig.vdf. Both are read, and a missing or unreadable file adds
+/// nothing.
 pub fn hidden_appids(steam_dir: &Path, steam_id: &str) -> HashSet<u32> {
     let Some(account_id) = steam_id.parse::<u64>().ok().and_then(|id| id.checked_sub(76561197960265728)) else {
         return HashSet::new();
@@ -619,12 +604,9 @@ pub fn read_library(steam_dir: &Path, steam_id: Option<&str>) -> Result<LocalSte
         .and_then(|id| id.checked_sub(76561197960265728))
         .with_context(|| format!("{steam_id:?} isn't a SteamID64 (a 17-digit number starting 7656)"))?;
 
-    // packageinfo.vdf caches the licenses of the account signed in to the
-    // client, whoever asks, so with two accounts on one client the second
-    // was given the first's games (B-STORES-8). It is read only for the
-    // account loginusers.vdf lists as the most recent, or when it lists
-    // none. Another account has what its own localconfig.vdf says it
-    // played, and what it installed itself.
+    // Packageinfo.vdf caches the licenses of the account signed in to the
+    // client, whoever asks. It is read only for the account loginusers.vdf
+    // lists as the most recent, or when it lists none.
     let users = crate::steam::login_users_in(steam_dir);
     let whole_library = users.first().is_none_or(|u| u.steam_id == steam_id);
     let cache = "couldn't read the Steam client's cache";
@@ -648,10 +630,8 @@ pub fn read_library(steam_dir: &Path, steam_id: Option<&str>) -> Result<LocalSte
     Ok(LocalSteam { steam_id, games, skipped_non_games: skipped, whole_library })
 }
 
-/// Games from what the caches say: everything owned (installed games the
-/// caller counts as owned included) or played that appinfo calls a game,
-/// minus test apps; `installed` marks which are on this computer. Returns
-/// the games (sorted by name) and how many apps were skipped as non-games.
+/// Games from what the caches say: everything owned or played that appinfo
+/// calls a game, minus test apps; `installed` marks which are on this computer.
 fn assemble(
     owned: HashSet<u32>,
     info: &HashMap<u32, AppInfo>,
@@ -703,12 +683,7 @@ fn assemble(
 pub(crate) mod tests {
     use super::*;
 
-    /// Two accounts on one Steam client: the first's licenses (Portal,
-    /// Portal 2) in the package cache, which is the signed-in account's,
-    /// each account's own play time (the first played Portal 2, the second
-    /// Celeste), and two installed games, Portal 2 by the first and Hades
-    /// by the second. `signed_in` is the account loginusers.vdf marks as
-    /// the most recent; `licences` are the cache's appids.
+    /// Two accounts on one Steam client.
     pub(crate) fn two_accounts(root: &Path, signed_in: &str, licences: &[u32]) {
         let write = |rel: &str, bytes: &[u8]| {
             let p = root.join(rel);
@@ -757,7 +732,7 @@ pub(crate) mod tests {
         Bad,
     }
 
-    /// Binary KV body. With `table`, keys are i32 indices into it (appinfo v29).
+    /// Binary KV body.
     fn kv(entries: &[(&'static str, V)], table: Option<&mut Vec<&'static str>>, out: &mut Vec<u8>) {
         let mut table = table;
         for (k, v) in entries {
@@ -943,7 +918,6 @@ pub(crate) mod tests {
         assert!(parse_libraryfolders("not { vdf").is_empty());
     }
 
-    /// Both places the client keeps hidden games.
     #[test]
     fn reads_the_games_hidden_in_steam() {
         let dir = tempfile::tempdir().unwrap();
@@ -1022,10 +996,6 @@ pub(crate) mod tests {
         assert_eq!(got, [("Portal", false, Some(90)), ("Portal 2", true, Some(0))]);
     }
 
-    /// B-STORES-8: with two accounts on one Steam client, each is read as
-    /// its own. The signed-in one has the package cache's games; the other
-    /// has what it played and installed, and is marked as a part of its
-    /// library. Neither gets a game the other installed.
     #[test]
     fn each_account_on_one_steam_client_gets_its_own_games() {
         let dir = tempfile::tempdir().unwrap();
@@ -1059,8 +1029,6 @@ pub(crate) mod tests {
         assert!(read_library(root, Some("76561198000000003")).unwrap().games.is_empty());
     }
 
-    /// One account on the client keeps every installed game, whoever its
-    /// manifest names (a game lent through Family Sharing, say).
     #[test]
     fn one_account_keeps_every_installed_game() {
         let dir = tempfile::tempdir().unwrap();
@@ -1073,8 +1041,6 @@ pub(crate) mod tests {
         assert_eq!(names, ["Hades", "Portal", "Portal 2"]);
     }
 
-    /// A number smaller than a SteamID64's base, as tests and typos give,
-    /// is an error rather than an overflow.
     #[test]
     fn a_short_steam_id_is_an_error() {
         let dir = tempfile::tempdir().unwrap();
@@ -1099,7 +1065,6 @@ pub(crate) mod tests {
         assert_eq!(find_steam_dir(Some(dir.path())).as_deref(), Some(dir.path()), "the setting wins over any other install");
     }
 
-    /// Steam from the Snap Store keeps its folder under the snap's own home.
     #[test]
     fn the_snap_steam_is_found() {
         let home = tempfile::tempdir().unwrap();

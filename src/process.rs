@@ -1,30 +1,15 @@
-//! Starting other programs: the AI CLIs (`claude`, `codex`) and the GOG
-//! login window. Every child process goes through [`command`] or
-//! [`Launch::command`].
+//! Starting other programs: the AI CLIs and the GOG login window. Every child
+//! goes through [`command`] or [`Launch::command`].
 //!
-//! On Windows a console program started from a program with no console (the
-//! app, `upnext-app.exe`) opens a console window of its own, which flashes up
-//! for every AI call. Children are started with `CREATE_NO_WINDOW`, which
-//! stops that and changes nothing else: a GUI child (the GOG window) still
-//! shows its window, and pipes work as before.
-//!
-//! An npm install on Windows gives `claude.cmd`, a batch file, rather than
-//! `claude.exe`. Windows runs a batch file through `cmd.exe`, which can't
-//! take an argument with a line break in it (Rust refuses to try), caps the
-//! whole command line at 8,191 characters, and survives being killed in
-//! place of the program it started. So a `.cmd` that npm wrote is read, and
-//! what it would start (`claude.exe`, or `node` with a script) is started
-//! directly with the same arguments. Any other batch file is run as it is;
-//! [`Launch::batch`] says so, and `claude_cli` then passes the system
-//! prompt in a file instead of on the command line.
-//!
-//! An AI CLI can be a launcher for another program: npm's `codex` is a
-//! Node script that runs the native Codex as its child. Killing only the
-//! launcher when a call times out or a job is canceled would leave Codex
-//! working on the turn, spending the plan. So [`Launch::command`] starts the
-//! CLI in a process group of its own on Unix, and [`feed`] and [`output`]
-//! kill the whole group, or on Windows the whole process tree, when they
-//! give up on it.
+//! - On Windows, a console program started from the app would flash a console
+//!   window, so children start with `CREATE_NO_WINDOW`.
+//! - An npm install on Windows gives `claude.cmd`, which `cmd.exe` runs. It
+//!   can't take an argument with a line break and survives being killed. So
+//!   npm's shim is read, and what it would start is started directly. Any
+//!   other batch file runs as it is ([`Launch::batch`]).
+//! - An AI CLI can be a launcher for another program, which would go on
+//!   spending the plan after a timeout. So [`feed`] and [`output`] kill the
+//!   whole process group, or on Windows the process tree.
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -80,9 +65,8 @@ impl Launch {
         Launch { program: node, args: vec![target.into_os_string()], batch: false }
     }
 
-    /// The command for this launch, with its leading arguments, set up as
-    /// [`command`] sets every child up, and on Unix in a process group of
-    /// its own, so that [`feed`] and [`output`] can kill what it starts too.
+    /// The command for this launch, with its leading arguments, set up by
+    /// [`command`], and on Unix in a process group of its own.
     pub fn command(&self) -> tokio::process::Command {
         let mut cmd = command(&self.program);
         cmd.args(&self.args);
@@ -127,10 +111,8 @@ pub enum RunError {
     TimedOut,
 }
 
-/// Run `cmd` with no input, read what it prints and wait for it to exit,
-/// all within `timeout`: the short status commands of the AI CLIs
-/// (`--version`, `auth status`, `/usage`). The child goes with the
-/// returned future, so a timeout kills it and what it started ([`Tree`]).
+/// Run `cmd` with no input, read what it prints and wait for it to exit, all
+/// within `timeout`.
 pub async fn output(mut cmd: tokio::process::Command, timeout: std::time::Duration) -> Result<std::process::Output, RunError> {
     cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     let mut tree = Tree::new(cmd.spawn().map_err(RunError::Start)?);
@@ -141,10 +123,9 @@ pub async fn output(mut cmd: tokio::process::Command, timeout: std::time::Durati
     }
 }
 
-/// A child, and everything it starts. Dropped before the child has been
-/// waited for (a timeout, a canceled job), it kills them all, not only the
-/// child as `kill_on_drop` does: on Unix the process group the child leads
-/// ([`Launch::command`]), on Windows the process tree under it.
+/// A child, and everything it starts. Dropped before the child has been waited
+/// for (a timeout, a canceled job), it kills them all, not only the child as
+/// `kill_on_drop` does.
 struct Tree {
     child: tokio::process::Child,
     /// The child's id, kept: Tokio forgets it once the child has exited,
@@ -185,10 +166,7 @@ impl Drop for Tree {
     }
 }
 
-/// Kill the process group `pid` leads. It was started with
-/// `process_group(0)`, so its group's id is its own; a group outlives its
-/// leader while any of its processes run, so this reaches them even after
-/// the child has exited.
+/// Kill the process group `pid` leads.
 #[cfg(unix)]
 fn kill_tree(pid: u32) {
     // Never 1, which `kill` reads as every process there is.
@@ -196,9 +174,7 @@ fn kill_tree(pid: u32) {
     let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
 }
 
-/// Kill the process tree under `pid`, with `taskkill /T`. It finds the tree
-/// through the child, so it runs, and is waited for, while the child is
-/// still alive, before `kill_on_drop` ends it.
+/// Kill the process tree under `pid`, with `taskkill /T`.
 #[cfg(windows)]
 fn kill_tree(pid: u32) {
     use std::os::windows::process::CommandExt;
@@ -226,14 +202,10 @@ pub enum FeedError {
     TimedOut,
 }
 
-/// Write `input` to a child started with piped stdin, stdout and stderr,
-/// read what it prints, and wait for it to exit, all within `timeout`. The
-/// write is inside the timeout and runs beside the reads: a child that
-/// doesn't read its input fills the pipe (64 KB on Linux), and a write
-/// made on its own before the timeout starts would then never end. The
-/// child goes with the returned future, so a timeout, or a caller that
-/// drops the future (a canceled job), kills it and what it started
-/// ([`Tree`]).
+/// Write `input` to a child, read what it prints and wait for it to exit, all
+/// within `timeout`. The write runs beside the reads: a child that doesn't read
+/// its input fills the pipe, and the write would never end. Dropping the future
+/// kills the child and what it started ([`Tree`]).
 pub async fn feed(child: tokio::process::Child, input: &[u8], timeout: std::time::Duration) -> Result<std::process::Output, FeedError> {
     use tokio::io::AsyncWriteExt;
     let mut tree = Tree::new(child);
@@ -264,12 +236,8 @@ fn is_native(path: &Path) -> bool {
     has_extension(path, &["exe", "com"])
 }
 
-/// The program an npm (or pnpm) `.cmd` shim starts, from its text, with
-/// the shim in `dir`. The shim's last line runs
-/// `"%dp0%\node_modules\…\claude.exe" %*` (or `"%_prog%" "%dp0%\…\cli.js" %*`
-/// for a script; pnpm writes `%~dp0` for `%dp0%`). The target is the last
-/// quoted path under the shim's folder on a line that passes `%*` on, other
-/// than a `node.exe`.
+/// The program an npm (or pnpm) `.cmd` shim starts, from its text, with the
+/// shim in `dir`.
 fn shim_target(text: &str, dir: &Path) -> Option<PathBuf> {
     let line = text.lines().find(|l| l.contains("%*"))?;
     let before_args = &line[..line.find("%*")?];
@@ -289,9 +257,6 @@ fn shim_target(text: &str, dir: &Path) -> Option<PathBuf> {
 mod tests {
     use super::*;
 
-    /// The shims npm 10 writes (its cmd-shim 7.0.0) for the native package
-    /// (`bin/claude.exe`, Claude Code 2.x) and for a package whose bin is a
-    /// node script (older Claude Code, Codex).
     #[test]
     fn npm_shims_name_what_they_start() {
         let dir = Path::new("npm");
@@ -320,8 +285,7 @@ mod tests {
         assert_eq!(shim_target("\"%dp0%\\\" %*", dir), None);
     }
 
-    /// A shim is replaced by what it starts, when that exists; a batch file
-    /// that isn't a shim, or whose target is gone, runs as it is.
+    /// A shim is replaced by what it starts, when that exists.
     #[test]
     fn launches() {
         let dir = tempfile::tempdir().unwrap();
@@ -354,8 +318,6 @@ mod tests {
         }
     }
 
-    /// Only a script with no `node.exe` found is missing Node.js; the
-    /// program itself, or a script with a node, is not.
     #[test]
     fn node_missing_only_for_a_script_without_node() {
         let script = Launch { program: "node".into(), args: vec!["cli.js".into()], batch: false };
@@ -403,9 +365,8 @@ mod tests {
         }
     }
 
-    /// A stand-in CLI that starts a program of its own, as npm's `codex`
-    /// starts the native Codex, and waits for it: its path, and the file it
-    /// writes that program's id to.
+    /// A stand-in CLI that starts a program of its own, as npm's `codex` starts
+    /// the native Codex, and waits for it.
     #[cfg(target_os = "linux")]
     fn launcher(dir: &Path) -> (PathBuf, PathBuf) {
         use std::os::unix::fs::PermissionsExt;
@@ -442,8 +403,7 @@ mod tests {
         }
     }
 
-    /// A call that times out kills what the CLI started, not only the CLI
-    /// (B-AI-5).
+    /// A call that times out kills what the CLI started, not only the CLI.
     #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn a_timed_out_call_kills_what_the_cli_started() {

@@ -7,10 +7,8 @@ import { CHIP, CHIP_OFF, CHIP_ON } from "../profile/words";
 const THUMB =
   "btn-quiet -my-2 inline-flex items-center gap-1.5 py-2 hover:text-ink disabled:opacity-50";
 
-/** The thumbs on a pick card: how well the pick fit the
- *  request, not a review of the game. A rating isn't an action, so the pick
- *  stays where it is. "Not a fit" asks why, in one tap you can skip, and
- *  tapping what's already chosen takes it back. */
+/** The thumbs on a pick card: how well the pick fit the request, not a review
+ * of the game. */
 export function RatePick({
   rating,
   busy,

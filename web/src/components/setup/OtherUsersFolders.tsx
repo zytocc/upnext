@@ -6,10 +6,8 @@ import { useToast } from '../useToast'
 import { errorText } from '../../lib/errors'
 
 /** Steam and Heroic folders in other users' home folders on this computer
- *  (`other_users`), which UpNext never reads by itself, since Steam and
- *  Heroic keep one sign-in per user. A Heroic folder becomes this player's
- *  Heroic with one click; Steam's, everyone's, says how to point UpNext at
- *  it. The server lists them only to the computer UpNext runs on. */
+ * (`other_users`), which UpNext never reads by itself, since Steam and Heroic
+ * keep one sign-in per user. */
 export function OtherUsersFolders({ setup, heroic: offerHeroic = true, steam = false }: { setup: SetupInfo; heroic?: boolean; steam?: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()

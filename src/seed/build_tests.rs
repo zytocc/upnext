@@ -1,7 +1,7 @@
 //! Building the shared data against one local mock server standing in for
-//! SteamSpy, the Steam store, Steam's reviews and Wikidata, with the
-//! fixtures under `tests/fixtures/` and data written here, and the summaries
-//! from a scripted model. The export is applied to the mock library.
+//! SteamSpy, the Steam store, Steam's reviews and Wikidata, with the fixtures
+//! under `tests/fixtures/` and data written here, and the summaries from a
+//! scripted model.
 
 use super::*;
 use crate::db::PlayerId;
@@ -77,9 +77,6 @@ fn store_requests(received: &[Request]) -> usize {
     received.iter().filter(|r| r.url.path() == "/api/appdetails").count()
 }
 
-/// The most-owned games make the list, ranked by owners and then reviews;
-/// a soundtrack and an app with no store page are passed over, and a second
-/// run reads SteamSpy's page and the store's answers from what it kept.
 #[tokio::test]
 async fn the_build_takes_the_most_owned_games() {
     let s = steamspy_and_store().await;
@@ -160,9 +157,6 @@ fn add_game(db: &Db, appid: u32, name: &str) {
     db.put_details(appid, Some(&details)).unwrap();
 }
 
-/// Reviews come from Steam, the GOG ids from Wikidata (and GOG's catalog,
-/// for a store page without one: `gog_ids_from_store_pages_in_gogs_catalogue`);
-/// a second run asks for neither again.
 #[tokio::test]
 async fn fetch_gets_the_reviews_and_gog_ids() {
     let s = MockServer::start().await;
@@ -203,10 +197,6 @@ async fn fetch_gets_the_reviews_and_gog_ids() {
     assert!(!kept.contains_key(&4300));
 }
 
-/// Wikidata keeps GOG's numeric product id in P12727; P2725 is the store
-/// page's slug ("game/portal_2"), which no GOG copy carries. The first
-/// builds asked for P2725 alone and found no GOG id at all; this answer has
-/// both shapes, and the "none" an old build kept is asked again.
 #[tokio::test]
 async fn gog_ids_are_product_ids_not_store_pages() {
     let s = MockServer::start().await;
@@ -262,12 +252,10 @@ fn catalogue(products: &[(&str, &str)]) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(json!({"pages": 1, "productCount": products.len(), "products": products}))
 }
 
-/// Wikidata has the GOG store page's slug for many games and a product id
-/// for next to none, so a build from before the slugs were kept asks it
-/// again, and GOG's catalog gives each page's id: one search per slug,
-/// only an exact slug counts, and an id two games would share goes to
-/// neither. A second run asks nothing again; a failed search is asked
-/// again next run.
+/// Wikidata has the GOG store page's slug for many games and a product id for
+/// next to none, so a build from before the slugs were kept asks it again, and
+/// GOG's catalog gives each page's id: one search per slug, only an exact slug
+/// counts, and an id two games would share goes to neither.
 #[tokio::test]
 async fn gog_ids_from_store_pages_in_gogs_catalogue() {
     let s = MockServer::start().await;
@@ -340,10 +328,6 @@ async fn gog_ids_from_store_pages_in_gogs_catalogue() {
     assert!(log.0.lock().unwrap().iter().any(|l| l.starts_with("GOG ids from GOG's catalog failed")));
 }
 
-/// GOG answers some searches with HTTP 400 every time (the slug
-/// `breach_and_clear`, searched as "like:breach and clear"): that slug is a
-/// miss, kept so it isn't asked again, and the next slug is still looked up
-/// and saved.
 #[tokio::test]
 async fn a_search_gog_refuses_is_a_miss_and_the_run_carries_on() {
     let s = MockServer::start().await;
@@ -413,8 +397,6 @@ impl ProgressSink for StopAfter {
     }
 }
 
-/// A run stopped among the catalog's searches keeps the answers it had,
-/// so the next run asks only the slugs left.
 #[tokio::test]
 async fn a_stopped_catalogue_lookup_keeps_its_answers() {
     let s = MockServer::start().await;
@@ -506,10 +488,6 @@ fn reply(skip: &'static str, own_words: bool) -> Answer {
     })
 }
 
-/// The summaries pass, once more for the title a reply left out, then
-/// once more for the summary that copied a review, which is then clean.
-/// The export has every game, only allowed fields, and applies to the mock
-/// library with no AI call.
 #[tokio::test]
 async fn generate_then_export_then_apply() {
     let (dir, cfg, db) = summarizable();
@@ -566,8 +544,6 @@ async fn generate_then_export_then_apply() {
     assert!(firewatch.digest.unwrap().starts_with("Firewatch is tidy"));
 }
 
-/// A summary that copies a review again on its second try is left out of
-/// the export, and isn't asked for a third time.
 #[tokio::test]
 async fn a_summary_that_still_copies_is_left_out() {
     let (dir, cfg, db) = summarizable();
@@ -592,7 +568,6 @@ async fn a_summary_that_still_copies_is_left_out() {
     assert!(export(&db, &cfg, &dir.path().join("release"), "October").is_err(), "a date that isn't one");
 }
 
-/// With a limit, one pass writes at most that many, a night's share.
 #[tokio::test]
 async fn a_limit_writes_a_share() {
     let (_dir, cfg, db) = summarizable();

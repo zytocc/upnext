@@ -1,19 +1,8 @@
-//! Finding UpNext on the home network: a server that
-//! other devices may use says so over mDNS and DNS-SD as a `_upnext._tcp`
-//! service, and a client (the app window's "Use the library on another
-//! computer", the Android app) browses for it, so nobody types an address.
-//!
-//! The announcement carries only what a client needs to tell computers
-//! apart and reach one: `v=1`, `id` (a random install id, so a renamed
-//! computer is still the one it knew), `name` (the computer's name on the
-//! network, editable in Settings), `tls` (0 or 1) and `ver` (UpNext's
-//! version). Nothing about the library or its people.
-//!
-//! `mdns-sd` shares port 5353 with Avahi, Bonjour and Windows' own
-//! responder. The host name in the service record is UpNext's own,
-//! `upnext-<id>.local.`, never the computer's: a second responder claiming
-//! the computer's own name with another set of addresses would make Avahi
-//! rename the computer.
+//! Finding UpNext on the home network over mDNS and DNS-SD (`_upnext._tcp`).
+//! The announcement carries `v=1`, `id` (a random install id), `name`, `tls`
+//! and `ver`, and nothing about the library or its people. The host name in it
+//! is UpNext's own, `upnext-<id>.local.`: claiming the computer's own name
+//! would make Avahi rename the computer.
 
 use anyhow::{Context, Result};
 use mdns_sd::{IfKind, ServiceDaemon, ServiceEvent, ServiceInfo};
@@ -41,8 +30,8 @@ pub struct Announcement {
     pub name: String,
     pub port: u16,
     pub tls: bool,
-    /// The address it listens on when that's one address, not every one:
-    /// only that one is announced. None for every address.
+    /// The address it listens on when that's one address, not every one: only
+    /// that one is announced.
     pub only: Option<IpAddr>,
 }
 
@@ -106,11 +95,8 @@ impl Found {
     }
 }
 
-/// How good an address is for another computer to open, lower first; None
-/// for one it can't use. A home network's IPv4 address comes first, since a
-/// phone and a computer on one network always share it. Loopback is the
-/// other computer itself, and a link-local IPv6 address needs its
-/// interface, which an address in a URL can't carry everywhere.
+/// How good an address is for another computer to open, lower first; None for
+/// one it can't use.
 fn reachable(ip: IpAddr) -> Option<u8> {
     match ip {
         IpAddr::V4(v4) if v4.is_loopback() || v4.is_unspecified() => None,
@@ -137,8 +123,6 @@ impl Announcer {
     }
 
     /// Announce `want`, or nothing; what was announced before goes first.
-    /// A failure is logged, not returned: UpNext works without it, by
-    /// address or QR code.
     pub fn set(&self, want: Option<Announcement>) {
         if !self.started.load(Ordering::Relaxed) {
             return;
@@ -179,8 +163,8 @@ fn announce(a: &Announcement) -> Result<ServiceDaemon> {
 /// A record as resolved so far: its TXT values, every address and the port.
 type Record = (HashMap<String, String>, Vec<IpAddr>, u16);
 
-/// The computers that announce UpNext, as found within `wait`, without
-/// the one whose id is `own`. Blocking: the browse runs on mDNS's thread.
+/// The computers that announce UpNext, as found within `wait`, without the one
+/// whose id is `own`.
 pub fn browse(wait: Duration, own: Option<&str>) -> Result<Vec<Found>> {
     let daemon = ServiceDaemon::new().context("starting mDNS")?;
     let events = daemon.browse(SERVICE).context("looking for UpNext on the network")?;
@@ -286,9 +270,7 @@ mod tests {
         assert!(id.chars().all(|c| c.is_ascii_hexdigit()));
     }
 
-    /// Announce, then find it, over this machine's network. Containers and
-    /// CI runners often carry no multicast, so this runs by hand:
-    /// `cargo test --lib announce -- --ignored`.
+    /// Announce, then find it, over this machine's network.
     #[test]
     #[ignore = "needs multicast on this machine's network"]
     fn announced_then_found() {

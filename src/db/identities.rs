@@ -1,7 +1,6 @@
-//! The identity provider's accounts linked to players.
-//! An account at the provider is its issuer and subject (`iss`, `sub`),
-//! which only the provider gives out: players are never matched by name or
-//! email, so an account that calls itself "Sam" doesn't become Sam.
+//! The identity provider's accounts linked to players. An account is its issuer
+//! and subject (`iss`, `sub`). Players are never matched by name or email, so
+//! an account that calls itself "Sam" doesn't become Sam.
 
 use super::{Db, PlayerId, now};
 use anyhow::{Result, bail};
@@ -46,8 +45,7 @@ impl Db {
         self.with(|c| linked(c, issuer, subject))
     }
 
-    /// Link an account at the provider to player `p`, in place of any they
-    /// had. Refused when another player has it.
+    /// Link an account at the provider to player `p`, in place of any they had.
     pub fn link_oidc(&self, p: PlayerId, issuer: &str, subject: &str) -> Result<()> {
         self.with(|c| {
             if let Some(other) = linked(c, issuer, subject)?
@@ -70,10 +68,9 @@ impl Db {
         })
     }
 
-    /// A new player for an account at the provider that signed in for the
-    /// first time (auto-provisioning): named `name` when it's free, with a
-    /// number added when it isn't, else "Player N". Made and linked in one
-    /// step, so two first sign-ins of one account at once make one player.
+    /// A new player for an account at the provider that signed in for the first
+    /// time (auto-provisioning): named `name` when it's free, with a number
+    /// added when it isn't, else "Player N".
     pub fn provision_oidc_player(&self, name: Option<&str>, issuer: &str, subject: &str) -> Result<(PlayerId, bool)> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;

@@ -1,10 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-// Allowing a device with a tap. The test server listens
-// on this computer alone, so the page is told other devices are allowed, as
-// Settings would say once they are; the device asking is Playwright's own
-// request context, from the same computer, which the server accepts as it
-// accepts any home-network address.
+// Allowing a device with a tap. The test server listens on this computer alone,
+// so the page is told other devices are allowed, as Settings would say once
+// they are.
 
 test('a phone asks, the computer allows it with a tap, and the phone is in', async ({ page, request }) => {
   await page.route('**/api/v1/settings', async (route) => {
@@ -34,8 +32,7 @@ test('a phone asks, the computer allows it with a tap, and the phone is in', asy
   expect([got.status, got.name]).toEqual(['allowed', 'Pixel 9'])
   expect(answer.headers()['set-cookie']).toMatch(/upnext_device_\d+=/)
 
-  // Leave the server as it was for the other tests. The request now carries
-  // the phone's cookie, so its write says where it came from, as a page does.
+  // Leave the server as it was for the other tests.
   const revoke = await request.delete(`/api/v1/tokens/${got.id}`, { headers: { Origin: new URL(page.url()).origin } })
   expect(revoke.status()).toBe(204)
 })

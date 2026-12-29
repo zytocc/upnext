@@ -1,6 +1,5 @@
 //! The GOG account: owned games, and playtime from GOG's cloud (which covers
-//! games played through Galaxy on Windows too). Needs `gog-login` first.
-//! Each player's GOG sign-in is a connection of its own.
+//! games played through Galaxy on Windows too).
 
 use super::{Library, Outcomes, SyncRun};
 use crate::config::Config;
@@ -14,8 +13,8 @@ use std::sync::Arc;
 
 pub struct GogAccount;
 
-/// The client for a connection's sign-in: the shared one for player 1's
-/// own first (which also moves an old sign-in file in), else one of its own.
+/// The client for a connection's sign-in: the shared one for player 1's own
+/// first, else one of its own.
 fn client_for(run: &SyncRun<'_>, conn: &SyncConnection, household: Option<i64>) -> Arc<GogClient> {
     match conn.id {
         Some(id) if conn.id != household => {
@@ -55,9 +54,7 @@ impl Library for GogAccount {
     }
 }
 
-/// One GOG sign-in: its owned games, each with its playtime. A game whose
-/// playtime can't be read comes in without it; owned games GOG won't list
-/// fail the connection, as any other store's account does.
+/// One GOG sign-in: its owned games, each with its playtime.
 async fn sync_connection(
     run: &SyncRun<'_>,
     progress: &mut Progress,

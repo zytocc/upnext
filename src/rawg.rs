@@ -1,7 +1,6 @@
 //! RAWG (rawg.io): user tags, genres, rating and Metacritic score for almost
-//! any PC game, including store exclusives. Needs a free per-user API key
-//! (https://rawg.io/apidocs; 20,000 requests/month, attribution required).
-//! Looked up by the exact slug from Wikidata when known, otherwise by name.
+//! any PC game, including store exclusives. Looked up by the exact slug from
+//! Wikidata when known, otherwise by name.
 
 use crate::http::{Backoff, HttpStatusError, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result, anyhow};
@@ -166,8 +165,6 @@ mod tests {
         assert_eq!(parse_game(&v, 1.0).unwrap().tags, vec!["Singleplayer", "Atmospheric"]);
     }
 
-    /// The code-health review's B-STORES-11: a slug from Wikidata is one path segment,
-    /// so a `?` or `/` in it can't ask for another page.
     #[tokio::test]
     async fn a_slug_stays_one_path_segment() {
         use wiremock::{Mock, MockServer, ResponseTemplate, matchers::any};
@@ -214,9 +211,6 @@ mod search_tests {
         assert!(best_search_hit(&crate::names::normalize_name("Stardew Valley"), &v, 0.8).is_none());
     }
 
-    /// The code-health review's B-STORES-3, the RAWG part: a sequel, or the game it
-    /// follows, no longer takes the other's tags and scores ("Final Fantasy
-    /// VII" took VIII's at 0.94), and "Hades II" finds "Hades 2".
     #[test]
     fn known_pairs() {
         for (query, listed, same) in crate::names::KNOWN_PAIRS {

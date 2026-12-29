@@ -1,15 +1,8 @@
-//! A player's own backlog verdicts: the form, saving a
-//! draft, accepting the consent, sending, withdrawing, listing what the
-//! service has, and reporting a text. The API, the command line and the
-//! scheduler call these; [`client`](super::client) talks to the service.
-//!
-//! Nothing is sent without the player pressing Send (or `upnext verdicts
-//! send`) on a verdict, after accepting the current consent. A verdict the
-//! service can't take now (it's busy or out of reach) is queued and sent
-//! again by [`retry_due`] while the server runs, for up to a week; one it
-//! refuses goes back to being a draft with the reason. A draft can carry
-//! the service's id: then it's changes not yet sent to a verdict the
-//! service still has as it was.
+//! A player's own backlog verdicts: drafts, consent, sending, withdrawing and
+//! reporting. Nothing is sent without the player pressing Send. A verdict the
+//! service can't take now is queued and sent again by [`retry_due`] for up to a
+//! week; one it refuses goes back to being a draft. A draft with the service's
+//! id is a change not yet sent.
 
 use super::client::{DEFAULT_RETRY_SECS, Listed, RemoteProblem, Service, ServiceError, new_key};
 use super::consent::{self, CONSENT_VERSION};
@@ -96,8 +89,7 @@ impl VerdictAnswers {
         }
     }
 
-    /// Put these answers on a verdict, leaving its game and versions. A
-    /// blank answer or text is no answer.
+    /// Put these answers on a verdict, leaving its game and versions.
     pub fn apply(self, v: &mut Verdict) {
         let given = |s: Option<String>| s.filter(|s| !s.trim().is_empty());
         v.outcome = given(self.outcome);
@@ -245,7 +237,6 @@ pub struct VerdictsRefreshed {
     pub unmatched: usize,
 }
 
-/// The consent as this player sees it.
 pub fn consent_view(db: &Db, cfg: &Config, p: PlayerId) -> Result<VerdictConsent> {
     let accepted = db.verdicts_consent(p)?;
     Ok(VerdictConsent {
@@ -317,9 +308,8 @@ pub fn overview(db: &Db, cfg: &Config, p: PlayerId) -> Result<VerdictsOverview> 
     })
 }
 
-/// The verdict to keep for a title with these answers: the game's ids as
-/// the service knows them (a sent verdict's own, so it's replaced), and
-/// this build's versions.
+/// The verdict to keep for a title with these answers: the game's ids as the
+/// service knows them, and this build's versions.
 fn verdict_for(d: &Draft, mine: Option<&MyVerdict>, answers: VerdictAnswers) -> Result<Verdict> {
     if let Some(why) = &d.cant_send {
         return Err(Refused::err(400, why.clone()));
@@ -333,8 +323,7 @@ fn verdict_for(d: &Draft, mine: Option<&MyVerdict>, answers: VerdictAnswers) -> 
     Ok(v)
 }
 
-/// Save the answers as a draft. A verdict the service has is replaced by
-/// sending, not by saving, so the page always shows what was sent.
+/// Save the answers as a draft.
 pub fn save_draft(db: &Db, cfg: &Config, p: PlayerId, title_id: i64, answers: VerdictAnswers) -> Result<MyVerdictView> {
     let d = draft_for(db, cfg, title_id)?;
     let mine = db.my_verdict(p, title_id)?;
@@ -370,8 +359,7 @@ fn key_for(db: &Db, p: PlayerId) -> Result<String> {
 }
 
 /// Send the answers about a title, after the player accepted the current
-/// consent. A busy or unreachable service queues it (`state` queued); a
-/// refusal is an error and leaves what the service had as it was.
+/// consent.
 pub async fn send(db: &Db, http: &Client, cfg: &Config, p: PlayerId, title_id: i64, answers: VerdictAnswers) -> Result<VerdictSent> {
     let url = service_url(cfg)?;
     if !consent_view(db, cfg, p)?.current {
@@ -409,9 +397,7 @@ pub async fn send(db: &Db, http: &Client, cfg: &Config, p: PlayerId, title_id: i
     }
 }
 
-/// Try to hand `m` to the service: on success it's sent or held; when the
-/// service is busy or out of reach it's queued to try again. The words for
-/// the player, or the service's refusal.
+/// Try to hand `m` to the service: on success it's sent or held.
 async fn deliver(service: &Service<'_>, m: &mut MyVerdict, at: i64) -> Result<String, Refused> {
     match service.send(&m.verdict).await {
         Ok(taken) => {
@@ -463,10 +449,7 @@ fn refusal(status: u16, error: String, problems: Vec<RemoteProblem>) -> Refused 
 /// draft: a week from when the player sent it.
 pub const QUEUE_SECS: i64 = 7 * 86_400;
 
-/// Send the queued verdicts whose time has come, every player's. A player
-/// who hasn't accepted the current consent, or a verdict queued for over a
-/// week, goes back to being a draft (unsent changes, when the service has
-/// an earlier one). How many the service took.
+/// Send the queued verdicts whose time has come, every player's.
 pub async fn retry_due(db: &Db, http: &Client, cfg: &Config, at: i64) -> Result<usize> {
     let Some(url) = cfg.verdicts_url.as_deref() else { return Ok(0) };
     let mut taken = 0;
@@ -533,8 +516,8 @@ pub async fn withdraw(db: &Db, http: &Client, cfg: &Config, p: PlayerId, title_i
         Err(e @ ServiceError::Limited { .. }) => return Err(Refused::err(429, e.to_string())),
         Err(ServiceError::Refused { status, error, problems }) => return Err(anyhow::Error::new(refusal(status, error, problems))),
     };
-    // Not found: a moderator removed it, or it was taken down already
-    // (from a copy of this database, say). It's gone either way.
+    // Not found: a moderator removed it, or it was taken down already (from a
+    // copy of this database, say).
     if found {
         m.state = VerdictState::Withdrawn;
         m.error = None;
@@ -549,9 +532,8 @@ pub async fn withdraw(db: &Db, http: &Client, cfg: &Config, p: PlayerId, title_i
     Ok(Some(MyVerdictView::of(&m, &name)))
 }
 
-/// "Take down all my verdicts and forget my key": withdraw every verdict of
-/// the player's key at the service, then forget the key. Queued verdicts go
-/// back to being drafts, so nothing is sent under a new key unasked.
+/// "Take down all my verdicts and forget my key": withdraw every verdict of the
+/// player's key at the service, then forget the key.
 pub async fn withdraw_all(db: &Db, http: &Client, cfg: &Config, p: PlayerId) -> Result<VerdictsWithdrawnAll> {
     let key = db.verdicts_key(p)?;
     let mut withdrawn = 0;
@@ -600,10 +582,8 @@ fn day_start(day: &str) -> Option<i64> {
     chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").ok().and_then(|d| d.and_hms_opt(0, 0, 0)).map(|t| t.and_utc().timestamp())
 }
 
-/// Ask the service for the player's verdicts and bring this computer's
-/// list up to date: verdicts it lost (a reset, or a restored backup older
-/// than them) come back, and held or removed ones say so. A queued change
-/// waiting to be sent is left as it is.
+/// Ask the service for the player's verdicts and bring this computer's list up
+/// to date: verdicts it lost come back, and held or removed ones say so.
 pub async fn refresh(db: &Db, http: &Client, cfg: &Config, p: PlayerId) -> Result<VerdictsRefreshed> {
     let url = service_url(cfg)?;
     let Some(key) = db.verdicts_key(p)? else { return Ok(VerdictsRefreshed::default()) };
@@ -618,9 +598,8 @@ pub async fn refresh(db: &Db, http: &Client, cfg: &Config, p: PlayerId) -> Resul
     for l in &listed {
         let state = listed_state(l);
         if let Some((m, _)) = mine.iter().find(|(m, _)| m.remote_id.as_deref() == Some(l.id.as_str())) {
-            // Changes waiting or refused (queued, or a draft that keeps the
-            // service's id) and a verdict taken down stay as they are: the
-            // row holds answers the service doesn't have.
+            // Changes waiting or refused and a verdict taken down stay as they
+            // are: the row holds answers the service doesn't have.
             let unsent = matches!(m.state, VerdictState::Queued | VerdictState::Draft | VerdictState::Withdrawn);
             if m.state != state && !unsent {
                 let mut m = m.clone();

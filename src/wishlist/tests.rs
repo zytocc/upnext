@@ -17,8 +17,8 @@ fn entry(qid: &str, name: &str, year: i32, appid: Option<u32>) -> SeriesEntry {
     }
 }
 
-/// Half-Life played 25 hours over two games; Portal 30 minutes; Thief
-/// Gold never played but beaten. Each series has entries you don't own.
+/// Half-Life played 25 hours over two games; Portal 30 minutes; Thief Gold
+/// never played but beaten.
 fn series_library() -> (tempfile::TempDir, Db) {
     let specs = [
         Spec { minutes: 600, ..game("Half-Life", 70) },
@@ -66,9 +66,6 @@ fn wish(appid: u32, name: &str, source: WishSource, state: WishState, on_steam: 
     NewWish { appid, name: name.into(), source, reason: None, state, on_steam, series_key: None, batch_id: None }
 }
 
-/// The plan's test: collection entries are kept only where the series means
-/// something to you (10 hours, a game beaten or a favorite), and the
-/// reason names your history with it.
 #[test]
 fn collection_entries_are_scored_by_series_history() {
     let (_dir, db) = series_library();
@@ -113,8 +110,6 @@ fn owned_games_are_found_by_appid_name_or_edition() {
     assert_eq!(name(Some(1), "The Witcher 3"), None, "a shorter name without an edition is another game");
 }
 
-/// The plan's checks before anything is shown: a game on the store, rated
-/// well by enough players, and not a hard no.
 #[test]
 fn suggestions_need_a_store_page_a_good_rating_and_no_hard_no() {
     let good = StoreFacts {
@@ -177,8 +172,6 @@ fn the_steam_wishlist_is_mirrored_read_only() {
     assert_eq!(mirror_steam(&db, PlayerId::FIRST, &games, &items, &names).unwrap(), SteamChanges::default());
 }
 
-/// The plan's test: a synced purchase leaves the wishlist, and its game page
-/// says where it came from.
 #[test]
 fn a_synced_purchase_leaves_the_wishlist() {
     let (_dir, db) = series_library();

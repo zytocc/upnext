@@ -1,6 +1,5 @@
-//! `migrate-data`: move a checkout's `data` folder (the database, the GOG
-//! token and the backups) into the data dir an installed UpNext uses. It
-//! copies, checks the copy, and renames the old folder instead of deleting it.
+//! `migrate-data`: move a checkout's `data` folder (the database, the GOG token
+//! and the backups) into the data dir an installed UpNext uses.
 
 use super::format::{dim, green};
 use crate::config::Config;
@@ -164,8 +163,7 @@ fn copy_file(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Copy a folder's files and folders; the number of files. A file already
-/// there is left alone.
+/// Copy a folder's files and folders; the number of files.
 fn copy_tree(from: &Path, to: &Path) -> Result<usize> {
     create_private_dir(to)?;
     let mut n = 0;
@@ -185,10 +183,9 @@ fn copy_tree(from: &Path, to: &Path) -> Result<usize> {
     Ok(n)
 }
 
-/// When the data dir has no database yet but the current folder's `./data`
-/// has one (a checkout from before UpNext was installed): what to do about
-/// it. Commands stop with this rather than start an empty library, which
-/// `migrate-data` would then refuse to write over. Nothing moves on its own.
+/// When the data dir has no database but the current folder's `./data` has one:
+/// what to do about it. An empty library started here would make `migrate-data`
+/// refuse to write over it.
 pub fn unmoved_data(cfg: &Config) -> Option<String> {
     unmoved_data_in(cfg, Path::new("."))
 }
@@ -230,8 +227,8 @@ mod tests {
     use crate::db::PlayerId;
     use crate::testutil::offline_config;
 
-    /// A checkout's data folder: a database with a title in it (left with
-    /// its WAL, as a server that's still open leaves it), a GOG token and a backup.
+    /// A checkout's data folder: a database with a title in it, a GOG token and
+    /// a backup.
     fn old_folder(root: &Path) -> PathBuf {
         let old = root.join("checkout/data");
         let db = Db::open(&old.join("upnext.db"), 120).unwrap();

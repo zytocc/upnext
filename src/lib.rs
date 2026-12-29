@@ -1,6 +1,4 @@
-//! UpNext as a library. The `upnext` binary (`src/main.rs`) parses arguments
-//! and calls the handlers in `cli`. Everything else stays private to the crate
-//! so unused code is still reported; export more as new entry points need it.
+//! UpNext as a library.
 
 mod added;
 mod ai_plan;

@@ -107,10 +107,8 @@ export function Standing({ game, onUpdated }: { game: GameView; onUpdated: (g: G
   )
 }
 
-/** Whether the game can be played endlessly, said as a statement with a way
- *  to correct it. A game UpNext takes to have an ending says nothing:
- *  "Mark as…" offers "Can be played endlessly". So a game with no tags yet
- *  shows no guess it couldn't have made. */
+/** Whether the game can be played endlessly, said as a statement with a way to
+ * correct it. */
 function EndingLine({ game, busy, set }: { game: GameView; busy: boolean; set: (noEnding: boolean | null) => void }) {
   const endless = game.kind === 'endless'
   const link = 'btn-quiet min-h-10 text-[13px] text-dim underline decoration-underline underline-offset-4 hover:text-ink'

@@ -1,7 +1,7 @@
 import { nearest, type Box, type Dir } from './geometry'
 
 /** What can take the focus: the elements a keyboard reaches with Tab, plus
- *  anything marked `data-focusable`. `data-focus-skip` leaves one out. */
+ * anything marked `data-focusable`. */
 const FOCUSABLE = [
   'a[href]',
   'button:not([disabled])',
@@ -53,9 +53,6 @@ function remembered(group: Element, among: HTMLElement[]): HTMLElement | null {
   return el && el.isConnected && among.includes(el) ? el : null
 }
 
-/** The item a scope starts on: the one marked `data-focus-first`, else, on
- *  the page, the first item in its <main> (not the top bar), else the first
- *  focusable. */
 export function firstItem(root: HTMLElement = scopeRoot()): HTMLElement | null {
   const all = focusables(root)
   const first =
@@ -65,8 +62,7 @@ export function firstItem(root: HTMLElement = scopeRoot()): HTMLElement | null {
   return (group && remembered(group, all)) || first
 }
 
-/** Focuses the first thing in the scope (see firstItem). False when there's
- *  nothing to focus. */
+/** Focuses the first thing in the scope (see firstItem). */
 export function focusFirst(root: HTMLElement = scopeRoot()): boolean {
   const first = firstItem(root)
   if (!first) return false
@@ -74,9 +70,7 @@ export function focusFirst(root: HTMLElement = scopeRoot()): boolean {
   return true
 }
 
-/** Moves the focus one step in `dir` within the current scope. With nothing
- *  focused there yet, it focuses the first item instead. False when nothing
- *  lies that way, so the caller can leave the key to the page. */
+/** Moves the focus one step in `dir` within the current scope. */
 export function move(dir: Dir): boolean {
   const root = scopeRoot()
   const all = focusables(root)
@@ -93,8 +87,7 @@ export function move(dir: Dir): boolean {
   return true
 }
 
-/** Remembers, for every group around it, the element that just took the
- *  focus. Installed once by the big screen; returns its removal. */
+/** Remembers, for every group around it, the element that just took the focus. */
 export function trackGroups(doc: Document = document): () => void {
   const onFocus = (e: FocusEvent) => {
     const el = e.target as HTMLElement

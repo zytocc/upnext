@@ -1,7 +1,4 @@
-//! The ranking that chooses a prompt's candidates, and picks without AI:
-//! each factor a game's score is made of, the request's words and time
-//! budget, the taste profile, a routine, a discovery mode and other
-//! backlog players' verdicts.
+//! The ranking that chooses a prompt's candidates, and picks without AI.
 
 use super::words::{FAMILIAR, RequestWord, STOP_WORDS, asks_for, keyword_matches, request_words, starts_a_word, time_budget_hours};
 use crate::db::{GameView, PICK_RATING_DAYS, PickVerdict, Status};
@@ -26,8 +23,7 @@ const SHORT_SESSION_BUDGET: f64 = 2.0;
 /// something familiar: these suit a few requests, not every list.
 const SESSION_PENALTY: f64 = 12.0;
 
-/// What the ranking weighs. A lineup picked without AI lists the ones that
-/// counted in its roll.
+/// What the ranking weighs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Factor {
     /// The Steam review score; GOG's rating, else RAWG's, stands in without one.
@@ -130,9 +126,9 @@ impl Scored {
 
 /// Points for each like a game matches, as a request's tag match.
 const LIKE_POINTS: f64 = 12.0;
-/// Points for each thing the request asks that other backlog players say a
-/// game has, at full weight (from 20 verdicts; `Backlog::weight`): half a
-/// like, so a person's own taste always counts for more. At most two count.
+/// Points for each thing the request asks that other backlog players say a game
+/// has, at full weight (from 20 verdicts; `Backlog::weight`): half a like, so a
+/// person's own taste always counts for more.
 const VERDICT_POINTS: f64 = 6.0;
 const MAX_VERDICT_FACETS: usize = 2;
 /// Points for players saying it's fine in short sessions, for a short
@@ -151,8 +147,8 @@ const MAX_AGAINST: usize = 2;
 const FAVOURITE_POINTS: f64 = 2.0;
 const FAVOURITE_MIN_SHARED: usize = 2;
 const FAVOURITE_MAX_SHARED: usize = 3;
-/// Points for each star a game you rated is above 3, or off for each it
-/// is below: 10 up at 5 stars, 10 down at 1.
+/// Points for each star a game you rated is above 3, or off for each it is
+/// below.
 const STAR_POINTS: f64 = 5.0;
 /// Points off for each thing a game shares with the game you rated 1 or 2
 /// it's most like, counted as likeness to a favorite is.
@@ -160,10 +156,8 @@ const RATED_LOW_POINTS: f64 = 2.0;
 /// Points off for a game rated "Not a fit" as a pick lately.
 const NOT_A_FIT_POINTS: f64 = 8.0;
 
-/// Points for a game you can play together on a routine with others, and
-/// off one that is single-player only: a lot with friends, who can't share
-/// one, and less with a partner or kids, who might watch a story unfold.
-/// Off a game that needs other players on a routine on your own.
+/// Points for a game you can play together on a routine with others, and off
+/// one that is single-player only.
 const TOGETHER_POINTS: f64 = 15.0;
 const ALONE_ONLY_POINTS: f64 = 25.0;
 const ALONE_ONLY_SHARED_POINTS: f64 = 10.0;
@@ -186,9 +180,7 @@ pub enum BudgetFrom {
     Habit(crate::taste::When),
 }
 
-/// What a request asks of the ranking: its words, its time budget, and
-/// whether it wants something familiar, with the seed for the jitter, and
-/// the taste profile when picks read it.
+/// What a request asks of the ranking.
 pub struct Ranking<'a> {
     words: Vec<RequestWord>,
     budget: Option<f64>,
@@ -233,9 +225,7 @@ impl<'a> Ranking<'a> {
         self
     }
 
-    /// Read the chosen routine too. With no time in the request, its
-    /// length is the budget, ahead of the usual session from your habits,
-    /// so call this before `with_profile`.
+    /// Read the chosen routine too.
     pub fn with_routine(mut self, routine: Option<&'a crate::taste::routine::Routine>) -> Self {
         self.routine = routine;
         if self.budget.is_none()
@@ -278,8 +268,7 @@ impl<'a> Ranking<'a> {
         self
     }
 
-    /// Read the profile too. With no time in the request, the usual session
-    /// for `now` stands in for one.
+    /// Read the profile too.
     pub fn with_profile(mut self, profile: Option<&'a crate::taste::Profile>, now: i64) -> Self {
         self.profile = profile;
         self.now = now;
@@ -385,10 +374,8 @@ impl<'a> Ranking<'a> {
         s
     }
 
-    /// Other backlog players' verdicts: evidence about the game,
-    /// weighed below the person's own taste and growing with how many
-    /// players answered. The request's words against what most of them
-    /// say, and short sessions for a short budget, as the review tags'.
+    /// Other backlog players' verdicts: evidence about the game, weighed below
+    /// the person's own taste and growing with how many players answered.
     fn verdict_points(&self, b: &crate::verdicts::community::Backlog, s: &mut Scored) {
         let w = b.weight();
         let mut asked: Vec<&str> = vec![];
@@ -419,9 +406,8 @@ impl<'a> Ranking<'a> {
         let drift =
             p.patterns.iter().filter(|n| n.sense == Sense::Drift && matches_in(&n.subject, g, &f) && !self.asks_about(&n.subject)).count();
         s.add(Factor::Drift, -DRIFT_POINTS * drift.min(MAX_AGAINST) as f64);
-        // A pattern of drifting away from something, and many of the
-        // backlog players who stopped this game stopped for it:
-        // softly against it, once, as a drift pattern counts.
+        // A pattern of drifting away from something, and many of the backlog
+        // players who stopped this game stopped for it.
         if self.verdicts
             && let Some(b) = &g.backlog
         {
@@ -457,10 +443,8 @@ impl<'a> Ranking<'a> {
     }
 }
 
-/// What a routine asks of a game: playing together or alone, a
-/// controller, and nothing for adults with kids. Each reads only what the
-/// game's tags, store categories and IGDB modes say, and leaves a game
-/// that says nothing alone.
+/// What a routine asks of a game: playing together or alone, a controller, and
+/// nothing for adults with kids.
 fn routine_points(r: &crate::taste::routine::Routine, g: &GameView, s: &mut Scored) {
     use crate::taste::routine::{Marks, Who};
     let m = Marks::of(g);
@@ -479,8 +463,7 @@ fn routine_points(r: &crate::taste::routine::Routine, g: &GameView, s: &mut Scor
     }
 }
 
-/// How well a game plays on a controller, for a session on one: a routine
-/// on a controller or a Deck, or a request from big screen.
+/// How well a game plays on a controller, for a session on one.
 fn pad_points(g: &GameView, s: &mut Scored) {
     use crate::taste::routine::{Marks, Pad};
     match Marks::of(g).pad() {

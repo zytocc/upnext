@@ -1,7 +1,6 @@
-//! The wishlist in picks: wishlisted games the AI may
-//! put in a lineup (one at most, with the owned game to switch to), and
-//! the one game you don't own it may suggest under a lineup, checked
-//! against Steam's store and your library before it's shown.
+//! The wishlist in picks: wishlisted games the AI may put in a lineup, and the
+//! one game you don't own it may suggest under a lineup, checked against
+//! Steam's store and your library before it's shown.
 
 use super::{judge, owned_as, settle};
 use crate::db::PlayerId;
@@ -11,14 +10,11 @@ use crate::taste::Profile;
 use anyhow::Result;
 use std::time::Duration;
 
-/// How long checking a suggestion may add to a pick, at most. Each request
-/// in it is tried once (`http::quick`); a suggestion not checked in time
-/// isn't shown.
+/// How long checking a suggestion may add to a pick, at most.
 pub const CHECK_WAIT: Duration = Duration::from_secs(12);
 
 /// Wishlisted games you don't own, with what the store says, for the pick
-/// prompt. A game a sync found in the library leaves first. Hard nos are
-/// left out where the prompt is built, with the profile.
+/// prompt.
 pub fn for_picks(db: &Db, p: PlayerId, games: &[GameView]) -> Result<Vec<WishGame>> {
     settle(db, p, games)?;
     let rows: Vec<_> = db.wishlist_rows(p)?.into_iter().filter(|r| r.state == WishState::Wishlisted).collect();
@@ -30,13 +26,8 @@ pub fn for_picks(db: &Db, p: PlayerId, games: &[GameView]) -> Result<Vec<WishGam
         .collect())
 }
 
-/// The AI's suggestion, checked: it's on Steam's store (a close match by
-/// name, a page of type game, rated as well as the wishlist's suggestions
-/// must be), you don't own it on any store UpNext syncs, you haven't
-/// answered it before (Not interested, Owned elsewhere, or it's on your
-/// wishlist already), and it isn't a hard no. A suggestion already waiting
-/// on the Lists page is shown as it is. Passed, it waits there as a
-/// suggestion from this lineup. Err says why it wasn't shown.
+/// The AI's suggestion, checked: it's a well-rated game on Steam's store, you
+/// don't own it, you haven't answered it before, and it isn't a hard no.
 #[allow(clippy::too_many_arguments)]
 pub async fn check_suggestion(
     db: &Db,
@@ -110,10 +101,8 @@ async fn check(
     Ok(Suggestion { game, reason: reason.to_string() })
 }
 
-/// What the store tables lack for a suggestion, all at once: the review
-/// summary, store details, Steam's tags when there are hard nos to check
-/// them against, and art. The reviews and details must come back; the tags
-/// too when they're needed.
+/// What the store tables lack for a suggestion, all at once. The reviews and
+/// details must come back; the tags too when they're needed.
 async fn fetch(db: &Db, clients: &Clients, appid: u32, need_tags: bool) -> std::result::Result<StoreFacts, String> {
     let err = |what: &str, e: anyhow::Error| format!("Steam's store didn't give its {what}: {e:#}");
     let have = db.store_facts(&[appid]).map_err(|e| format!("{e:#}"))?.remove(&appid).unwrap_or_default();

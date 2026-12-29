@@ -9,8 +9,7 @@ import { useToast } from '../useToast'
 import { invalidateLibrary } from './sheetActions'
 import { errorText } from '../../lib/errors'
 
-/** Your own rating of a game, 1 to 5 stars, on its page.
- *  Picks read it as part of your taste profile. */
+/** Your own rating of a game, 1 to 5 stars, on its page. */
 export function MyRating({ game, onUpdated }: { game: GameView; onUpdated: (g: GameView) => void }) {
   const qc = useQueryClient()
   const toast = useToast()

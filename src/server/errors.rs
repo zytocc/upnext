@@ -1,15 +1,7 @@
-//! Every API error is `{"error": "…"}` (docs/API.md). Handlers answer with
-//! [`ApiError`], but axum's own refusals don't: a path, query or body its
-//! extractors can't read, a method the route doesn't take, or a body over
-//! the limit answer in plain text, or with no body at all. This layer, on
-//! the `/api` routes only, puts those in the same shape and keeps their
-//! status and headers (B-CORE-3, R-CORE-3).
-//!
-//! It also keeps an internal error's text on this computer (R-CORE-2): a
-//! 500's message is the whole error chain, which can name files and folders
-//! on the server and carry SQL. Another device gets a plain sentence in its
-//! place; the chain is in the server's log, where `From<anyhow::Error>` put
-//! it.
+//! Every API error is `{"error": "…"}` (docs/API.md). This layer puts axum's
+//! own refusals in that shape and keeps their status and headers. A 500's
+//! message is the whole error chain, which can name files and carry SQL, so
+//! another device gets a plain sentence and the log keeps the chain.
 
 use super::access::Caller;
 use axum::Json;
@@ -32,8 +24,7 @@ pub struct Internal;
 
 pub struct ApiError(pub(super) StatusCode, pub(super) String);
 
-/// The statuses handlers answer most, each with its message (R-CORE-2).
-/// A status only a handler or two use is still written out in full.
+/// The statuses handlers answer most, each with its message.
 impl ApiError {
     /// A 400: the request asks for something the server can't do as asked.
     pub(super) fn bad(message: impl Into<String>) -> Self {
@@ -76,8 +67,8 @@ pub(super) fn game_or_404(state: &super::AppState, me: crate::db::PlayerId, id: 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let mut res = (self.0, Json(json!({ "error": self.1 }))).into_response();
-        // Its text may name files and SQL; `json_errors` keeps it to
-        // this computer (R-CORE-2).
+        // Its text may name files and SQL; `json_errors` keeps it to this
+        // computer.
         if self.0 == StatusCode::INTERNAL_SERVER_ERROR {
             res.extensions_mut().insert(Internal);
         }
@@ -93,7 +84,7 @@ impl From<anyhow::Error> for ApiError {
 }
 
 /// A 400 with the reason for a change the call refused
-/// ([`crate::db::Refused`]); any other error is the server's (R-CORE-2).
+/// ([`crate::db::Refused`]); any other error is the server's.
 pub(super) fn refused(e: anyhow::Error) -> ApiError {
     match e.downcast::<crate::db::Refused>() {
         Ok(r) => ApiError::bad(r.0),
@@ -129,8 +120,7 @@ fn is_json(headers: &HeaderMap) -> bool {
     headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("application/json"))
 }
 
-/// Plain text, or no body type at all: what axum's refusals send. Any other
-/// type, such as a page, is left as it is.
+/// Plain text, or no body type at all: what axum's refusals send.
 fn is_plain(headers: &HeaderMap) -> bool {
     match headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) {
         None => true,

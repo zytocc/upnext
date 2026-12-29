@@ -100,8 +100,7 @@ impl Db {
         })
     }
 
-    /// Delete a routine; false when there was none. Lineups keep their own
-    /// copy of the routine they were picked for.
+    /// Delete a routine; false when there was none.
     pub fn delete_routine(&self, p: PlayerId, id: i64) -> Result<bool> {
         self.with(|c| Ok(c.execute("DELETE FROM routines WHERE id=?1 AND player_id=?2", params![id, p])? > 0))
     }

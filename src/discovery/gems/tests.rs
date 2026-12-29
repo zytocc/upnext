@@ -78,9 +78,7 @@ fn the_pool_is_unplayed_highly_rated_and_short() {
     assert!(trusted(&gog, &rules));
     gog.gog_rating_count = Some(150);
     assert!(!trusted(&gog, &rules));
-    // With no HowLongToBeat time (it's off by default), the tags decide:
-    // an open world is long, Steam's "Short" tag is short, and a game nothing
-    // speaks for stays in the pool; a HowLongToBeat time still wins.
+    // With no HowLongToBeat time (it's off by default), the tags decide.
     let mut g = games.iter().find(|g| g.name == "No Time").unwrap().clone();
     assert_eq!(length(&g, &rules), Length::Long);
     assert!(!in_pool(&g, &rules, Some(&profile)), "an open world");
@@ -101,9 +99,6 @@ fn the_pool_is_unplayed_highly_rated_and_short() {
     assert_eq!(length(&g, &rules), Length::Long);
 }
 
-/// A library shaped like a real one: Steam tags and review scores,
-/// no HowLongToBeat time and no review tags. "A hidden gem" still has games
-/// to pick, those Steam calls short first, and RPGs and open worlds stay out.
 #[test]
 fn a_library_without_lengths_still_has_gems() {
     const REAL: &[Spec] = &[
@@ -279,7 +274,6 @@ fn a_played_gem_leaves_and_the_shelf_moves_up() {
     assert_eq!(m[&id_of(&games, "Party Pack")].note, "hidden gem, not rated yet");
 }
 
-/// "A hidden gem" picks from the pool, best rated first, without the AI.
 #[tokio::test]
 async fn a_hidden_gem_without_ai_picks_from_the_pool() {
     let (_dir, db, cfg) = library(LIBRARY);

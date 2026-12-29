@@ -28,8 +28,7 @@ const TABS = [
 ]
 
 /** UpNext's logo mark: the d-pad with Up pressed, as in the app's icon
- *  (`web/public/favicon.svg`). The gradients' ids are per instance, since a page
- *  can show the mark more than once. */
+ * (`web/public/favicon.svg`). */
 export function LogoMark({ className = 'h-[26px] w-[26px]' }: { className?: string }) {
   // useId's characters aren't all safe in a url(#…) reference.
   const id = `logo${useId().replace(/[^\w-]/g, '')}`
@@ -81,8 +80,7 @@ function SlidersIcon() {
 }
 
 
-/** Where the top bar has room for the sync line in full: from 1760 px, past
- *  the search box at its widest and the profile name (the e2e test measures it). */
+/** Where the top bar has room for the sync line in full. */
 const FULL_SYNC = 'hidden min-[1760px]:flex'
 const DOT_SYNC = 'flex min-[1760px]:hidden'
 
@@ -132,10 +130,8 @@ function SyncStatus() {
     : trouble
       ? (trouble.error ?? trouble.summary ?? undefined)
       : undefined
-  // Two forms, so the top bar never moves or clips it: where there
-  // is room, the whole line in a box of fixed width; below that, only the
-  // dot, with the line as its name and tooltip. Between 1024 and 1279 px the
-  // search box takes its room.
+  // Two forms, so the top bar never moves or clips it: where there is room, the
+  // whole line in a box of fixed width.
   return (
     <>
       <button
@@ -168,8 +164,7 @@ function SyncStatus() {
   )
 }
 
-/** A polite line for screen readers when a job starts or ends, never per tick. A job
- *  already running when the page loads isn't announced as starting. */
+/** A polite line for screen readers when a job starts or ends, never per tick. */
 function useJobAnnouncement(loaded: boolean, job: Job | null, labels: Record<TaskId, string>): string {
   const [text, setText] = useState('')
   const last = useRef<{ id: number; name: string } | null | undefined>(undefined)
@@ -191,8 +186,7 @@ function useJobAnnouncement(loaded: boolean, job: Job | null, labels: Record<Tas
   return text
 }
 
-/** Your Steam name and picture, opening your taste profile. With two or
- *  more players, the player menu in its place. */
+/** Your Steam name and picture, opening your taste profile. */
 function ProfileLink() {
   const { multi } = usePlayers()
   if (multi) return <PlayerMenu className="hidden xl:block" />
@@ -257,14 +251,7 @@ function Layout() {
   return (
     <div className="flex min-h-full flex-col">
       {/* Below 640 px the name and the gaps give way, and the tabs scroll
-          sideways if they still don't fit, so the page keeps its width.
-          Below 1024 px the tabs' shortcut keys and the Settings label go
-          and the gaps narrow, and the wider gaps wait for 1280 px and the
-          widest for 1920 px, so the bar fits the window at every width.
-          In the desktop app it is also the window's title bar: it drags the
-          window, and the window's buttons end it. To leave them
-          room, the name waits for 1536 px and Settings' label for 1280 px,
-          and below 1024 px the tabs may scroll. */}
+          sideways if they still don't fit, so the page keeps its width. */}
       <header data-tour="topbar" {...drag} className="sticky top-(--titlebar-h) z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-ground px-4 sm:gap-4 sm:px-10 lg:gap-6 xl:gap-8 min-[1920px]:gap-11">
         <Link to="/" className="flex shrink-0 items-center gap-[9px] text-ink" aria-label="UpNext home">
           <LogoMark />

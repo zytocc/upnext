@@ -6,11 +6,8 @@ import { LogoMark } from '../components/Shell'
 import { ASK_EVERY_MS, pairCodeFromAddress } from '../lib/pairing'
 import { errorText } from '../lib/errors'
 
-/** Another device that isn't paired yet: the API answered 401, so
- *  this browser asks the computer UpNext runs on to allow it, and someone
- *  there taps Allow; or it takes the six-digit code from
- *  Settings there and trades it for its own cookie. A QR code from "Add a
- *  device" carries the code, so scanning it pairs with no typing. */
+/** Another device that isn't paired yet: the API answered 401, so this browser
+ * asks the computer UpNext runs on to allow it, and someone there taps Allow. */
 export function PairPage({ onPaired }: { onPaired: () => void }) {
   const scannedCode = pairCodeFromAddress()
   // Asking first, unless the QR code brought a code.
@@ -46,9 +43,7 @@ function signInOutcome(): { error: boolean; text: string } | null {
   return waiting != null ? { error: false, text: `Signed in, but ${waiting}.` } : null
 }
 
-/** "Sign in with <provider>", when the identity provider
- *  is set up: a page load to the provider and back, which pairs this
- *  browser as the account's player. */
+/** "Sign in with <provider>", when the identity provider is set up. */
 function ProviderSignIn() {
   const oidc = useQuery({ queryKey: ['oidc'], queryFn: api.oidc, retry: false })
   const [outcome] = useState(signInOutcome)

@@ -24,10 +24,8 @@ async fn ready(app: &TestApp, url: &str) {
     assert_eq!((status, &v["current"]), (StatusCode::OK, &json!(true)), "{v}");
 }
 
-/// The form is pre-filled from the mark and the playtime; sending needs a
-/// service and the consent; the verdict sent carries only the allowlisted
-/// fields and the key; sending again replaces it; taking it down withdraws
-/// it at the service. The key never comes back from the API.
+/// The form is pre-filled from the mark and the playtime. The key never comes
+/// back from the API.
 #[tokio::test]
 async fn a_verdict_is_sent_after_consent_replaced_and_taken_down() {
     let app = test_app().await;
@@ -127,8 +125,6 @@ async fn a_verdict_is_sent_after_consent_replaced_and_taken_down() {
     }
 }
 
-/// A game with neither a Steam appid nor a GOG id can't get a verdict; a
-/// draft is saved and forgotten without the service.
 #[tokio::test]
 async fn drafts_stay_on_this_computer() {
     let app = test_app().await;
@@ -152,8 +148,6 @@ async fn drafts_stay_on_this_computer() {
     assert!(app.db.verdicts_key(PlayerId::FIRST).unwrap().is_none(), "no key until something is sent");
 }
 
-/// A busy service (429) or one out of reach queues the verdict, and it's
-/// sent when its time comes; a refusal on the retry makes it a draft again.
 #[tokio::test]
 async fn a_busy_or_unreachable_service_queues_the_verdict() {
     let app = test_app().await;
@@ -260,7 +254,6 @@ async fn refresh_restores_the_list_and_withdraw_all_forgets_the_key() {
     assert_eq!(app.call("POST", "/api/v1/verdicts/refresh", None).await.1["listed"], 0);
 }
 
-/// Reports go to the service with the player's key.
 #[tokio::test]
 async fn a_text_is_reported_to_the_service() {
     let app = test_app().await;
@@ -290,10 +283,7 @@ async fn a_text_is_reported_to_the_service() {
     assert_eq!(app.call("POST", "/api/v1/verdicts/reports", Some(report(RID2, "spam"))).await.0, StatusCode::NOT_FOUND);
 }
 
-/// A queue that never empties gives up after a week; a long Retry-After is
-/// taken as a day at most; a refused change to a sent verdict is a draft of
-/// changes, with the service's verdict as it was; a verdict the service no
-/// longer has is marked removed when it's taken down.
+/// A queue that never empties gives up after a week.
 #[tokio::test]
 async fn the_queue_gives_up_and_refusals_keep_what_the_service_has() {
     use crate::db::VerdictState;

@@ -1,6 +1,5 @@
 //! Direct Anthropic Messages API backend (ANTHROPIC_API_KEY or the key set in
-//! the app). Uses structured outputs (`output_config.format`) so the reply is
-//! schema-constrained JSON; there is no official Rust SDK, so this is raw HTTP.
+//! the app).
 
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Pricing, Usage};
 use async_trait::async_trait;
@@ -8,9 +7,7 @@ use serde_json::{Map, Value, json};
 use std::time::{Duration, Instant};
 
 const API_URL: &str = "https://api.anthropic.com/v1/messages";
-/// A request that names no model. The settings name one per feature
-/// (`config::API_KEY_PICK_MODEL`, `API_KEY_SUMMARY_MODEL`), so this is
-/// only a fallback, the same as the picks' default.
+/// A request that names no model.
 const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
 const MAX_TOKENS: u32 = 16_000;
 const MAX_ATTEMPTS: u32 = 3;
@@ -35,9 +32,9 @@ impl ApiKeyBackend {
     }
 }
 
-/// Map the CLI-style aliases used in settings ("opus", "sonnet", "haiku")
-/// to API model ids, the same models the Claude CLI's aliases mean; full
-/// ids pass through. No model, or "default", is `DEFAULT_MODEL`.
+/// Map the CLI-style aliases used in settings ("opus", "sonnet", "haiku") to
+/// API model ids, the same models the Claude CLI's aliases mean; full ids pass
+/// through.
 pub fn resolve_model(m: Option<&str>) -> String {
     match m {
         None | Some("default") | Some("cli") => DEFAULT_MODEL.to_string(),
@@ -48,9 +45,8 @@ pub fn resolve_model(m: Option<&str>) -> String {
     }
 }
 
-/// Structured outputs reject numeric, string-length and array-size
-/// constraints, and require `additionalProperties: false` on every object.
-/// Callers validate those constraints themselves (see `recommend.rs`).
+/// Structured outputs reject numeric, string-length and array-size constraints,
+/// and require `additionalProperties: false` on every object.
 pub(super) fn api_schema(v: &Value) -> Value {
     const UNSUPPORTED: [&str; 9] =
         ["minItems", "maxItems", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength"];
@@ -68,8 +64,7 @@ pub(super) fn api_schema(v: &Value) -> Value {
     }
 }
 
-/// The user turn. A cached prefix goes first with a cache breakpoint, so a
-/// reroll within five minutes reads it at a tenth of the price.
+/// The user turn.
 fn user_content(req: &LlmRequest) -> Value {
     match &req.cached_prefix {
         Some(prefix) => json!([
@@ -142,9 +137,7 @@ impl LlmBackend for ApiKeyBackend {
             let r = match rb.send().await {
                 Ok(r) => r,
                 // Only a request that never reached the API is sent again. One
-                // that timed out or lost its connection may have been answered,
-                // and charged, already; sending it again could charge it twice,
-                // and only the call that came back would be recorded.
+                // that timed out may have been answered and charged already.
                 Err(e) if e.is_connect() && attempt < MAX_ATTEMPTS => {
                     tracing::warn!("Anthropic API transport error (attempt {attempt}): {e}");
                     tokio::time::sleep(Duration::from_secs(2u64.pow(attempt))).await;
@@ -183,8 +176,7 @@ impl LlmBackend for ApiKeyBackend {
 
 /// Whether a request's `effort` goes to `model`: Haiku 5.5, which thinks by
 /// default and ran out of `max_tokens` on summary batches at its default
-/// effort. Sonnet 5.5 didn't think on those calls, and older models
-/// refuse the field, so it isn't sent to them.
+/// effort.
 fn takes_effort(model: &str) -> bool {
     model.starts_with("claude-haiku-5-5")
 }
@@ -225,9 +217,6 @@ fn reply(resp: &Value, requested: String) -> Result<LlmResponse, LlmError> {
 mod tests {
     use super::*;
 
-    /// What a review-summary batch sends: the schema's properties in the
-    /// order they are written, vibes before the tags (keys out of order got
-    /// "placeholder" summaries), and low effort on Haiku 5.5 only.
     #[tokio::test]
     async fn a_summary_request_keeps_its_key_order_and_effort() {
         use wiremock::matchers::method;
@@ -283,8 +272,6 @@ mod tests {
         assert_eq!(resolve_model(Some("claude-sonnet-5")), "claude-sonnet-5");
     }
 
-    /// Written from the documented shape (there's no key to capture one):
-    /// a reply that wrote part of its input to the cache and read the rest.
     #[test]
     fn a_reply_reports_its_tokens() {
         let resp = crate::testutil::fixture_json("llm/anthropic_api_success.json");
@@ -314,7 +301,6 @@ mod tests {
         assert_eq!(err.usage(), Some(usage), "a reply cut off still used its tokens");
     }
 
-    /// A refusal is charged for the tokens it used, and says so (B-AI-4).
     #[test]
     fn a_refusal_keeps_its_tokens() {
         let mut resp = crate::testutil::fixture_json("llm/anthropic_api_success.json");
@@ -324,10 +310,6 @@ mod tests {
         assert_eq!(err.usage().map(|u| u.output_tokens), Some(300), "the refusal's tokens are lost: {err:?}");
     }
 
-    /// A reply cut off at `max_tokens`, or a refusal, is charged: it is
-    /// recorded under the model the alias was sent as ("sonnet" is
-    /// claude-sonnet-5-5), with its tokens and its cost, not as a "sonnet"
-    /// that has no price (B-AI-4).
     #[tokio::test]
     async fn a_failed_call_that_was_charged_is_priced() {
         use wiremock::matchers::method;
@@ -361,8 +343,6 @@ mod tests {
         assert!(t.cost_usd.is_some_and(|c| c > 0.0), "charged calls are recorded as costing nothing: {t:?}");
     }
 
-    /// A request that was sent but timed out may have been answered and
-    /// charged, so it isn't sent again (B-AI-6).
     #[tokio::test]
     async fn a_request_that_timed_out_is_not_sent_again() {
         use wiremock::matchers::method;

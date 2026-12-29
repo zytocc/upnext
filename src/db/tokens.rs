@@ -69,10 +69,9 @@ pub struct NewToken {
     pub token: String,
 }
 
-/// A character a name keeps out: control characters, which include a
-/// terminal's escape sequences, and the marks that turn text around. A paired
-/// browser chooses its own name, and `upnext token list` prints names in a
-/// terminal, where an escape sequence would clear the screen or retitle it.
+/// A character a name keeps out: control characters and marks that turn text
+/// around. A paired browser chooses its own name, and an escape sequence in it
+/// would reach the terminal of `upnext token list`.
 pub fn hidden_char(c: char) -> bool {
     c.is_control() || matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
@@ -139,10 +138,9 @@ pub struct StoredToken {
 }
 
 impl StoredToken {
-    /// Replace the tokens in `c`'s database with `tokens`. The list in use
-    /// wins over a copy's, whatever either holds: a copy's would bring back
-    /// tokens revoked since it was made (a lost phone's) and drop devices
-    /// paired since. How many the copy had.
+    /// Replace the tokens in `c`'s database with `tokens`. A copy's own would
+    /// bring back revoked tokens and drop devices paired since. Returns how
+    /// many the copy had.
     pub fn replace_in(c: &rusqlite::Connection, tokens: &[StoredToken]) -> Result<usize> {
         let dropped = c.execute("DELETE FROM api_tokens", [])?;
         for t in tokens {
@@ -159,16 +157,13 @@ impl StoredToken {
 }
 
 impl Db {
-    /// Make a token. Names are what you call the device or script ("phone",
-    /// "Home Assistant"), one to 60 characters, each name used once, kept
-    /// as `clean_name` leaves them.
+    /// Make a token.
     pub fn token_create(&self, name: &str, scope: Scope, kind: &str) -> Result<NewToken> {
         self.token_create_for(name, scope, kind, None)
     }
 
-    /// Make a token that acts for one player, or for whoever the
-    /// request names when `player` is None. A device allowed on the computer
-    /// gets the player chosen in its dialog.
+    /// Make a token that acts for one player, or for whoever the request names
+    /// when `player` is None.
     pub fn token_create_for(&self, name: &str, scope: Scope, kind: &str, player: Option<PlayerId>) -> Result<NewToken> {
         let name = clean_name(name);
         let name = name.as_str();
@@ -227,7 +222,7 @@ impl Db {
         })
     }
 
-    /// Revoke a token: it stops working at once. Whether there was one.
+    /// Revoke a token: it stops working at once.
     pub fn token_revoke(&self, id: i64) -> Result<bool> {
         self.with(|c| Ok(c.execute("DELETE FROM api_tokens WHERE id = ?1", [id])? > 0))
     }

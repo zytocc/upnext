@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// After Beat it, write a backlog verdict, accept the consent, send
-// it to the fake service (e2e/fake-verdicts.mjs), see it as yours, take it down.
-// It runs once per server: the consent it accepts, the mark and the verdict it
-// takes down stay in the database (the API has no way to take a consent back),
-// so a second run on the same server (`--repeat-each`) starts somewhere else.
-// `npm run e2e` starts fresh servers each time.
 test('write a backlog verdict after Beat it, send it and take it down', async ({ page, request }) => {
   await page.goto('/')
   await page.getByLabel('What are you in the mood for?').fill('Something to finish')

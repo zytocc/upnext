@@ -1,19 +1,14 @@
-//! The published backlog verdicts (`docs/verdicts/snapshot.md`), version
-//! 1, following the shared data's format (`seed.rs`):
-//! - `verdicts.json`, the [`Manifest`], under a stable name: the snapshot's
-//!   date, counts and license, and each file's name, size and SHA-256.
-//! - `verdicts-summary-<date>.jsonl.gz`: gzip'd JSON lines, a [`Header`]
-//!   first, then one [`GameSummary`] per game with at least [`SHOW_AT`]
-//!   verdicts. This is what installs download, always whole, so the host
-//!   never learns which games anyone owns.
-//! - `verdicts-all-<date>.jsonl.gz`: the same header, then every published
-//!   verdict, a [`Published`] a line, for anyone who wants the raw data.
+//! The published backlog verdicts (`docs/verdicts/snapshot.md`), version 1:
+//! - `verdicts.json`, the [`Manifest`]: the date, counts and license, and each
+//!   file's name, size and SHA-256.
+//! - `verdicts-summary-<date>.jsonl.gz`: a [`Header`], then a [`GameSummary`]
+//!   per game with at least [`SHOW_AT`] verdicts. Installs download it whole,
+//!   so the host never learns which games anyone owns.
+//! - `verdicts-all-<date>.jsonl.gz`: the header, then every [`Published`]
+//!   verdict.
 //!
-//! Each header's `sha256` is of everything after its first line,
-//! uncompressed, so a file checks itself wherever it came from. Everything
-//! is read strictly: a field the format doesn't list refuses the file. The
-//! files carry months, never days, and never a key or its hash, so nobody
-//! can collect one person's verdicts or match them against their play.
+//! A field the format doesn't list refuses the file. The files carry months,
+//! never days, and never a key, so nobody can collect one person's verdicts.
 
 use super::consent::LICENCE;
 use super::verdict::{STOP_NOTE_MAX, TEXT_MAX, is_gog_id, text_refusal};
@@ -115,11 +110,9 @@ pub struct Manifest {
     pub all: FileRef,
 }
 
-/// How many verdicts gave each answer. Only answers given at least once
-/// appear.
+/// How many verdicts gave each answer.
 pub type Counts = BTreeMap<String, u32>;
 
-/// Every question's counts for one game.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameCounts {
@@ -163,7 +156,6 @@ pub struct ShownText {
     pub month: String,
 }
 
-/// One game's line in the summary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameSummary {
@@ -339,9 +331,8 @@ fn unpack(gz: &[u8], kind: Kind) -> Result<(Header, Lines), Refused> {
     Ok((header, lines))
 }
 
-/// How strictly a file's answers are read: those from this build's
-/// vocabulary or an older one must all be known; a newer vocabulary's
-/// unknown answers are dropped, so a new answer doesn't need a new format.
+/// How strictly a file's answers are read: those from this build's vocabulary
+/// or an older one must all be known.
 #[derive(Clone, Copy)]
 struct Answers {
     newer: bool,
@@ -421,7 +412,7 @@ fn month_ok(at: usize, month: &str, date: &str) -> Result<(), Refused> {
     Ok(())
 }
 
-/// Read a summary file and check it whole. Any fault refuses the file.
+/// Read a summary file and check it whole.
 pub fn read_summary(gz: &[u8]) -> Result<Summary, Refused> {
     let (header, lines) = unpack(gz, Kind::Summary)?;
     let answers = Answers::of(&header);
@@ -536,8 +527,7 @@ fn check_counts(at: usize, g: &mut GameSummary, answers: Answers) -> Result<(), 
     Ok(())
 }
 
-/// Read the full file and check it whole. Installs don't download it; this
-/// is for tests and for anyone checking the service's output.
+/// Read the full file and check it whole.
 pub fn read_all(gz: &[u8]) -> Result<AllVerdicts, Refused> {
     let (header, lines) = unpack(gz, Kind::All)?;
     if header.verdicts != header.count as u64 {
@@ -580,14 +570,10 @@ pub fn read_all(gz: &[u8]) -> Result<AllVerdicts, Refused> {
     Ok(AllVerdicts { header, verdicts })
 }
 
-/// Sum up published verdicts into the summary's games, as the service's
-/// daily run does: games with fewer than [`SHOW_AT`] verdicts are left
-/// out, and each keeps its [`TEXTS_PER_GAME`] newest texts, by month and
-/// then by id, so their order says nothing finer than the month.
-///
-/// Verdicts are one game's when they share a Steam appid, or a GOG id that
-/// a verdict with both ids ties to an appid; a verdict with only a GOG id
-/// nobody tied to an appid is a game of its own.
+/// Sum up published verdicts into the summary's games, as the service's daily
+/// run does. Texts are ordered by month and then by id, so their order says
+/// nothing finer than the month. Verdicts are one game's when they share a
+/// Steam appid, or a GOG id that a verdict with both ids ties to an appid.
 pub fn summarise(verdicts: &[Published]) -> Vec<GameSummary> {
     let mut appid_of_gog: HashMap<&str, BTreeMap<u32, u32>> = HashMap::new();
     for v in verdicts {
@@ -671,8 +657,7 @@ pub fn summarise(verdicts: &[Published]) -> Vec<GameSummary> {
     out
 }
 
-// The writers make the fixtures: the tests' and the mock library's
-// snapshot. The service writes the real files.
+// The writers make the fixtures: the tests' and the mock library's snapshot.
 
 /// Write a data file of `kind` with these lines, its header made from them.
 fn write_lines<T: Serialize>(kind: Kind, date: &str, vocab: i64, verdicts: u64, lines: &[T]) -> Result<(Header, Vec<u8>)> {
@@ -700,9 +685,8 @@ fn write_lines<T: Serialize>(kind: Kind, date: &str, vocab: i64, verdicts: u64, 
     Ok((header, gz.finish()?))
 }
 
-/// A whole snapshot written from published verdicts: the two data files and
-/// the manifest that names them. The service writes the same in its daily
-/// run; this writes the fixtures the tests and the mock library read.
+/// A whole snapshot written from published verdicts: the two data files and the
+/// manifest that names them.
 #[derive(Debug, Clone)]
 #[cfg_attr(not(test), allow(dead_code))]
 pub struct Snapshot {

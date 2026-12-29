@@ -1,15 +1,11 @@
-//! Which build of UpNext this is: the version and the short commit it was
-//! built from (`build.rs`). Two builds can both say 0.1.0, so the app window
-//! compares the build too before it opens on an UpNext already running on
-//! its port: an installed copy started at sign-in answered a
-//! window from a newer checkout, which showed the older pages without a word.
+//! Which build of UpNext this is: the version and the short commit it was built
+//! from (`build.rs`).
 
 /// The package version, as `GET /api/health` reports it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The short commit this was built from: `GITHUB_SHA` in CI, else git in a
-/// checkout. None for a source tree with neither (a container build copies
-/// no `.git`), which can't be told apart from another such build.
+/// checkout.
 pub const BUILD: Option<&str> = option_env!("UPNEXT_BUILD");
 
 /// "0.1.0 (abc1234)", or the version alone for a build without a commit.
@@ -27,11 +23,7 @@ pub fn mismatch(port: u16, version: &str, build: Option<&str>) -> Option<String>
     mismatch_with(VERSION, BUILD, port, version, build)
 }
 
-/// `mismatch`, for a window of `mine`/`my_build`. Another version always
-/// differs. With the same version, a window that knows its commit compares
-/// it, and a server that names none (one from before builds were named, or
-/// built without git) counts as another build; a window that knows none of
-/// its own can't tell, and says nothing.
+/// `mismatch`, for a window of `mine`/`my_build`.
 #[cfg(any(feature = "desktop", test))]
 fn mismatch_with(mine: &str, my_build: Option<&str>, port: u16, version: &str, build: Option<&str>) -> Option<String> {
     let differs = version != mine || my_build.is_some_and(|m| build != Some(m));
@@ -50,8 +42,7 @@ fn mismatch_with(mine: &str, my_build: Option<&str>, port: u16, version: &str, b
 }
 
 /// A script that shows `text` in a bar along the bottom of every page the
-/// window loads, whatever build served the page: the older server's own UI
-/// knows nothing of this check. The bar can be closed.
+/// window loads, whatever build served the page.
 #[cfg(any(feature = "desktop", test))]
 pub fn notice_script(text: &str) -> String {
     let text = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());

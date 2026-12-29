@@ -16,8 +16,7 @@ import { VerdictsOption } from './VerdictsOption'
 import { keys, useJobs } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** The running job, and the newest finished one of `task`. When a job
- *  starts or ends, the wizard reads the library again. */
+/** The running job, and the newest finished one of `task`. */
 function useTaskJob(task: TaskId) {
   const qc = useQueryClient()
   const jobs = useJobs({

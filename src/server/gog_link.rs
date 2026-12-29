@@ -1,18 +1,9 @@
-//! GOG's sign-in from a browser that isn't on the server's computer:
-//! UpNext in Docker, or another device. GOG only sends its code to
-//! its own page, so the "Send to UpNext" bookmark, clicked on that page, brings
-//! the code to UpNext's page `/gog/callback`, which posts it here with the
-//! state this browser got when it started the sign-in.
-//!
-//! The state is what stops a forged link: it's made here, for the device that
-//! asked (this computer, or one token), lasts ten minutes and works once.
-//! The code goes in a POST's body, never a URL, and nothing logs it.
-//!
-//! The bookmark also carries this install's own key (security review L10).
-//! The callback page finds the state in the browser's storage, so another
-//! site could send the browser there with its own GOG code while a sign-in
-//! waits and link the wrong GOG account; that site can't know the key, and a
-//! code without it is refused.
+//! GOG's sign-in from a browser that isn't on the server's computer. GOG only
+//! sends its code to its own page, so the "Send to UpNext" bookmark brings the
+//! code to `/gog/callback`, which posts it here with the state this browser
+//! got. The state is made for the device that asked, lasts ten minutes and
+//! works once. The bookmark also carries this install's own key: without it,
+//! another site could link its own GOG account while a sign-in waits.
 
 use super::access::Caller;
 use super::players::Me;
@@ -28,7 +19,7 @@ pub fn routes() -> Router<AppState> {
 }
 
 /// Who a sign-in belongs to: this computer, or the token (a paired browser's
-/// included) that started it. None when the guard didn't say.
+/// included) that started it.
 fn owner(caller: Option<Extension<Caller>>) -> Option<String> {
     match caller.map(|Extension(c)| c) {
         Some(Caller::Local) => Some("local".into()),

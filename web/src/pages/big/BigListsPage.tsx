@@ -5,8 +5,7 @@ import { BigCoverGrid } from '../../components/bigscreen/BigCoverGrid'
 import { Cover } from '../../components/Cover'
 import { BigLoadError } from '../../components/bigscreen/BigLoadError'
 
-/** Big screen's Lists: Play later, then the wishlist. A game on the wishlist
- *  isn't yours yet, so it opens its store page rather than a game page. */
+/** Big screen's Lists: Play later, then the wishlist. */
 export function BigListsPage() {
   const later = useQuery({ queryKey: PLAY_LATER_KEY, queryFn: api.playLater })
   const wish = useQuery({ queryKey: ['wishlist'], queryFn: api.wishlist, staleTime: 60_000 })

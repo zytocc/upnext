@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { codeInHash } from './pairing'
 
 describe('the pairing code in the address', () => {
-  // The module reads the address once, as it loads: each test that imports
-  // it loads it afresh, whatever ran before (the static import above loaded
-  // it with the address the file started with).
+  // The module reads the address once, as it loads: each test that imports it
+  // loads it afresh, whatever ran before.
   beforeEach(() => {
     vi.resetModules()
   })

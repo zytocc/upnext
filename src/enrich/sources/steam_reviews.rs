@@ -11,8 +11,7 @@ use std::sync::Mutex;
 
 const OPTIONS: &[Opt] = &[Opt::new("reviews", "Steam review scores"), Opt::new("review_texts", "Player reviews")];
 
-/// Failures in a row after which Steam's reviews stop for the rest of the
-/// run. The Second Chance review fetch asks Steam for the same reviews.
+/// Failures in a row after which Steam's reviews stop for the rest of the run.
 pub(super) const GIVE_UP_AFTER: u32 = 5;
 
 #[derive(Default)]
@@ -30,9 +29,8 @@ impl SteamReviews {
         g.appid.is_some() && game_like(g) && (!g.has_review_texts || run.refresh) && Self::texts_allowed(g, run)
     }
 
-    /// A title with its summary from UpNext's shared data needs no
-    /// review texts: the game page fetches them when they're asked for. A
-    /// run that names it (`--titles`) still fetches them.
+    /// A title with its summary from UpNext's shared data needs no review
+    /// texts: the game page fetches them when they're asked for.
     fn texts_allowed(g: &GameView, run: &Run<'_>) -> bool {
         g.seed_date.is_none() || run.named(g)
     }

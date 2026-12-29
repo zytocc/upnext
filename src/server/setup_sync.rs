@@ -1,13 +1,7 @@
-//! The setup wizard's work in the background: the first sync starts
-//! when the person leaves the store steps, Fetch details once they've passed
-//! the data-source keys, and UpNext's shared data is applied when the first
-//! sync ends, whatever page is open by then. The wizard says what it wants
-//! (`POST /setup/background`) and one task here starts each in turn as the
-//! job slot frees, so the person carries on through the AI steps while the
-//! jobs run.
-//!
-//! What was asked lives in memory only. A restart forgets it, and the
-//! schedules then carry on as they always do: Fetch details follows a sync.
+//! The setup wizard's work in the background: the first sync, Fetch details,
+//! and applying UpNext's shared data. The wizard says what it wants (`POST
+//! /setup/background`) and one task here starts each in turn as the job slot
+//! frees. A restart forgets it, and the schedules carry on.
 
 use super::{ApiResult, AppState};
 use crate::db::{JobSource, JobStatus, PlayerId};
@@ -22,14 +16,11 @@ use std::time::Duration;
 /// How often the follower looks at the job slot.
 const TICK: Duration = Duration::from_millis(500);
 
-/// Looks in a row that fail (the database can't be read, say) before the
-/// follower stops, so an error that doesn't go away can't keep it spinning.
-/// The next ask starts it again.
+/// Looks in a row that fail before the follower stops, so an error that doesn't
+/// go away can't keep it spinning.
 const MAX_ERRORS: u32 = 20;
 
-/// The longest the schedules wait for the wizard's word on Fetch details:
-/// someone who leaves the wizard on the keys step gets them back after an
-/// hour.
+/// The longest the schedules wait for the wizard's word on Fetch details.
 const HOLD_SECS: i64 = 3600;
 
 /// A sync the wizard asks for.
@@ -229,9 +220,8 @@ pub(super) async fn background(State(state): State<AppState>, Json(ask): Json<Ba
             }
         }
         match ask.details {
-            // Only a first run holds the schedules: a library that has run
-            // them before (setup done or skipped, or the wizard restarted
-            // from Settings) keeps them, so a stray ask can't stop them.
+            // Only a first run holds the schedules: a library that has run them
+            // before keeps them, so a stray ask can't stop them.
             Some(DetailsAsk::Wait) if p.details != Some(Details::AfterSync) && setup_open => {
                 p.details = Some(Details::Wait(crate::db::now()))
             }
@@ -257,9 +247,7 @@ pub(super) enum Step {
     Done,
 }
 
-/// Start what was asked, in order, until nothing is left: `next` every
-/// `tick`. After `MAX_ERRORS` failed looks in a row it stops with one
-/// warning, leaving what was asked for the next ask to pick up.
+/// Start what was asked, in order, until nothing is left: `next` every `tick`.
 async fn run(state: AppState, tick: Duration, next: fn(&AppState) -> anyhow::Result<Step>) {
     let mut errors = 0;
     loop {
@@ -295,16 +283,12 @@ pub(super) async fn follow_with(state: AppState, next: fn(&AppState) -> anyhow::
     run(state, Duration::ZERO, next).await
 }
 
-/// One look: start the next thing when the slot is free. `Done` (with the
-/// plan marked so under the same lock, so an ask that comes in now starts a
-/// new follower) when nothing is left.
+/// One look: start the next thing when the slot is free.
 fn next(state: &AppState) -> anyhow::Result<Step> {
     let running = state.db.job_running()?;
     let mut p = state.setup_sync.plan();
     if let Some(job) = running {
-        // An account changed while the wizard's own Fetch details runs:
-        // stop it, sync, and fetch the rest after (it carries on where it
-        // stopped), rather than have the sync wait for every game.
+        // An account changed while the wizard's own Fetch details runs.
         if p.sync && p.details_job == Some(job.id) {
             state.jobs.cancel(&state.db)?;
             (p.details, p.details_job) = (Some(Details::AfterSync), None);

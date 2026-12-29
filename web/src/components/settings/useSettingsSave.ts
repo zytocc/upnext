@@ -9,14 +9,12 @@ import { errorText } from '../../lib/errors'
 /** Returns an error message, or null when the patch was saved. */
 export type SaveFn = (patch: SettingsPatch, what?: string, opts?: { inline?: boolean }) => Promise<string | null>
 
-/** Save a settings patch with a small toast. Text fields pass `inline` so the
- *  error shows next to the field instead of in a toast. */
+/** Save a settings patch with a small toast. */
 export function useSettingsSave(): SaveFn {
   const qc = useQueryClient()
   const toast = useToast()
-  // Quick changes (arrow keys through a segmented control) can send several
-  // saves at once; only the newest reply may update the cache, so a slow
-  // earlier one can't flip the setting back.
+  // Quick changes can send several saves at once; only the newest reply may
+  // update the cache, so a slow earlier one can't flip the setting back.
   const latest = useRef(0)
   const mutation = useMutation({
     // One at a time, in order, so the server ends on the last choice too.

@@ -1,17 +1,8 @@
-//! `app`: UpNext in its own window, and `install-desktop`, which puts it in
-//! the desktop's launcher.
-//!
-//! The window shows the UpNext already running on the port (the background
-//! service) when there is one. Otherwise it runs the server itself, in this
-//! process, until the window closes. It doesn't always run its own: the
-//! service keeps the daily sync going with no window open, and two servers
-//! on one database would both start the scheduled jobs.
-//!
-//! It can show another computer's UpNext instead: with
-//! `--connect` it opens on the connect page, which finds the computers on
-//! the network and asks one to allow this one; after that, it opens on the
-//! computer chosen there (`computers.json`) until the page is asked for this
-//! computer's library again.
+//! `app`: UpNext in its own window, and `install-desktop`, which puts it in the
+//! desktop's launcher. The window shows the UpNext already running on the port,
+//! else it runs the server itself until it closes: two servers on one database
+//! would both start the scheduled jobs. With `--connect` it can show another
+//! computer's UpNext (`computers.json`).
 
 use crate::config::Config;
 use crate::desktop::{self, AppEvent};
@@ -32,15 +23,10 @@ pub(crate) enum Probe {
     Nobody,
 }
 
-/// Ask 127.0.0.1:`port` what it is. Only `/api/health` answering
-/// `{"app": "upnext"}` counts as UpNext.
+/// Ask 127.0.0.1:`port` what it is.
 pub(crate) async fn probe(port: u16) -> Probe {
-    // Nothing listening is told apart first. A listener on loopback accepts
-    // at once, but Windows refuses a connection to a closed port only after
-    // about 2 s of retries, past the HTTP timeout below (which would read as
-    // a program that doesn't answer), and on Windows the app finds nobody
-    // there on every start. So a connection not made in half a second means
-    // nobody; if something does hold the port, `listen` takes another.
+    // Nothing listening is told apart first: Windows refuses a connection to a
+    // closed port only after about 2 s of retries, past the HTTP timeout below.
     match tokio::time::timeout(Duration::from_millis(500), tokio::net::TcpStream::connect(("127.0.0.1", port))).await {
         Ok(Err(_)) | Err(_) => return Probe::Nobody,
         Ok(Ok(_)) => {}
@@ -73,26 +59,17 @@ pub(crate) async fn listen(port: u16) -> Result<tokio::net::TcpListener> {
     }
 }
 
-/// Open the window: on the UpNext that answers on the port, or on one
-/// started here that stops with the window. Doesn't return until it closes.
-/// `big_screen` (`--big-screen`, or Steam's own launch, `desktop::steam_asks_big_screen`)
-/// opens it full screen in big screen.
-/// `connect` (`--connect`) opens on the page that uses another computer's
-/// UpNext.
+/// Open the window: on the UpNext that answers on the port, or on one started
+/// here that stops with the window.
 pub fn run(cfg: Config, port: Option<u16>, big_screen: bool, connect: bool) -> Result<()> {
     let event_loop = desktop::event_loop()?;
     let started = start(&event_loop, cfg, port, false, big_screen || desktop::steam_asks_big_screen(|k| std::env::var_os(k)), connect)?;
     started.open(event_loop)
 }
 
-/// `upnext-app`, the app with no console: the GOG login window when
-/// the server inside it asks for one (it starts this same program), else the
-/// app window on the configured port. With `--background`, which the Run key
-/// passes at sign-in (`autostart`), its server starts with only the tray
-/// icon on Windows, and nothing happens when UpNext is already running. With
-/// no console to print to, an error that stops it is shown in a window
-/// instead, or, when not even a window opens, in a message box on Windows;
-/// either way it's also written to `upnext-app-error.txt` in the temp folder.
+/// `upnext-app`, the app with no console. With `--background`, which the Run
+/// key passes at sign-in (`autostart`), its server starts with only the tray
+/// icon on Windows, and nothing happens when UpNext is already running.
 pub fn desktop_main() -> std::process::ExitCode {
     // As `upnext` does first: inside a Flatpak, start again without a
     // host's certificate file the sandbox can't read.
@@ -178,8 +155,8 @@ struct Started {
 }
 
 impl Started {
-    /// Open the window, as it was when it last closed, and save how it was
-    /// when it closes again. Doesn't return until it closes.
+    /// Open the window, as it was when it last closed, and save how it was when
+    /// it closes again.
     fn open(self, event_loop: tao::event_loop::EventLoop<AppEvent>) -> Result<()> {
         let own = self.stop.is_some();
         if self.hidden && !own {
@@ -195,16 +172,12 @@ impl Started {
         let first = self.rt.block_on(server.fetch());
         let remembered = remembered(&server, &first);
         // The tray is for a server of the app's own: another one (`upnext
-        // serve`, or an UpNext started earlier) stays up without it. A
-        // big-screen window has none either: a launcher (Steam, the Xbox app)
-        // started it like a game, so closing it ends it, and the launcher
-        // sees it end.
+        // serve`, or an UpNext started earlier) stays up without it.
         let tray = cfg!(windows) && own && !self.big_screen;
         let start_with_windows = first.as_ref().ok().is_some_and(desktop::starts_with_windows);
         if tray && first.is_ok() {
             // The Run key follows the setting, naming this program as it is
-            // now, so an install that moved still starts at sign-in. Another
-            // copy's value is left alone (`autostart::change`).
+            // now, so an install that moved still starts at sign-in.
             if let Err(e) = crate::autostart::set(start_with_windows, crate::autostart::Why::Starting) {
                 tracing::warn!("Start with Windows: {e:#}");
             }
@@ -218,10 +191,8 @@ impl Started {
     }
 }
 
-/// Where the window opens: the connect page with `--connect`; else the
-/// other computer chosen there, when it answers; else this computer's
-/// UpNext. When the chosen computer doesn't answer, the connect page says so
-/// and offers it again or this computer's library.
+/// Where the window opens: the connect page with `--connect`; else the other
+/// computer chosen there, when it answers; else this computer's UpNext.
 async fn first_target(local: &reqwest::Url, config_dir: &Path, connect: bool) -> desktop::Target {
     if connect {
         return desktop::Target::here(local.clone(), "connect");
@@ -388,9 +359,7 @@ fn not_in_flatpak(sandbox: Option<&crate::flatpak::Flatpak>) -> Result<()> {
     }
 }
 
-/// UpNext's Steam copy has no launcher entry of its own: Steam starts it,
-/// through the launcher that sets up its bundled libraries on Linux, and
-/// Steam's "Add desktop shortcut" gives it one.
+/// UpNext's Steam copy has no launcher entry of its own.
 fn not_in_steam_copy(copy: Option<&crate::steam_copy::SteamCopy>) -> Result<()> {
     match copy {
         Some(_) => anyhow::bail!(
@@ -423,8 +392,7 @@ pub fn install_desktop(remove: bool) -> Result<()> {
     Ok(())
 }
 
-/// Write the launcher entry and icons under `data`, the entry starting
-/// `exe`. The files written.
+/// Write the launcher entry and icons under `data`, the entry starting `exe`.
 pub(crate) fn install_into(data: &Path, exe: &Path) -> Result<Vec<PathBuf>> {
     let mut written = Vec::new();
     for (rel, contents) in desktop_files() {
@@ -442,7 +410,7 @@ pub(crate) fn install_into(data: &Path, exe: &Path) -> Result<Vec<PathBuf>> {
     Ok(written)
 }
 
-/// Remove what `install_into` wrote under `data`. The files removed.
+/// Remove what `install_into` wrote under `data`.
 pub(crate) fn uninstall_from(data: &Path) -> Result<Vec<PathBuf>> {
     let mut removed = Vec::new();
     for (rel, _) in desktop_files() {
@@ -556,8 +524,6 @@ mod tests {
         assert!(other_program(8787).contains("Another program is on port 8787"));
     }
 
-    /// The server `app` runs answers the probe with its version, and stops
-    /// when the window closes.
     #[tokio::test]
     async fn the_server_inside_the_app_answers_and_stops_with_the_window() {
         let dir = tempfile::tempdir().unwrap();
@@ -600,8 +566,6 @@ mod tests {
         assert_eq!(probe(addr.port()).await, Probe::Nobody);
     }
 
-    /// The window's size and zoom go to the server it shows and come back
-    /// from it the next time it opens.
     #[tokio::test]
     async fn the_window_remembers_through_the_server() {
         let dir = tempfile::tempdir().unwrap();

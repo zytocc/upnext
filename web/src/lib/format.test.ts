@@ -43,7 +43,7 @@ describe('format', () => {
     expect(hoursToText(2)).toBe('2h')
     expect(hoursToText(2.25)).toBe('2.3h')
     expect(hoursToText(42.6)).toBe('43h')
-    // Minutes that round to 60 are an hour (B-WEB-5).
+    // Minutes that round to 60 are an hour.
     expect(hoursToText(0.999)).toBe('1h')
     expect(hoursToText(0.99)).toBe('59m')
   })
@@ -62,7 +62,7 @@ describe('format', () => {
     expect(durationText(250)).toBe('250ms')
     expect(durationText(1500)).toBe('1.5s')
     expect(durationText(125_000)).toBe('2m 5s')
-    // Rounded before it's split (B-WEB-5): never "60.0s", "1m 60s" or "1000ms".
+    // Rounded before it's split: never "60.0s", "1m 60s" or "1000ms".
     expect(durationText(59_940)).toBe('59.9s')
     expect(durationText(59_990)).toBe('1m 0s')
     expect(durationText(119_600)).toBe('2m 0s')

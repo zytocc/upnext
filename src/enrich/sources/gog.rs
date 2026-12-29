@@ -8,8 +8,7 @@ use async_trait::async_trait;
 
 const OPTIONS: &[Opt] = &[Opt::new("gog_meta", "GOG tags and reviews")];
 
-/// Failures in a row after which GOG stops for the rest of the run. The
-/// Second Chance review fetch asks GOG for the same reviews.
+/// Failures in a row after which GOG stops for the rest of the run.
 pub(super) const GIVE_UP_AFTER: u32 = 3;
 
 pub struct Gog;
@@ -34,9 +33,8 @@ impl TitleSource for Gog {
     }
 
     // Two requests per copy, each tried whatever the other did. The first
-    // failure is the title's, which the lane lists and counts toward giving
-    // up, so a GOG that is down stops holding the job; any after it are
-    // logged on their own.
+    // failure is the title's, which the lane lists and counts toward giving up,
+    // so a GOG that is down stops holding the job.
     async fn run(&self, t: &Title<'_>, run: &Run<'_>) -> Result<()> {
         let g = t.g;
         let mut first: Option<anyhow::Error> = None;

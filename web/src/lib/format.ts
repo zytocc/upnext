@@ -156,8 +156,7 @@ export function linuxClass(tier: string | null | undefined): string {
 export const OWN_STORES: Source[] = ['steam', 'gog', 'epic', 'amazon']
 
 /** The stores the library has games from: UpNext's own first, then any a
- *  launcher such as GOG Galaxy brought in (EA app, Xbox…), most games first.
- *  `always` keeps UpNext's own stores when they have none. */
+ * launcher such as GOG Galaxy brought in (EA app, Xbox…), most games first. */
 export function libraryStores(bySource: Record<string, number> | undefined, always = false): string[] {
   const counts = bySource ?? {}
   const own = OWN_STORES.filter((s) => always || (counts[s] ?? 0) > 0)

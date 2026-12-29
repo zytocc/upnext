@@ -29,9 +29,7 @@ export function linuxShown(g: Pick<GameView, 'linux'>): string | null {
 }
 
 
-/** Why a game you've played is in the lineup: "Shelved · last played Mar 3
- *  · 14h in", "A second chance · put down in 2022", "One of your staples ·
- *  140h", "Endless · 40h played". Null for a game you haven't started. */
+/** Why a game you've played is in the lineup. */
 export function historyLine(g: GameView): string | null {
   const played = g.playtime_known && g.playtime_minutes > 0 ? minutesToText(g.playtime_minutes) : null
   const line = (...parts: (string | null | false)[]) => parts.filter(Boolean).join(' · ')
@@ -71,8 +69,7 @@ export function wishCover(g: WishGame) {
   return { id: g.appid, name: g.name, appid: g.appid, art_square: g.portrait, header_image: g.header_image ?? '' }
 }
 
-/** Which of your libraries picks come from: "Any library", "From Steam",
- *  "From Steam and GOG". "Library", not "store": it isn't a shop. */
+/** Which of your libraries picks come from: "Any library", "From Steam", "From Steam and GOG". */
 export function storesLabel(sources: Source[]): string {
   if (sources.length === SOURCES.length) return 'Any library'
   const names = sources.map(storeName)

@@ -1,7 +1,4 @@
-//! The wishlist in picks. A wishlisted game standing in
-//! for one pick, with the owned game to switch to; the AI's suggestion of a
-//! game you don't own, checked against a mock of Steam's store; and the
-//! switch that turns it all off.
+//! The wishlist in picks.
 
 use super::tests::{answer, id_of, library, names, request};
 use super::*;
@@ -204,9 +201,8 @@ async fn with_the_wishlist_off_or_in_a_mode_picks_have_no_trace_of_it() {
     assert_eq!(asked[0].schema, crate::prompt::schema(3, 6));
 }
 
-/// Steam's store, as the suggestion's checks read it: a search by name,
-/// review summaries, details, SteamSpy's tags and art. Scary Game is
-/// Horror; Lukewarm is rated 60%.
+/// Steam's store, as the suggestion's checks read it: a search by name, review
+/// summaries, details, SteamSpy's tags and art.
 async fn store() -> MockServer {
     let s = MockServer::start().await;
     Mock::given(path("/api/storesearch/"))

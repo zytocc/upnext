@@ -5,10 +5,8 @@ use super::*;
 use crate::db::PlayerId;
 use crate::db::{DetailsRow, HltbRow, ReviewRow};
 
-/// Tags, reviews and times: Stardew Valley is new to you (Portal 2, played,
-/// is puzzles and shooters), and endless, so not a hidden gem; Hades (short
-/// here) is a hidden gem, but tagged difficult, so not new to you; Celeste
-/// is neither.
+/// Tags, reviews and times: Stardew Valley is new to you (Portal 2, played, is
+/// puzzles and shooters), and endless, so not a hidden gem.
 fn discovery_library(db: &Db) {
     let facts: [(u32, &str, &[&str], f64); 4] = [
         (620, "Portal 2", &["Puzzle", "FPS"], 8.5),

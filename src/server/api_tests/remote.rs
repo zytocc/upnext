@@ -191,8 +191,6 @@ async fn a_paired_device_name_keeps_no_control_characters() {
     assert_eq!((a.status, a.body["name"].as_str()), (StatusCode::CREATED, Some("Browser")), "{}", a.body);
 }
 
-/// The Android app pairs with a code too (from a QR code
-/// or typed), and keeps the token itself instead of a cookie.
 #[tokio::test]
 async fn an_app_pairing_with_a_code_gets_the_token() {
     let app = reconfigured(test_app().await, on_the_network());
@@ -449,8 +447,6 @@ async fn other_devices_switch_and_server_files() {
     assert_eq!((v["listen"]["other_devices"].as_bool(), v["listen"]["forced"].as_bool()), (Some(true), Some(true)));
 }
 
-/// The real listener: HTTPS and plain HTTP on one port, and the switch
-/// moving it to every address and back while it runs.
 #[tokio::test]
 async fn https_and_http_share_the_port_and_the_switch_moves_it() {
     let dir = tempfile::tempdir().unwrap();
@@ -541,10 +537,6 @@ async fn https_and_http_share_the_port_and_the_switch_moves_it() {
     tokio::time::timeout(std::time::Duration::from_secs(30), server).await.unwrap().unwrap().unwrap();
 }
 
-/// In UpNext's container image nobody is this computer. The host's
-/// browser arrives from the Docker bridge's address, naming localhost. The
-/// server's startup greeting makes an hour-long code it pairs with; once a
-/// browser is paired, the greeting only says how to get another code.
 #[tokio::test]
 async fn a_container_logs_its_first_pairing_code() {
     const BRIDGE: [u8; 4] = [172, 17, 0, 1];
@@ -592,12 +584,6 @@ async fn a_container_logs_its_first_pairing_code() {
     assert!(current.is_null(), "{current}");
 }
 
-/// B-AUTH-4 (code health review 2026-10-11): browsers send a host's cookies
-/// to every port on it, so the paired-browser cookie takes the server's
-/// port, as the player cookie does. Another UpNext's cookie under the old
-/// name, `upnext_device`, is left alone, not refused and cleared: a phone
-/// paired with two UpNexts on den.lan keeps both. The old name still works
-/// for a token this server made, as the Android app sets it.
 #[tokio::test]
 async fn two_upnexts_on_one_host_keep_their_own_paired_browsers() {
     let app = reconfigured(test_app().await, on_the_network());

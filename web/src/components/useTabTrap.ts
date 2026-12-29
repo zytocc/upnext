@@ -3,15 +3,11 @@ import { useEffect, type RefObject } from 'react'
 /** What Tab moves between inside a trap. */
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
 
-/** The traps shown, oldest first. "Who's playing?" and the Allow dialog can
- *  both be up at once, and only one of them may move the focus on a Tab. */
+/** The traps shown, oldest first. */
 const shown: RefObject<HTMLElement | null>[] = []
 
 /** Tab and Shift+Tab stay inside `root` while it's shown: the page a modal
- *  dialog covers can't be reached until the dialog goes. Focus outside it
- *  comes in at the first (or, going back, the last) thing it holds. With
- *  two traps up, the one holding the focus keeps it; focus in neither goes
- *  to the newer. */
+ * dialog covers can't be reached until the dialog goes. */
 export function useTabTrap(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     shown.push(root)

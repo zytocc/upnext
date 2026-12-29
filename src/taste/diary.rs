@@ -1,13 +1,8 @@
-//! The play diary: when you play, hour by hour, only while you
-//! have it on. Once an hour UpNext asks Steam what you played in the last two
-//! weeks (`GetRecentlyPlayedGames`) and notes how much each game's playtime
-//! grew since the last reading, in the hour it was played. The Play button
-//! adds exact start times. Heroic's Epic and Amazon games report no
-//! playtime, so only their launches from UpNext show.
-//!
-//! From the diary come habits, on the profile page and in About me where you
-//! haven't stated them: how long your weeknight and weekend sessions usually
-//! run, the times of day you play, and when multiplayer games get played.
+//! The play diary: when you play, hour by hour, only while it's on. Once an
+//! hour UpNext asks Steam what you played (`GetRecentlyPlayedGames`) and notes
+//! how much each game's playtime grew. The Play button adds exact start times.
+//! Habits come from it: session lengths, times of day, and when multiplayer
+//! games get played.
 
 use super::{Subject, When, features};
 use crate::config::Config;
@@ -66,12 +61,8 @@ pub struct Change {
     pub minutes: i64,
 }
 
-/// What each game was played between two readings, in the hour halfway
-/// between them. Nothing for the first reading, or when the last one is
-/// more than `MAX_GAP` old: then there's no saying when it was played. A
-/// game not in the last reading wasn't played in the two weeks before it,
-/// so its two-week minutes are all new. No game counts more minutes than
-/// passed.
+/// What each game was played between two readings, in the hour halfway between
+/// them.
 pub fn changes(prev: Option<&Reading>, next: &Reading) -> Vec<Change> {
     let Some(prev) = prev else { return vec![] };
     let gap = next.at - prev.at;
@@ -120,10 +111,8 @@ fn reading_key(conn: &SyncConnection) -> String {
     }
 }
 
-/// Take a reading from each Steam account and write what changed since its
-/// last one (each account's readings are its own, and count for
-/// its owner and whoever plays on it). Player 1's first account uses
-/// the SteamID in Settings; another needs its own.
+/// Take a reading from each Steam account and write what changed since its last
+/// one.
 pub async fn poll(db: &Db, cfg: &Config, clients: &Clients, now: i64) -> Result<Polled> {
     if !cfg.play_diary {
         bail!("the play diary is off");
@@ -219,8 +208,7 @@ fn record(db: &Db, conn: &SyncConnection, played: Vec<crate::steam::OwnedGame>, 
     Ok(Polled { games: reading.games.len(), rows: written, first })
 }
 
-/// The Play button: an exact start time, when the diary is on. Whether it
-/// was written.
+/// The Play button: an exact start time, when the diary is on.
 pub fn launch(db: &Db, cfg: &Config, title_id: i64, now: i64) -> Result<bool> {
     if !cfg.play_diary {
         return Ok(false);
@@ -316,7 +304,6 @@ pub struct Sessions {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Multiplayer {
     pub minutes: i64,
-    /// Share of their minutes at the weekend.
     pub weekend_share: f64,
     /// The time of day most of them are played at.
     pub time: Option<String>,
@@ -368,8 +355,7 @@ fn median(mut v: Vec<i64>) -> f64 {
 }
 
 /// Habits from diary rows: sessions are runs of hours in a row with play in
-/// them, a weeknight or the weekend by when they start (`When`, Friday from
-/// 5 pm is the weekend).
+/// them, a weeknight or the weekend by when they start.
 pub fn habits(rows: &[DiaryRow], games: &[GameView]) -> Habits {
     let mut by_hour: BTreeMap<i64, i64> = BTreeMap::new();
     let multiplayer: HashMap<i64, bool> = games

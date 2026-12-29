@@ -11,11 +11,7 @@ import { useThemeSync } from '../lib/theme'
 import { errorText } from '../lib/errors'
 import { ASK_EVERY_MS } from '../lib/pairing'
 
-/** "Use the library on another computer": the app
- *  window (`upnext app --connect`, or setup's first step) finds the
- *  computers on the network running UpNext, or takes an address, and asks
- *  one to allow this one; someone there taps Allow, and the window opens on
- *  that computer's UpNext. In a browser it lists them as links. */
+/** "Use the library on another computer". */
 export function ConnectPage() {
   useThemeSync()
   const big = useBigScreen()

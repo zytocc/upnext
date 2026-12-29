@@ -1,17 +1,8 @@
-//! Claude Code in UpNext's container: installed on request from
-//! Anthropic, never shipped in the image. Claude Code's license reserves all
-//! rights, so a published image can't carry it; each container that asks
-//! (`UPNEXT_INSTALL_CLAUDE=1`, or `upnext install-claude`) fetches it from
-//! Anthropic's release site instead, into its home folder, which is the
-//! `/data` volume in the image.
-//!
-//! This does what `curl -fsSL https://claude.ai/install.sh | bash` does,
-//! because the image has no curl: it reads the version a channel points at,
-//! that version's manifest, and the binary for this platform, checks the
-//! binary against the manifest's SHA-256, and runs the binary's own
-//! `claude install <channel>`. That puts the CLI in `~/.local/bin` and
-//! `~/.local/share/claude`, where `Config::claude_program` looks, and Claude
-//! Code updates itself there from then on.
+//! Claude Code in UpNext's container, installed on request from Anthropic. Its
+//! license reserves all rights, so a published image can't carry it. This does
+//! what the official `install.sh` does, because the image has no curl: it reads
+//! the channel's version and manifest, downloads the binary, checks its SHA-256
+//! and runs its own `claude install <channel>`.
 
 use anyhow::{Context, Result, anyhow, bail};
 use serde::Serialize;
@@ -41,8 +32,7 @@ pub struct InstallState {
     pub error: Option<String>,
 }
 
-/// The server's install, if one was started: running, or failed. Null once
-/// it succeeds, since `claude` is then found where setup looks.
+/// The server's install, if one was started: running, or failed.
 #[derive(Default)]
 pub struct Progress(Mutex<Option<InstallState>>);
 
@@ -67,13 +57,8 @@ pub struct Installer {
 
 impl Installer {
     /// From Anthropic's site into `HOME`, or in a Flatpak into the app's own
-    /// folder, the only one there it can write to (`flatpak`), downloading
-    /// into `work` (UpNext's cache folder: in the image a tmpfs `/tmp` is too
-    /// small for the binary).
-    /// `UPNEXT_CLAUDE_RELEASES` names a copy of the site instead, for the
-    /// smoke test's stand-in, and may be plain http. It opens nothing new:
-    /// whoever can set the server's environment or `/data/.env` already
-    /// controls what runs in the container.
+    /// folder, the only one there it can write to (`flatpak`), downloading into
+    /// `work`.
     pub fn new(work: &Path) -> Result<Installer> {
         let home = install_home(crate::flatpak::get(), || directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf()))?;
         let releases = std::env::var("UPNEXT_CLAUDE_RELEASES").ok().filter(|v| !v.trim().is_empty());
@@ -148,9 +133,7 @@ impl Installer {
     }
 }
 
-/// The client releases are downloaded with. It follows a redirect only to
-/// an https address, as the shared-data downloader does (`seed::client`), so
-/// an https release site can't send the binary's download to plain http.
+/// The client releases are downloaded with.
 fn client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .user_agent(crate::http::USER_AGENT)
@@ -243,7 +226,7 @@ fn truncate(s: &str, max: usize) -> String {
 
 /// `serve` with `UPNEXT_INSTALL_CLAUDE=1`: install Claude Code in the
 /// background unless `claude_bin` is found already, saying so in the log, and
-/// keep `progress` up to date for setup. The server answers meanwhile.
+/// keep `progress` up to date for setup.
 pub fn start(cfg: &crate::config::Config, progress: std::sync::Arc<Progress>) {
     if let Some((found, _)) = crate::config::find_program(&cfg.claude_bin) {
         println!("Claude Code is at {} (UPNEXT_INSTALL_CLAUDE=1; it updates itself).", found.display());
@@ -306,8 +289,7 @@ fn install_home(sandbox: Option<&crate::flatpak::Flatpak>, home: impl FnOnce() -
     }
 }
 
-/// How to sign in the Claude Code just installed. A Flatpak's environment
-/// is set with `flatpak override`, which keeps it for every start.
+/// How to sign in the Claude Code just installed.
 fn sign_in_advice(sandbox: Option<&crate::flatpak::Flatpak>) -> String {
     let token = "Sign it in with a token: `claude setup-token` on any computer where you use Claude prints one";
     match sandbox {
@@ -393,8 +375,6 @@ mod tests {
         assert!(gone.contains("answered 404"), "{gone}");
     }
 
-    /// A redirect is followed only to https, so a release site can't send
-    /// the download on to plain http (here, back to the mock server).
     #[tokio::test]
     async fn a_redirect_to_plain_http_is_not_followed() {
         let dir = tempfile::tempdir().unwrap();

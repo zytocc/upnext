@@ -7,7 +7,6 @@ use rusqlite::{OptionalExtension, Row, params};
 use serde::Serialize;
 use serde_json::Value;
 
-/// One row of `profile_statements`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct StatementRow {
     pub id: i64,
@@ -112,7 +111,6 @@ pub struct ReactionCounts {
     pub second_chance_answers: usize,
 }
 
-/// What deleting reactions removed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct ReactionsDeleted {
     pub picks: usize,
@@ -129,7 +127,6 @@ impl Db {
         })
     }
 
-    /// One row of player `p`'s profile.
     pub fn taste_statement(&self, p: PlayerId, id: i64) -> Result<Option<StatementRow>> {
         self.with(|c| {
             Ok(c.query_row(
@@ -141,10 +138,7 @@ impl Db {
         })
     }
 
-    /// Store something you said. A like, dislike or hard no about something
-    /// already in one of those lists moves it to this kind; a habit already
-    /// answered takes the new answer; a game already a favorite keeps its
-    /// row and takes the new reasons. Returns the row's id.
+    /// Store something you said.
     pub fn taste_state(&self, p: PlayerId, s: &NewStatement) -> Result<i64> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -196,8 +190,8 @@ impl Db {
         })
     }
 
-    /// Change a stated row's kind (among like, dislike and hard no), reasons
-    /// or note. Fields left None stay as they are.
+    /// Change a stated row's kind (among like, dislike and hard no), reasons or
+    /// note.
     pub fn taste_edit(&self, p: PlayerId, id: i64, kind: Option<&str>, why: Option<&Value>, note: Option<Option<&str>>) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -281,8 +275,8 @@ impl Db {
         })
     }
 
-    /// Delete everything you told the profile, and forget which patterns
-    /// you said weren't right. Returns the rows deleted.
+    /// Delete everything you told the profile, and forget which patterns you
+    /// said weren't right.
     pub fn taste_delete_answers(&self, p: PlayerId) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -379,8 +373,7 @@ impl Db {
     }
 
     /// Forget every reaction: what you did with picks and how you rated them,
-    /// why you stopped, and your Second Chance answers. The marks those
-    /// answers set stay, as statuses you set.
+    /// why you stopped, and your Second Chance answers.
     pub fn taste_delete_reactions(&self, p: PlayerId) -> Result<ReactionsDeleted> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -401,7 +394,7 @@ impl Db {
         })
     }
 
-    /// Clear every status you set. Returns how many games had one.
+    /// Clear every status you set.
     pub fn taste_delete_marks(&self, p: PlayerId) -> Result<usize> {
         self.with(|c| Ok(c.execute("DELETE FROM overrides WHERE player_id=?1", params![p])?))
     }

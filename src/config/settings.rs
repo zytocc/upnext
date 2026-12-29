@@ -1,7 +1,5 @@
-//! The settings' table: every setting as a row of [`SETTINGS`], and what is
-//! read from it: which settings the app can change and how a value for one
-//! is checked, which are secret or name a file, and how a value goes into
-//! its `Config` field and back out as text.
+//! The settings' table, [`SETTINGS`], and what is read from it: who can change
+//! a setting, how its value is checked, and how it maps to its `Config` field.
 
 use super::{
     CODEX_EFFORTS, Config, DEFAULT_OPENAI_BASE_URL, DEFAULT_OPENAI_KEY_URL, DIGEST_BACKENDS, FLAG_SPELLINGS, LINUX_MODES, LLM_BACKENDS,
@@ -34,16 +32,15 @@ macro_rules! slot {
     };
 }
 
-/// One setting. See the module docs.
+/// One setting.
 pub struct Setting {
     /// The name in `config set`, `config list`, the Settings page and the database.
     pub key: &'static str,
     /// The environment variable (or `.env` line) that sets it.
     pub env: Option<&'static str>,
-    /// The built-in value ("" for none). A few are worked out when loading
-    /// instead: `data_dir` and `cache_dir` ([`Dirs`]), `db_path` (in the data
-    /// dir), `gog_token_path` (next to the database), `steam_id` (the Steam
-    /// client's login) and `galaxy_db` (Galaxy's own place, on Windows).
+    /// The built-in value ("" for none). `data_dir`, `cache_dir`, `db_path`,
+    /// `gog_token_path`, `steam_id` and `galaxy_db` are worked out when
+    /// loading.
     pub default: &'static str,
     /// The app can change it; the stored value wins over the environment.
     pub in_app: bool,
@@ -68,7 +65,6 @@ impl Setting {
         self.default = value;
         self
     }
-    /// Settable in the app, with this check.
     const fn app(mut self, check: fn(&str, &str) -> Result<String>) -> Self {
         self.in_app = true;
         self.check = check;
@@ -83,10 +79,7 @@ impl Setting {
         self
     }
 
-    /// Put a value into the config. Returns whether it took the value; a
-    /// value it can't read, a choice it doesn't know included, is an error
-    /// (B-CORE-4). A setting with `choices` takes only those, whatever its
-    /// slot: the effort settings are optional text with a list.
+    /// Put a value into the config.
     pub(super) fn set(&self, c: &mut Config, v: &str) -> Result<bool> {
         if !self.choices.is_empty() && !self.choices.contains(&v) {
             bail!("must be one of {}", self.choices.join(", "));
@@ -129,8 +122,7 @@ pub static SETTINGS: &[Setting] = &[
     // Sonnet by default: picks are a ranking task it does well, at a
     // fraction of Opus's cost (Settings can switch to Opus).
     Setting::new("model", slot!(Model, model)).env("UPNEXT_MODEL").default("sonnet").app(check::any),
-    // Review summaries and review tags: Sonnet. Haiku tagged what the reviews
-    // didn't say and was far slower on the tag schema in a sample run.
+    // Review summaries and review tags: Sonnet.
     Setting::new("digest_model", slot!(Model, digest_model)).env("UPNEXT_DIGEST_MODEL").default("sonnet").app(check::any),
     Setting::new("llm_backend", slot!(Choice, llm_backend)).env("UPNEXT_LLM").default("claude-cli").app(check::any).choices(&LLM_BACKENDS),
     // A subscription for picks and a model at home for the bulk summary work, say.
@@ -182,8 +174,7 @@ pub static SETTINGS: &[Setting] = &[
         .choices(&THINKING_MODES),
     Setting::new("openai_digest_model", slot!(OptText, openai_digest_model)).env("UPNEXT_OPENAI_DIGEST_MODEL").app(check::no_spaces),
     Setting::new("openai_api_key", slot!(OptText, openai_api_key)).env("UPNEXT_OPENAI_API_KEY").app(check::no_spaces).secret(),
-    // An AI account's own Claude subscription. The environment's
-    // CLAUDE_CODE_OAUTH_TOKEN reaches the CLI without UpNext reading it.
+    // An AI account's own Claude subscription.
     Setting::new("claude_oauth_token", slot!(OptText, claude_oauth_token)).app(check::no_spaces).secret(),
     Setting::new("igdb_client_id", slot!(OptText, igdb_client_id)).env("IGDB_CLIENT_ID").app(check::twitch),
     Setting::new("igdb_client_secret", slot!(OptText, igdb_client_secret)).env("IGDB_CLIENT_SECRET").app(check::twitch).secret(),
@@ -199,14 +190,14 @@ pub static SETTINGS: &[Setting] = &[
     Setting::new("pattern_min_games", slot!(I64, pattern_min_games)).default("4").app(check::pattern_min_games),
     // Personal, so nothing is recorded until you turn it on.
     Setting::new("play_diary", slot!(Flag, play_diary)).default("false").app(check::flag),
-    // Trusted ratings and a session or two (decided 2026-09-30).
+    // Trusted ratings and a session or two.
     Setting::new("gem_min_positive", slot!(I64, gem_min_positive)).default("93").app(check::discovery),
     Setting::new("gem_min_reviews", slot!(I64, gem_min_reviews)).default("500").app(check::discovery),
     Setting::new("gem_max_hours", slot!(I64, gem_max_hours)).default("5").app(check::discovery),
     Setting::new("gem_count", slot!(I64, gem_count)).default("12").app(check::discovery),
     Setting::new("new_to_you_max_hours", slot!(I64, new_to_you_max_hours)).default("8").app(check::discovery),
     Setting::new("unfamiliar_share", slot!(I64, unfamiliar_share)).default("2").app(check::discovery),
-    // Off removes every trace of the wishlist from picks and the app (decided 2026-09-30).
+    // Off removes every trace of the wishlist from picks and the app.
     Setting::new("wishlist", slot!(Flag, wishlist)).default("true").app(check::flag),
     // The pre-ranking puts the likely fits first; 120 keeps the prompt
     // around 11k tokens without starving the model of choice.
@@ -249,8 +240,7 @@ pub static SETTINGS: &[Setting] = &[
     Setting::new("heroic_dir", slot!(OptPath, heroic_dir)).env("UPNEXT_HEROIC_DIR"),
     Setting::new("epic_manifests", slot!(OptPath, epic_manifests)).env("UPNEXT_EPIC_MANIFESTS"),
     Setting::new("steam_dir", slot!(OptPath, steam_dir)).env("UPNEXT_STEAM_DIR"),
-    // The project's own service. Sending is still a press of Send, and
-    // receiving a switch that starts off.
+    // The project's own service.
     Setting::new("verdicts_url", slot!(OptText, verdicts_url))
         .env("UPNEXT_VERDICTS_URL")
         .default(crate::verdicts::DEFAULT_URL)
@@ -302,11 +292,9 @@ pub fn validate_setting(key: &str, value: &str) -> Result<String> {
     checked(in_app_setting(key)?, value)
 }
 
-/// Check and normalize a value for a store connection's setting (the keys
-/// in [`crate::db::CONNECTION_KEYS`]). Most are in-app settings too, but a
-/// connection's Heroic folder and Epic manifests folder are set only on the
-/// connection (the app has them from the environment alone), so the in-app
-/// lookup would refuse them.
+/// Check and normalize a store connection's setting (the keys in
+/// [`crate::db::CONNECTION_KEYS`]). Some are set only on the connection, so the
+/// in-app lookup would refuse them.
 pub fn validate_connection_setting(key: &str, value: &str) -> Result<String> {
     let s = SETTINGS
         .iter()
@@ -446,11 +434,6 @@ mod tests {
         assert!(validate_setting("db_path", "/tmp/x.db").unwrap_err().to_string().starts_with("unknown setting \"db_path\""), "env-only");
     }
 
-    /// A flag from the environment reads true/false, 1/0, on/off and yes/no
-    /// in any case, and anything else is an error, as `UPNEXT_PORT=abc` is,
-    /// rather than a quiet "off" that Settings says came from the
-    /// environment. A choice it doesn't know is an error too, not dropped
-    /// for the default (B-CORE-4).
     #[test]
     fn flags_and_choices_from_the_environment_are_read_or_refused() {
         let setting = |key: &str| SETTINGS.iter().find(|s| s.key == key).unwrap();

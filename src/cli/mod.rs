@@ -1,5 +1,4 @@
 //! Command handlers for the `upnext` binary, one file per group of commands.
-//! `main.rs` parses the arguments and calls one of these.
 
 #[cfg(feature = "desktop")]
 pub mod app;
@@ -27,11 +26,7 @@ use crate::db::{Db, PlayerId};
 use anyhow::Result;
 
 /// Logging for both binaries: warnings go to stderr, and into the log of the
-/// job that raised them. In a terminal the server also prints a line per
-/// request (`server::request_log`). `RUST_LOG=upnext=warn,upnext::timing=info`
-/// also prints how long a library list, a pick, a sync, an enrich and each job
-/// lane took, as each finishes (`time.busy` and `time.idle`). Nothing goes to
-/// stdout, so `--json` output stays JSON whatever `RUST_LOG` says.
+/// job that raised them.
 pub fn init_logging() {
     use tracing_subscriber::prelude::*;
     // Under systemd, stderr goes to the journal, which adds its own times
@@ -51,10 +46,8 @@ pub fn init_logging() {
     crate::flatpak::log_dropped_cert_env();
 }
 
-/// What is logged when `RUST_LOG` isn't set: warnings, and in a terminal a
-/// line per request too, so `upnext serve` in a console shows the
-/// window's requests. A service's journal and a redirected log keep to
-/// warnings, since the UI asks for something every few seconds.
+/// What is logged when `RUST_LOG` isn't set: warnings, and in a terminal a line
+/// per request too, so `upnext serve` in a console shows the window's requests.
 fn default_filter(terminal: bool) -> &'static str {
     if terminal { "upnext=warn,upnext::request=info" } else { "upnext=warn" }
 }
@@ -76,9 +69,8 @@ fn open_library_db(cfg: &Config) -> Result<(Db, Config)> {
     Ok((db, cfg))
 }
 
-/// The player a command acts for: `--player` (or `UPNEXT_PLAYER`), by name
-/// or id, else the default player. A PIN isn't asked for: whoever runs
-/// commands on this computer can read its database anyway.
+/// The player a command acts for: `--player` (or `UPNEXT_PLAYER`), by name or
+/// id, else the default player.
 fn player_of(db: &Db, cfg: &Config) -> Result<PlayerId> {
     match cfg.cli_player.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(wanted) => match db.find_player(wanted)? {

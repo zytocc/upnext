@@ -1,5 +1,4 @@
-//! ProtonDB tiers, for games without a native Linux build. Only when Linux
-//! mode is on.
+//! ProtonDB tiers, for games without a native Linux build.
 
 use super::{Fetched, Opt, TitleSource};
 use crate::db::GameView;

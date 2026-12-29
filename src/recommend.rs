@@ -1,9 +1,5 @@
 //! Orchestrates a pick: build the prompt, call the LLM, validate that every
-//! pick is an eligible owned game, retry once with the error, persist. A
-//! pick ranks spares after the lineup; when they run out, `more` asks for
-//! a new set for the same lineup. With no AI set up, both come from
-//! UpNext's own ranking instead (`ranking`). Rolling the dice (the random
-//! mode) draws them by chance, with no AI either way (`discovery::random`).
+//! pick is an eligible owned game, retry once with the error, persist.
 
 use crate::ai_usage::{self, Purpose};
 use crate::config::Config;
@@ -61,11 +57,7 @@ fn default_count() -> usize {
     3
 }
 
-/// Limits on a pick request. The whole request goes
-/// to the model and into History, and the ranking compares every word and
-/// excluded id with every game, so an unbounded paste could make a costly
-/// call, break the History page and stall the server. The UI's ask box stops
-/// at `MAX_PROMPT_CHARS` too.
+/// Limits on a pick request.
 pub const MAX_PROMPT_CHARS: usize = 2_000;
 pub const MAX_AVOID: usize = 50;
 pub const MAX_AVOID_CHARS: usize = 300;
@@ -125,8 +117,7 @@ struct RawPick {
     reason: String,
 }
 
-/// The answer's lists. Spares, the wishlisted game and the suggestion are
-/// extras, read one by one so a malformed one is dropped alone.
+/// The answer's lists.
 #[derive(Debug, Deserialize)]
 struct RawPicks {
     picks: Vec<RawPick>,
@@ -190,9 +181,8 @@ pub(crate) fn parse_id(v: &Value) -> Option<i64> {
     }
 }
 
-/// What a lineup already holds, as a new game is checked against it: one
-/// game per series, and at most `second_chances` second chances. In New to
-/// you, the picks are each a way into a different genre or mechanic.
+/// What a lineup already holds, as a new game is checked against it: one game
+/// per series, and at most `second_chances` second chances.
 pub(crate) struct Screen<'a> {
     series: &'a HashMap<i64, Vec<String>>,
     taken: HashSet<&'a str>,
@@ -200,7 +190,6 @@ pub(crate) struct Screen<'a> {
     limit: usize,
     /// New to you: each game's ways in, while picks (not spares) are checked.
     ways: Option<&'a HashMap<i64, Vec<String>>>,
-    /// The ways in of the picks so far.
     picked_ways: Vec<&'a [String]>,
 }
 
@@ -221,8 +210,8 @@ impl<'a> Screen<'a> {
         self.ways = None;
     }
 
-    /// Whether each pick so far, and this game, can each stand for a
-    /// different way in. True when ways aren't checked.
+    /// Whether each pick so far, and this game, can each stand for a different
+    /// way in.
     pub fn ways_fit(&self, g: &GameView) -> bool {
         let Some(ways) = self.ways else { return true };
         let Some(own) = ways.get(&g.id) else { return false };
@@ -296,12 +285,7 @@ struct Answer {
     suggestion: Option<(String, String)>,
 }
 
-/// Validate the model's JSON against the candidate set. The lineup is the
-/// first `count` picks that hold up; with fewer, the answer is rejected and
-/// asked again. Picks past those are the first spares. A spare that isn't
-/// right (not a candidate, a second game of a series, no reason) is dropped
-/// instead: spares are a reserve, and running out only asks for more.
-/// Names come from the database (the model's is informational only).
+/// Validate the model's JSON against the candidate set.
 fn validate(json: &Value, built: &prompt::BuiltPrompt, count: usize, mut screen: Screen) -> Result<Answer, String> {
     let raw: RawPicks = serde_json::from_value(json.clone()).map_err(|e| format!("output does not match the schema: {e}"))?;
     let mut errors = vec![];
@@ -368,9 +352,7 @@ fn validate(json: &Value, built: &prompt::BuiltPrompt, count: usize, mut screen:
     Ok(Answer { picks, spares, wished, suggestion })
 }
 
-/// The wishlisted game the model put in the lineup, checked: one listed,
-/// with a reason, standing in for one of the picks, which becomes the game
-/// "Switch with owned game" puts back.
+/// The wishlisted game the model put in the lineup, checked.
 fn wished(w: &RawWish, built: &prompt::BuiltPrompt, picks: &[Pick]) -> Result<(usize, Pick), String> {
     let id = parse_wish_id(&w.id).ok_or_else(|| format!("wishlist id {:?} is not w and a number", w.id))?;
     let game = built.wishlisted.get(&id).ok_or_else(|| format!("w{id} is not on the wishlist list"))?;
@@ -409,8 +391,8 @@ struct Asked {
     model: Option<String>,
 }
 
-/// Ask for picks and spares, and once more with the error when the picks
-/// don't hold up. `screen` is what the lineup already holds.
+/// Ask for picks and spares, and once more with the error when the picks don't
+/// hold up.
 async fn ask<'a>(
     db: &Db,
     cfg: &Config,
@@ -511,8 +493,7 @@ async fn without_ai(llm: &dyn LlmBackend, asked: bool) -> bool {
     asked || llm.available().await.is_err()
 }
 
-/// A different jitter for every lineup without AI, so lineups differ. (The
-/// AI's lineups keep one per request and day, for the prompt cache.)
+/// A different jitter for every lineup without AI, so lineups differ.
 fn fresh_seed() -> u64 {
     uuid::Uuid::new_v4().as_u64_pair().0 | 1
 }
@@ -527,9 +508,7 @@ fn mode_of(prompt: &str, mode: Option<Mode>) -> (Option<Mode>, String) {
     }
 }
 
-/// What a lineup is picked from: the player's games with their series, the
-/// games picked lately, the taste profile, and the mode's lens with the ways
-/// into each of its games.
+/// What a lineup is picked from.
 struct Pool {
     games: std::sync::Arc<Vec<GameView>>,
     series: HashMap<i64, Vec<String>>,
@@ -541,10 +520,7 @@ struct Pool {
 
 /// Runs the reading and ranking of a pick, which take some seconds of one
 /// thread on a very large library, without holding up the server's other
-/// requests: on a multi-threaded runtime (the server's and the command
-/// line's) the async worker first hands its other tasks to another thread.
-/// A current-thread runtime, as most tests use, has no other thread to hand
-/// them to, so there the work just runs.
+/// requests.
 fn off_the_workers<T>(work: impl FnOnce() -> T) -> T {
     match tokio::runtime::Handle::try_current().map(|h| h.runtime_flavor()) {
         Ok(tokio::runtime::RuntimeFlavor::MultiThread) => tokio::task::block_in_place(work),
@@ -564,8 +540,7 @@ impl Pool {
     }
 }
 
-/// A lineup for a request. `store` reaches Steam's store to check the
-/// AI's suggestion of a game you don't own; without it, none is shown.
+/// A lineup for a request.
 #[tracing::instrument(target = "upnext::timing", name = "pick", skip_all)]
 pub async fn pick(
     db: &Db,
@@ -681,8 +656,6 @@ pub async fn pick(
 }
 
 /// A lineup from UpNext's own ranking (`ranking::lineup`), with no AI call.
-/// The reasons the excluded games were turned down for steer it, as far as
-/// it can read them.
 fn pick_ranked(
     db: &Db,
     p: PlayerId,
@@ -732,9 +705,7 @@ fn pick_ranked(
     Ok(batch)
 }
 
-/// A lineup drawn at random from the games off your radar, with no
-/// AI call. Its `ranked_by` says so, so History, "It's too ___" and new
-/// spares treat it as a lineup picked without AI.
+/// A lineup drawn at random from the games off your radar, with no AI call.
 fn pick_random(db: &Db, p: PlayerId, req: &PickRequest, input: &PromptInput) -> Result<PickBatch, PickError> {
     let started = std::time::Instant::now();
     let drawn = crate::discovery::random::draw(input, Screen::new(input.series, input.second_chances()));
@@ -797,9 +768,8 @@ pub(crate) fn turned_down_for(batch: &PickBatch) -> Vec<String> {
     why
 }
 
-/// New spares for a lineup whose spares ran out: the empty slots are
-/// filled from them, the rest kept as spares. Every game the lineup has
-/// held is excluded, and its "It's too ___" words steer the new ones.
+/// New spares for a lineup whose spares ran out: the empty slots are filled
+/// from them, the rest kept as spares.
 pub async fn more(
     db: &Db,
     cfg: &Config,

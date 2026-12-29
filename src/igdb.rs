@@ -1,6 +1,5 @@
 //! IGDB (via Twitch client credentials): genres, themes, keywords,
 //! perspectives, game modes, summary and ratings for any game by name.
-//! Optional: only runs when a client id/secret is configured.
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result, anyhow};
@@ -209,7 +208,6 @@ fn parse_trailers(v: &Value) -> std::collections::HashMap<i64, Trailer> {
     out
 }
 
-/// The search hit that best matches `name`, if it clears `min_similarity`.
 fn best_match(name: &str, v: &Value, min_similarity: f64) -> Option<IgdbGame> {
     let mut best: Option<(f64, &Value)> = None;
     for g in v.as_array().into_iter().flatten() {
@@ -245,8 +243,7 @@ fn best_match(name: &str, v: &Value, min_similarity: f64) -> Option<IgdbGame> {
 
 /// IGDB keywords about the catalog rather than the game: stores and
 /// subscriptions it was on, platform features, trade shows, awards,
-/// crowdfunding and middleware ("previously on - stadia pro", "steam
-/// achievements", "pax west 2017", "bink video"). They never become tags.
+/// crowdfunding and middleware. They never become tags.
 pub fn is_catalogue_keyword(keyword: &str) -> bool {
     const EXACT: &[&str] = &[
         "steam",
@@ -290,8 +287,7 @@ pub fn is_catalogue_keyword(keyword: &str) -> bool {
     ];
     const CONTAINS: &[&str] = &["achievement", "(the game awards)", "anti-cheat", "backwards compatibility"];
     let k = keyword.trim().to_lowercase();
-    // An event and its year: "summer consumer electronics show 1990". Not
-    // decades ("1980s") or future years in titles ("blade runner 2049").
+    // An event and its year: "summer consumer electronics show 1990".
     let event_year = k.rsplit_once(' ').is_some_and(|(_, y)| y.len() == 4 && y.parse::<u32>().is_ok_and(|y| (1970..=2035).contains(&y)));
     EXACT.contains(&k.as_str()) || PREFIXES.iter().any(|p| k.starts_with(p)) || CONTAINS.iter().any(|c| k.contains(c)) || event_year
 }
@@ -358,7 +354,7 @@ mod tests {
         assert_eq!((g.rating, g.rating_count), (Some(94.3), Some(2100)));
         assert!(best_match("A Completely Different Game", &v, 0.8).is_none());
         assert!(best_match("Portal 2", &serde_json::json!([]), 0.8).is_none());
-        // The code-health review's B-STORES-3, the IGDB part: a name that only starts
+        // A name that only starts
         // another game's, or a sequel's original, isn't that game.
         for (query, listed) in [("Hollow", "Hollow Knight"), ("Hades II", "Hades"), ("DOOM", "DOOM Eternal")] {
             let one = serde_json::json!([{"id": 1, "name": listed, "category": 0}]);
@@ -368,8 +364,7 @@ mod tests {
         assert!(best_match("The Witcher 3: Wild Hunt - Complete Edition", &witcher, 0.8).is_some());
     }
 
-    /// The code-health review's R-STORES-1: IGDB decides each known pair the way the
-    /// other sources do.
+    /// IGDB decides each known pair the way the other sources do.
     #[test]
     fn known_pairs() {
         for (query, listed, same) in crate::names::KNOWN_PAIRS {

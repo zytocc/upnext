@@ -1,7 +1,5 @@
-//! HowLongToBeat lookup. Unofficial: the search endpoint path and an auth
-//! token are scraped from the site's JS bundle at runtime, following the same
-//! approach as howlongtobeatpy. Everything here is best-effort; callers must
-//! treat failures as non-fatal.
+//! HowLongToBeat lookup. Everything here is best-effort; callers must treat
+//! failures as non-fatal.
 
 use crate::db::HltbRow;
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
@@ -27,7 +25,7 @@ struct Session {
 
 pub struct HltbClient {
     http: Client,
-    /// The site root, ending in `/`. Referer and Origin always name the real site.
+    /// The site root, ending in `/`.
     site: String,
     limiter: RateLimiter,
     session: Mutex<Option<Session>>,
@@ -157,7 +155,7 @@ impl HltbClient {
         resp.json().await.context("HLTB search returned non-JSON")
     }
 
-    /// Find the best match for a Steam game name. `Ok(None)` = no confident match.
+    /// Find the best match for a Steam game name.
     pub async fn lookup(&self, name: &str) -> Result<Option<HltbRow>> {
         let clean = normalize_name(name);
         let terms: Vec<String> = clean.split_whitespace().map(str::to_string).collect();
@@ -226,10 +224,6 @@ mod match_tests {
         assert!(best_match(&normalize_name("Portal 3"), &v, 0.8).is_none());
     }
 
-    /// The code-health review's B-STORES-3, the HowLongToBeat part of the
-    /// name matching: a game HowLongToBeat doesn't list no longer takes the times
-    /// of a game whose name starts the same, or of the one it is a sequel
-    /// to. "Hollow" (a 2017 horror game) took Hollow Knight's at 0.80.
     #[test]
     fn a_short_name_or_a_sequel_doesnt_take_another_games_times() {
         let one = |name: &str| json!({"data": [{"game_id": 1, "game_name": name, "game_alias": "", "comp_main": 97200}]});
@@ -263,9 +257,9 @@ mod match_tests {
         assert!(best_match(&normalize_name("Hollow"), &aliased, 0.55).is_some());
     }
 
-    /// The code-health review's R-STORES-1, B-STORES-3: HowLongToBeat reads names with
-    /// the one score every source uses, so it decides each known pair the
-    /// way the others do.
+    /// HowLongToBeat reads names with the
+    /// one score every source uses, so it decides each known pair the way the
+    /// others do.
     #[test]
     fn known_pairs() {
         for (query, listed, same) in crate::names::KNOWN_PAIRS {

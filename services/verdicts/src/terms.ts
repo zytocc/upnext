@@ -1,7 +1,6 @@
-// `/terms`: the service's terms and privacy page ("Terms and privacy
-// for the service"), linked from UpNext's consent screen. It quotes the
-// consent text from the contract, so the two can't drift apart. The operator
-// reads it before launch; it isn't legal advice.
+// `/terms`: the service's terms and privacy page ("Terms and privacy for the
+// service"), linked from UpNext's consent screen. It quotes the consent text
+// from the contract, so the two can't drift apart.
 
 import { CONSENT_VERSION, CONTRACT, LICENCE } from "./contract";
 import type { Env } from "./env";

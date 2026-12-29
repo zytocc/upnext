@@ -1,8 +1,5 @@
-//! Commands that ask the running server (`upnext serve`) on this computer,
-//! for a container or any server without a desktop:
-//! `healthcheck`, the image's health check, and `pair`, a pairing code for
-//! a browser when no browser counts as this computer, with `pair requests`,
-//! `approve` and `deny` for the devices that ask to be allowed.
+//! Commands that ask the running server (`upnext serve`) on this computer, for
+//! a container or any server without a desktop.
 
 use crate::config::Config;
 use crate::server::pairing::{Pairing, how_to_use};
@@ -22,7 +19,7 @@ fn unreachable(port: u16, e: reqwest::Error) -> anyhow::Error {
 }
 
 /// `upnext healthcheck`: `GET /api/health` answers as UpNext. Exits 1
-/// otherwise, which marks the container unhealthy. The image has no curl.
+/// otherwise, which marks the container unhealthy.
 pub async fn healthcheck(cfg: &Config, port: Option<u16>) -> Result<()> {
     let port = port.unwrap_or(cfg.port);
     let (http, base) = local(port)?;
@@ -39,15 +36,13 @@ pub async fn healthcheck(cfg: &Config, port: Option<u16>) -> Result<()> {
 }
 
 /// What `healthcheck` prints for `/api/health`'s answer: "ok: UpNext 0.1.0",
-/// with the commit after it for a build that knows it. The Linux packages'
-/// smoke test (contrib/linux/smoke-test.sh) reads this line.
+/// with the commit after it for a build that knows it.
 fn answer_line(health: &Value) -> String {
     format!("ok: UpNext {}", crate::build_id::describe(health["version"].as_str().unwrap_or("?"), health["build"].as_str()))
 }
 
-/// `upnext pair`: a new pairing code from the running server, as Settings'
-/// Add a device makes one, valid for five minutes; any earlier code ends.
-/// This is how a container's next browser pairs: `docker exec upnext upnext pair`.
+/// `upnext pair`: a new pairing code from the running server, as Settings' Add
+/// a device makes one, valid for five minutes; any earlier code ends.
 pub async fn pair(cfg: &Config, port: Option<u16>) -> Result<()> {
     let port = port.unwrap_or(cfg.port);
     let (http, base) = local(port)?;
@@ -145,8 +140,7 @@ pub async fn pair_requests(cfg: &Config, port: Option<u16>) -> Result<()> {
 }
 
 /// `upnext pair approve 4821` and `deny`: answer the device showing that
-/// number. A device allowed here is everyone's, as a paired one is; with
-/// two or more players, choose whose it is in the dialog instead.
+/// number.
 pub async fn pair_answer(cfg: &Config, port: Option<u16>, number: &str, allow: bool) -> Result<()> {
     let port = port.unwrap_or(cfg.port);
     let (http, base) = local(port)?;
@@ -233,9 +227,6 @@ mod tests {
         assert_eq!(other_addresses("http://192.168.0.42:8787", &[]), None);
     }
 
-    /// Against a real server on a port of its own: `healthcheck` passes, and
-    /// `pair` makes a code (the server then has one waiting); with the
-    /// server gone, both fail.
     #[tokio::test]
     async fn healthcheck_and_pair_ask_the_running_server() {
         let dir = tempfile::tempdir().unwrap();

@@ -1,12 +1,8 @@
-//! First-run setup (docs/api/setup.md): what the
-//! wizard reads at every step (`GET /setup`), whether it should show at all
-//! and where it got to (`GET /setup/state`, `PUT /setup`), and a GOG Galaxy
-//! database uploaded from another computer (`POST /galaxy/upload`). The
-//! jobs it starts in the background are in `setup_sync`.
-//!
-//! The household's state lives in the settings table (`setup.state`), so
-//! the desktop app and a browser on the same server share it. Each player's
-//! own short setup and their tour are theirs, in `player_settings`.
+//! First-run setup (docs/api/setup.md): what the wizard reads at every step,
+//! whether it should show and where it got to, and an uploaded GOG Galaxy
+//! database. The household's state is in the settings table (`setup.state`);
+//! each player's own setup and tour are in `player_settings`. The jobs it
+//! starts are in `setup_sync`.
 
 use super::errors::blocking;
 use super::players::{Me, Who};
@@ -37,23 +33,21 @@ pub fn routes() -> Router<AppState> {
 /// The settings-table key the wizard's state is kept under.
 const KEY: &str = "setup.state";
 
-/// The wizard's steps, in order. `PUT /setup` takes one of these as `step`.
+/// The wizard's steps, in order.
 pub const STEPS: [&str; 13] =
     ["welcome", "where", "steam", "stores", "more_stores", "extras", "ai", "ai_jobs", "sync", "details", "taste", "players", "done"];
 
 /// The private player setting a player's own setup and tour are kept under.
 const PLAYER_KEY: &str = "setup.player";
 
-/// A new player's own short setup (`docs/players.md`), in order: their name
-/// and color, the games offered to them, the AI, the taste questions, and
-/// the tour's offer. `PUT /setup` takes one of these as `player_step`.
+/// A new player's own short setup (`docs/players.md`), in order.
 pub const PLAYER_STEPS: [&str; 5] = ["you", "games", "ai", "taste", "done"];
 
 /// Seconds a title takes in Fetch details with the parallel lanes: a
 /// 40-game sample took 122 s.
 const DETAILS_SECONDS_PER_TITLE: f64 = 3.05;
 
-/// The biggest Galaxy database taken. Galaxy's own file is tens of MB.
+/// The biggest Galaxy database taken.
 const MAX_GALAXY: u64 = 1 << 30;
 
 /// Where setup or the tour stands.
@@ -81,9 +75,7 @@ fn stored(state: &AppState) -> anyhow::Result<Stored> {
     Ok(state.db.setting_get(PlayerId::FIRST, KEY)?.and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default())
 }
 
-/// One player's own setup and tour. Unset parts take their defaults in
-/// `setup_state`: the first player's own setup is the household wizard, and
-/// their tour was the household's before players had their own.
+/// One player's own setup and tour.
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct PlayerStored {
     #[serde(default)]
@@ -514,9 +506,7 @@ async fn setup_get(State(state): State<AppState>, Me(me): Me, caller: Option<axu
     Ok(Json(Setup { environment, stores, keys, ai, library, setup: setup_state(&state, Some(me))?, you, background }))
 }
 
-/// Player `me`'s name, and the one to offer while theirs is made up: the
-/// persona of the Steam account setup found for them, the first player's
-/// Steam profile from a sync, then `login`.
+/// Player `me`'s name, and the one to offer while theirs is made up.
 fn you(state: &AppState, me: PlayerId, steam: &SteamFound, login: Option<&str>) -> anyhow::Result<SetupYou> {
     let players = state.db.players()?;
     let name = players.iter().find(|p| p.id == me).map(|p| p.name.clone()).unwrap_or_default();
@@ -646,8 +636,7 @@ pub struct ResetBody {
     pub library: bool,
 }
 
-/// The settings each part clears. The rest (schedules, looks, the
-/// thresholds statuses follow) are how UpNext runs, not who you are.
+/// The settings each part clears.
 const ACCOUNT_SETTINGS: &[&str] = &["steam_api_key", "steam_id", "igdb_client_id", "igdb_client_secret", "rawg_api_key", "galaxy_db"];
 const AI_SETTINGS: &[&str] = &[
     "llm_backend",
@@ -725,10 +714,8 @@ async fn reset(
         let cfg = cfg.clone();
         blocking(move || crate::jobs::backup::manual(&cfg, Some(&note))).await?
     };
-    // With other players here, the keys that are everyone's (Steam's Web
-    // API key, IGDB's and RAWG's) stay: the asker clears only their own
-    // SteamID, Galaxy file and sign-ins. The Steam name and
-    // picture shown in the top bar are the first player's Steam account's.
+    // With other players here, the keys that are everyone's stay: the asker
+    // clears only their own SteamID, Galaxy file and sign-ins.
     let others = state.db.players()?.len() > 1;
     let steam_profile = accounts && (!others || me == PlayerId::FIRST);
     let mut parts = crate::db::ResetParts { taste, history, library, steam_profile, settings: vec![], player: me };
@@ -927,9 +914,8 @@ pub struct GalaxyUploaded {
     pub games: usize,
 }
 
-/// One Galaxy upload at a time: each can write up to `MAX_GALAXY`, so
-/// several side by side could fill the disk. A second waits for the first,
-/// up to `TURN_WAIT`.
+/// One Galaxy upload at a time: each can write up to `MAX_GALAXY`, so several
+/// side by side could fill the disk.
 static TAKING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// How long an upload waits for the one before it to finish before it's
@@ -937,15 +923,14 @@ static TAKING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// waiting with no answer.
 const TURN_WAIT: Duration = Duration::from_secs(30);
 
-/// How long an upload may go without a byte arriving before it's given up
-/// with a 408. The server has no read timeout of its own, so without this a
-/// client that stops sending would hold `TAKING` until its connection died.
+/// How long an upload may go without a byte before it's given up with a 408.
+/// The server has no read timeout, so a client that stops sending would hold
+/// `TAKING`.
 const STALL: Duration = Duration::from_secs(60);
 
-/// How long a whole upload may take before it's given up with a 408. A
-/// client that sends a little at a time never trips `STALL`, and would hold
-/// `TAKING` for as long as it kept dripping. Galaxy's database is tens of
-/// megabytes, so this is generous even for the 1 GB limit on a slow link.
+/// How long a whole upload may take before it's given up with a 408. A client
+/// that sends a little at a time never trips `STALL`, and would hold `TAKING`
+/// for as long as it kept dripping.
 const DEADLINE: Duration = Duration::from_secs(15 * 60);
 
 /// The start of an upload's work file's name, beside the database.
@@ -963,8 +948,7 @@ impl Drop for WorkFile {
 }
 
 /// Remove work files an upload left behind (a crash, or a version before
-/// `WorkFile`). The server does this when it starts, and each upload does it
-/// while it holds `TAKING`, when no other upload can be writing one.
+/// `WorkFile`).
 pub fn sweep_galaxy_uploads(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
@@ -1024,9 +1008,8 @@ fn too_big() -> ApiError {
     ApiError(StatusCode::PAYLOAD_TOO_LARGE, format!("that file is over {} GB; Galaxy's database is far smaller", MAX_GALAXY >> 30))
 }
 
-/// Write the body to `work` (at most `max` bytes, with no gap longer than
-/// `stall` and all of it within `deadline`), read it as Galaxy's database,
-/// then move it to `to`. The number of games in it.
+/// Write the body to `work`, read it as Galaxy's database, then move it to
+/// `to`.
 async fn take_galaxy(body: Body, work: &Path, to: &Path, max: u64, stall: Duration, deadline: Duration) -> Result<usize, ApiError> {
     use tokio::time::Instant;
     let mut file = tokio::fs::File::create(work).await.map_err(anyhow::Error::from)?;
@@ -1075,13 +1058,8 @@ async fn take_galaxy(body: Body, work: &Path, to: &Path, max: u64, stall: Durati
 const REPLACE_TRIES: u32 = 5;
 const REPLACE_WAIT: Duration = Duration::from_millis(400);
 
-/// Move the checked upload over the earlier one. On Windows that fails
-/// while something holds the earlier one open without letting it be
-/// deleted, as SQLite does during a sync, and the browser was shown a 500
-/// with "Access is denied. (os error 5)" (Windows retest). A hold that ends
-/// soon is waited out; a longer one is a 409 that says what's in the way.
-/// Any other failure (a full disk, a folder UpNext can't write to) is a 500
-/// at once that names the folder. The system's own words go to the log.
+/// Move the checked upload over the earlier one. On Windows that fails with
+/// "Access is denied" while SQLite holds the earlier one open during a sync.
 async fn replace_galaxy(work: &Path, to: &Path, tries: u32, wait: Duration) -> Result<(), ApiError> {
     replace_galaxy_with(work, to, tries, wait, |from, to| std::fs::rename(from, to)).await
 }
@@ -1116,10 +1094,8 @@ async fn replace_galaxy_with(
 }
 
 /// Whether a rename failed because something holds the file. On Windows a
-/// sharing or lock violation, and "access denied", which is what replacing
-/// a file open without delete sharing gives (the retest's os error 5); that
-/// also covers a folder UpNext may not write to, which then waits its 1.6
-/// seconds before the 409. Elsewhere a busy file.
+/// sharing or lock violation, and "access denied", which is what replacing a
+/// file open without delete sharing gives (the retest's os error 5).
 fn held(e: &std::io::Error) -> bool {
     #[cfg(windows)]
     const HELD: &[i32] = &[5, 32, 33]; // ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
@@ -1145,8 +1121,6 @@ mod tests {
         LocalOwners { me: PlayerId(me), steam: vec![], steam_first_reads_client: None, heroic, heroic_first: None, heroic_mine }
     }
 
-    /// Other users' Heroic folders are offered to a player with none of
-    /// their own, except one a player's connection reads already.
     #[test]
     fn other_users_heroic_folders_are_offered_to_a_player_without_one() {
         let dir = tempfile::tempdir().unwrap();
@@ -1169,8 +1143,6 @@ mod tests {
         assert!(find_heroic(&cfg, false, &owners(2, vec![], false), &[]).other_users.is_empty(), "no homes, as for another device");
     }
 
-    /// Other users' Steam folders are listed only when this user's own
-    /// Steam isn't found.
     #[test]
     fn other_users_steam_folders_are_listed_when_steam_is_not_found() {
         let dir = tempfile::tempdir().unwrap();
@@ -1210,8 +1182,8 @@ mod tests {
         assert!(!to.exists());
     }
 
-    /// A byte at a time, never stopping long enough to stall, is given up
-    /// at the deadline (security review L6).
+    /// A byte at a time, never stopping long enough to stall, is given up at
+    /// the deadline.
     #[tokio::test]
     async fn an_upload_that_drips_is_given_up_at_the_deadline() {
         let dir = tempfile::tempdir().unwrap();
@@ -1231,7 +1203,6 @@ mod tests {
         assert!(!to.exists());
     }
 
-    /// A sender with a chunk always ready is given up at the deadline too.
     #[tokio::test]
     async fn an_upload_that_never_pauses_is_given_up_at_the_deadline() {
         let dir = tempfile::tempdir().unwrap();
@@ -1245,11 +1216,6 @@ mod tests {
         assert!(!to.exists());
     }
 
-    /// An earlier upload that stays in use is tried a few times, then
-    /// turned down with a 409 that says why, not a 500 with the system's
-    /// text, and the checked upload is left for the work file's cleanup; one
-    /// that frees up is replaced. Any other failure (here a full disk) is a
-    /// 500 at once that names the folder.
     #[tokio::test]
     async fn an_earlier_upload_in_use_is_a_409_that_says_so() {
         let dir = tempfile::tempdir().unwrap();

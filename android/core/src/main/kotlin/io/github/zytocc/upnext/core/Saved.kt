@@ -5,10 +5,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/**
- * A computer this phone was allowed on. The token itself isn't here: the
- * app keeps it sealed with a key in Android's keystore, under [id].
- */
+/** A computer this phone was allowed on. */
 @Serializable
 data class Saved(
     /** The computer's install id, from its announcement and its answer. */
@@ -51,12 +48,8 @@ object SavedComputers {
 
     fun forget(list: List<Saved>, id: String): List<Saved> = list.filterNot { it.id == id }
 
-    /**
-     * Where else a saved computer was found on the network since: addresses
-     * whose announcement carried its id. An id is public, so these are only
-     * offered to the person when the saved address doesn't answer, never sent
-     * the token on their own; a computer saved with `public_url` has no other.
-     */
+    /** Other addresses a saved computer was found at. An id is public, so these
+     * are only offered to the person, never sent the token on their own. */
     fun foundAt(saved: Saved, found: List<Found>): List<String> {
         if (saved.fixedAddress) return emptyList()
         return found.filter { it.id == saved.id && it.address != saved.address }.map { it.address }.distinct()

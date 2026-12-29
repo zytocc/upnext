@@ -19,11 +19,7 @@ export interface Reasons {
   note?: string
 }
 
-/** "Mark as…" for a game: a clear button that opens the statuses for its
- *  kind (Beat it, Shelved, Abandoned, Not for me; or for an endless game
- *  Still playing, Burnt out, Not for me). Shelved, Abandoned and Burnt out
- *  then ask why it was put down, in a step you can skip. When a status is
- *  set it shows the status and when, with Change / Clear. */
+/** "Mark as…" for a game: a clear button that opens the statuses for its kind. */
 export function StatusMenu({
   game,
   onChange,
@@ -46,8 +42,7 @@ export function StatusMenu({
 }) {
   const { open, setOpen, close, wrapRef, buttonProps, menuProps } = useMenu<HTMLDivElement>()
   // Where the panel starts, from the button's left edge: under the button,
-  // moved left as far as it takes to stay on screen (the sheet puts the
-  // button near its right edge, and a phone is narrower than the panel).
+  // moved left as far as it takes to stay on screen.
   const [offset, setOffset] = useState(0)
   // The status picked while its "why" step is showing.
   const [asking, setAsking] = useState<OverrideStatus | null>(null)
@@ -212,8 +207,7 @@ export function StatusMenu({
   )
 }
 
-/** The optional step after Shelved, Abandoned or Burnt out: why it was put
- *  down, any mix of life and the game, and a line of your own. */
+/** The optional step after Shelved, Abandoned or Burnt out. */
 export function WhyStep({
   status,
   className,

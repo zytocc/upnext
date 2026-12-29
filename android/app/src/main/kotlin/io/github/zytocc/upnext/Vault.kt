@@ -13,13 +13,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * The computers' tokens, sealed with an AES key that lives in Android's
- * keystore and never leaves it. The app's preferences hold only the sealed
- * bytes, so a copy of its files without the phone's keystore opens nothing.
- * Each token is bound to its computer's id, so one can't be moved to
- * another computer's slot.
- */
+/** The computers' tokens, sealed with an AES key that lives in Android's
+ * keystore and never leaves it. */
 class Vault(context: Context) {
     private val prefs = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
 

@@ -194,7 +194,6 @@ fn answers_stick_and_come_undone() {
     assert!(!answered(&again) && listed(&again));
 }
 
-/// After Still no and its toast, Mark as… Shelved is the way back to picks.
 #[test]
 fn shelving_by_hand_after_still_no_brings_it_back() {
     let (_dir, db, _cfg) = library();

@@ -1,8 +1,5 @@
-//! The workflows' path filters, read the way GitHub reads them: a change
-//! that a test or a build depends on must start the workflow that checks
-//! it. Docs-only changes skip `ci`, but some Markdown is a test's input, and
-//! a docs edit is the most likely first contribution (code health
-//! B-PERIPHERY-2).
+//! The workflows' path filters, read the way GitHub reads them: a change that a
+//! test or a build depends on must start the workflow that checks it.
 
 use regex::Regex;
 use std::path::Path;
@@ -205,8 +202,7 @@ fn jobs(workflow: &str) -> Vec<(String, Vec<String>)> {
 
 #[test]
 fn release_plans_pull_requests_read_only_and_only_for_its_configuration() {
-    // A pull request starts it only when it changes what dist plans from
-    // (code health B-PERIPHERY-7).
+    // A pull request starts it only when it changes what dist plans from.
     let pr = filter("release.yml", "pull_request").expect("release.yml has no path filter on pull requests");
     assert!(!pr.ignore);
     for planned in ["Cargo.toml", "Cargo.lock", "dist-workspace.toml", ".github/build-setup.yml", ".github/workflows/release.yml"] {
@@ -216,9 +212,7 @@ fn release_plans_pull_requests_read_only_and_only_for_its_configuration() {
         assert_ne!(last_match(&pr.patterns, other), Some(true), "{other}");
     }
 
-    // Then only plan-pr runs, with a read-only token; the job that holds the
-    // write token runs for a tag alone, and every other job waits on
-    // another, so none starts on its own.
+    // Then only plan-pr runs, with a read-only token.
     let jobs = jobs("release.yml");
     let job = |name: &str| &jobs.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("no job {name}")).1;
     let has = |lines: &Vec<String>, line: &str| lines.iter().any(|l| l == line);

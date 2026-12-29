@@ -1,14 +1,7 @@
-//! A backlog verdict pre-filled from what the install already knows about a
-//! player and a game (the table's "From" column), so someone who
-//! just marked a game Beat it or Shelved usually changes an answer or two
-//! and presses Send.
-//!
-//! Only answers the install can stand behind are filled in: the mark (or
-//! that the game is being played right now), the playtime as a range, the
-//! play diary's median session when it holds enough of them, the game
-//! reasons the player gave for stopping, and "any time" for a game with no
-//! ending. Everything else is asked. Life reasons are never carried over,
-//! and nothing here reads the player's rating, name, accounts or settings.
+//! A backlog verdict pre-filled from what the install knows about a player and
+//! a game: the mark, the playtime as a range, the play diary's median session,
+//! and the game reasons for stopping. Life reasons are never carried over, and
+//! nothing here reads the player's rating, name, accounts or settings.
 
 use super::verdict::{Problem, Verdict, is_gog_id};
 use super::vocab::{self, STOPPED_OUTCOMES};
@@ -24,7 +17,6 @@ use std::collections::BTreeMap;
 pub const DIARY_SESSIONS_AT: usize = 5;
 
 /// Where a pre-filled answer came from, for the form's "from your …" hint.
-/// An answer with no source is the player's to give.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Source {
@@ -58,9 +50,7 @@ pub struct Draft {
     pub problems: Vec<Problem>,
 }
 
-/// What a draft is built from: the game as the player sees it, every time
-/// they said why they put it down (newest first), and the play diary's
-/// sessions of it in minutes when the diary is on.
+/// What a draft is built from.
 #[derive(Debug, Clone, Copy)]
 pub struct Facts<'a> {
     pub game: &'a GameView,
@@ -68,9 +58,7 @@ pub struct Facts<'a> {
     pub diary_sessions: Option<&'a [i64]>,
 }
 
-/// The outcome a mark means. Unmarked games aren't guessed at, apart from
-/// one being played right now: UpNext's own shelved and abandoned are
-/// inferred from playtime and dates, not something the player said.
+/// The outcome a mark means.
 fn outcome(g: &GameView) -> Option<(&'static str, Source)> {
     let marked = match g.override_? {
         Override::Done => "finished",
@@ -120,7 +108,6 @@ pub fn build(f: &Facts) -> Draft {
     Draft { title_id: g.id, name: g.name.clone(), cant_send, verdict: v, from, problems }
 }
 
-/// The median of the sessions, once there are enough of them.
 fn median_of_enough(sessions: &[i64]) -> Option<i64> {
     if sessions.len() < DIARY_SESSIONS_AT {
         return None;
@@ -131,9 +118,8 @@ fn median_of_enough(sessions: &[i64]) -> Option<i64> {
     Some(if s.len().is_multiple_of(2) { (s[mid - 1] + s[mid]) / 2 } else { s[mid] })
 }
 
-/// One game's sessions in the play diary, in minutes: its Steam readings
-/// hour by hour, where play in back-to-back hours is one session. Launches
-/// carry no minutes and don't count.
+/// One game's sessions in the play diary, in minutes: its Steam readings hour
+/// by hour, where play in back-to-back hours is one session.
 pub fn diary_sessions(rows: &[DiaryRow], title_id: i64) -> Vec<i64> {
     let mut hours: Vec<(i64, i64)> =
         rows.iter().filter(|r| r.title_id == Some(title_id) && r.source == "steam" && r.minutes > 0).map(|r| (r.hour, r.minutes)).collect();

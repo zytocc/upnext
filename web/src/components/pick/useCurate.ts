@@ -14,17 +14,14 @@ export interface CurateRequest {
   /** Reasons given with "Not these…" or "It's too ___", to steer away from. */
   why: string[]
   withoutAi: boolean
-  /** The routine the lineup is for, or null. */
   routineId: number | null
   /** The dice's draw of one game off your radar. */
   random?: boolean
 }
 
-/** Curate, as the Pick page and big screen's Curate share it (R-WEB-3): the
- *  lineup on screen and its cards, the routine chosen, and `curate`, which
- *  asks for a lineup unless one is being asked for already. What a page
- *  does after (its own fields, its error message) it says in `onPicked`
- *  and `onFailed`. */
+/** Curate, as the Pick page and big screen's Curate share it: the lineup on
+ * screen and its cards, the routine chosen, and `curate`, which asks for a
+ * lineup unless one is being asked for already. */
 export function useCurate({
   hide = null,
   sources,
@@ -62,10 +59,8 @@ export function useCurate({
     onError: (e, r) => onFailed?.(e, r, batch),
   })
 
-  // A lineup cleared away takes the last failure with it: the failure was
-  // a toast while the lineup showed, and with no lineup the page would show
-  // it in the lineup's place, as if it were new, offering to send that
-  // request again.
+  // A lineup cleared away takes the last failure with it, or the page would
+  // show it in the lineup's place as if it were new.
   const { reset } = m
   useEffect(() => {
     if (hide) reset()

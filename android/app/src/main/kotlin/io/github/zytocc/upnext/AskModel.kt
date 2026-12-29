@@ -7,8 +7,8 @@ import io.github.zytocc.upnext.core.InFlight
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/** What outlives [AskActivity] when the screen turns: the request in flight
- *  and the thread its calls run on. Gone when the screen closes for good. */
+/** What outlives [AskActivity] when the screen turns: the request in flight and
+ * the thread its calls run on. */
 class AskModel : ViewModel() {
     val work: ExecutorService = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())

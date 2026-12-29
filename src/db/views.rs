@@ -135,10 +135,8 @@ impl Db {
         Ok((title_id, copy, extras, meta))
     }
 
-    /// A title as the household has it: every copy, and everything known
-    /// about the game. What depends on who is asking (which copies they see,
-    /// their hours, statuses, lists and ratings) is laid over it by
-    /// `for_player`.
+    /// A title as the household has it: every copy, and everything known about
+    /// the game.
     fn build_base(title_id: i64, mut copies: Vec<(Copy, CopyExtras)>, meta: TitleMeta) -> GameView {
         copies.sort_by_key(|(c, _)| (!c.installed, source_rank(&c.source), !is_native_launcher(&c.launcher), c.game_id));
         let first = |f: &dyn Fn(&CopyExtras) -> Option<String>| copies.iter().find_map(|(_, e)| f(e));
@@ -321,9 +319,7 @@ impl Db {
         g
     }
 
-    /// Fill in what a title's copies add up to: where it's owned, its
-    /// editions, the primary copy (the first, as `build_base` sorted them),
-    /// whether any is installed, and its hours and last play.
+    /// Fill in what a title's copies add up to.
     fn sum_copies(g: &mut GameView) {
         let copies = &g.copies;
         let mut owned_on: Vec<String> = copies.iter().map(|c| c.source.clone()).collect();
@@ -557,7 +553,6 @@ impl Db {
     }
 
     /// Every title as the household has it, with every copy, sorted by name.
-    /// Built once per database change and shared by every player's library.
     fn household(&self, c: &Connection, key: CacheKey) -> Result<Arc<Vec<GameView>>> {
         if let Some((k, v)) = self.cache.lock().map_err(|_| anyhow::anyhow!("cache mutex poisoned"))?.as_ref()
             && *k == key
@@ -573,8 +568,7 @@ impl Db {
     }
 
     /// Every title player `p` sees, sorted by name, as they have it
-    /// (`for_player`). Built once per database change and reused, so list
-    /// pages don't rebuild the library on each request.
+    /// (`for_player`).
     pub fn all_games_shared(&self, p: PlayerId) -> Result<Arc<Vec<GameView>>> {
         self.with(|c| {
             let key = self.cache_key(c)?;
@@ -592,10 +586,8 @@ impl Db {
         })
     }
 
-    /// Every title anyone in the household sees, each as the first player
-    /// who sees it has it, sorted by name. Library jobs (store data, series,
-    /// digests) work on this, so a game only one player sees is still
-    /// looked after; with one player it is that player's library.
+    /// Every title anyone in the household sees, each as the first player who
+    /// sees it has it, sorted by name.
     pub fn library_games(&self) -> Result<Vec<GameView>> {
         let mut seen = HashSet::new();
         let mut all = vec![];
@@ -638,9 +630,8 @@ impl Db {
         })
     }
 
-    /// Resolve a CLI reference to a title in player `p`'s library: `#id`
-    /// (title id), `source:source_id` (any copy), or a bare number (Steam
-    /// appid first, then title id).
+    /// Resolve a CLI reference to a title in player `p`'s library: `#id` (title
+    /// id), `source:source_id` (any copy), or a bare number.
     pub fn resolve(&self, p: PlayerId, reference: &str) -> Result<Option<GameView>> {
         let reference = reference.trim();
         if let Some(num) = reference.strip_prefix('#') {
@@ -673,8 +664,7 @@ impl Db {
         Ok(None)
     }
 
-    /// Filter/sort/paginate player `p`'s library in memory. Libraries are a
-    /// few thousand rows at most.
+    /// Filter/sort/paginate player `p`'s library in memory.
     pub fn list_games(&self, p: PlayerId, f: &GameFilter) -> Result<(usize, Vec<GameView>)> {
         let all = self.all_games_shared(p)?;
         Ok(apply_filter(&all, f))
@@ -759,7 +749,6 @@ struct TitleMeta {
 
 /// Merged tag list, most trusted source first: Steam user tags, what player
 /// reviews say (review tags), GOG, RAWG, IGDB, PCGamingWiki.
-/// Case-insensitive dedup, capped at 30.
 fn merge_tags(by_source: &HashMap<String, Vec<String>>) -> Vec<String> {
     let mut tags: Vec<String> = vec![];
     for src in ["steam", "reviews", "gog", "rawg", "igdb", "pcgw"] {
@@ -904,8 +893,7 @@ struct PickSignals {
 
 static NO_SIGNALS: PickSignals = PickSignals { rejections: Vec::new(), too: None, chosen: None, retry_at: None, rated: None };
 
-/// Every title's pick signals for player `p`, from their own lineups. The
-/// table holds a few rows per lineup, so it's read whole.
+/// Every title's pick signals for player `p`, from their own lineups.
 fn pick_signals(c: &Connection, p: PlayerId) -> Result<HashMap<i64, PickSignals>> {
     let mut out: HashMap<i64, PickSignals> = HashMap::new();
     let mut st = c.prepare(
@@ -1131,7 +1119,6 @@ fn apply_pcgw(g: &mut GameView, p: Pcgw) {
 /// Series names, the first release's year, and the series' Wikidata ids.
 type SeriesRow = (Vec<String>, Option<i32>, HashMap<String, String>);
 
-/// Each title's series.
 fn load_title_series(c: &Connection, one: Option<i64>) -> Result<HashMap<i64, SeriesRow>> {
     let mut tseries: HashMap<i64, SeriesRow> = HashMap::new();
     let mut st = c.prepare(&format!("SELECT title_id, series, first_year, series_qids FROM title_series{}", one_title(one)))?;
@@ -1183,7 +1170,7 @@ fn load_steam_art(c: &Connection) -> Result<HashMap<u32, SteamArt>> {
     Ok(steam_art)
 }
 
-/// GOG's store pages by GOG id. The launchers' caches give only a search link.
+/// GOG's store pages by GOG id.
 fn load_gog_pages(c: &Connection) -> Result<HashMap<String, String>> {
     let mut gog_pages: HashMap<String, String> = HashMap::new();
     let mut st = c.prepare("SELECT gog_id, store_url FROM gog_meta WHERE store_url IS NOT NULL")?;
@@ -1225,7 +1212,6 @@ fn load_platforms(c: &Connection, appid: Option<u32>) -> Result<HashMap<u32, Vec
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Each source's tags for a title.
 fn tags_by_source(meta: &TitleMeta, copies: &[(Copy, CopyExtras)]) -> HashMap<String, Vec<String>> {
     let steam_tags: Vec<String> = meta
         .tags_raw

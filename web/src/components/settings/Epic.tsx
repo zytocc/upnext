@@ -7,10 +7,7 @@ import { useToast } from '../useToast'
 import { Ext, Row, Status, TextButton } from './parts'
 import { errorText } from '../../lib/errors'
 
-/** The Epic sign-in, for Epic games without Heroic. Epic's sign-in page
- *  ends on a page of JSON holding a one-time code, which is pasted here.
- *  `launcherDir` is the Epic Games Launcher's manifests folder, when it's on
- *  this computer: its installs come in without a sign-in. */
+/** The Epic sign-in, for Epic games without Heroic. */
 export function EpicRow({ launcherDir }: { launcherDir?: string | null }) {
   const qc = useQueryClient()
   const toast = useToast()

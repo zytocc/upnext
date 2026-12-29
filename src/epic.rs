@@ -1,16 +1,8 @@
-//! Epic Games, read without Heroic: the owned library through the
-//! person's own Epic sign-in, and the games the Epic Games Launcher has
-//! installed, from its manifests on Windows.
-//!
-//! The sign-in is Epic's authorization-code flow with the Epic Games
-//! Launcher's own public client, the one Legendary, Heroic and Playnite use:
-//! the person signs in on Epic's page in their browser and pastes the code
-//! it shows. UpNext never sees the password. The token lives in a local
-//! JSON file next to the database, as GOG's does. The library, catalog and
-//! playtime endpoints are the launcher's, unofficial and undocumented.
-//!
-//! Without a sign-in, the launcher's manifests list what is installed on
-//! this computer, and a game uninstalled later stays in the library.
+//! Epic Games, read without Heroic: the owned library through the person's own
+//! Epic sign-in, and the games the Epic Games Launcher has installed, from its
+//! manifests on Windows. The sign-in uses the launcher's own public client, as
+//! Legendary, Heroic and Playnite do. The endpoints are the launcher's,
+//! undocumented.
 
 use crate::db::ImportedGame;
 use crate::http::{Backoff, HttpStatusError, RateLimiter, base_url, send_with_backoff, text_capped};
@@ -28,9 +20,7 @@ use std::time::Duration;
 use tokio::sync::Mutex;
 
 // The Epic Games Launcher's own public OAuth client, which every launcher
-// install ships and Legendary, Heroic and Playnite use too: not a secret of
-// this project, and nothing it grants is tied to UpNext. `.gitleaks.toml`
-// allowlists it for scanners.
+// install ships and Legendary, Heroic and Playnite use too.
 const CLIENT_ID: &str = "34a02cf8f4414e29b15921876da36f9a";
 const CLIENT_SECRET: &str = "daafbccc737745039dffe53d94fc76cf";
 
@@ -99,14 +89,12 @@ pub struct OwnedGame {
 #[derive(Debug, Default)]
 pub struct OwnedLibrary {
     pub games: Vec<OwnedGame>,
-    /// Minutes played, by app name. None when Epic didn't answer; an owned
-    /// game missing from it hasn't been played.
+    /// Minutes played, by app name.
     pub playtime: Option<HashMap<String, i64>>,
     /// Library entries that aren't games: DLC, add-ons, Unreal Engine assets,
     /// software, demos.
     pub skipped: usize,
-    /// App names whose catalog entry couldn't be read this time. The sync
-    /// keeps the copies it already has of them, and the next one asks again.
+    /// App names whose catalog entry couldn't be read this time.
     pub unread: Vec<String>,
 }
 
@@ -150,8 +138,7 @@ pub struct EpicClient {
 
 impl EpicClient {
     /// `base` stands in for Epic's account, library and catalog hosts (tests
-    /// pass a local mock server); None means the real ones. The catalog's
-    /// entries are kept in `catalog_path`, the sign-in in the file `token_path`.
+    /// pass a local mock server); None means the real ones.
     #[cfg(test)]
     pub fn new(http: Client, token_path: PathBuf, catalog_path: PathBuf, base: Option<&str>) -> Self {
         Self::stored_in(http, std::sync::Arc::new(FileSignIn::new(token_path)), catalog_path, base)
@@ -209,12 +196,7 @@ impl EpicClient {
         self.store.clear()
     }
 
-    /// One request for a token. Only Epic saying no ends a sign-in: a 400
-    /// or 401, or an error code naming a bad grant or token. Throttling, a
-    /// timeout, a CDN's 403 or Epic being down is tried again a few times,
-    /// then fails with the sign-in kept. This isn't `send_with_backoff`,
-    /// which drops the answer of a refused request, and with it Epic's
-    /// reason.
+    /// One request for a token.
     async fn token_request(&self, params: &[(&str, &str)]) -> Result<EpicToken> {
         let mut tries = 0u32;
         let resp = loop {
@@ -428,8 +410,8 @@ impl EpicClient {
     }
 
     /// Epic's playtime for the account, asked once: it's read softly, so a
-    /// failure isn't retried, and its address (with the account id in it)
-    /// stays out of the errors, the log and the sync's lines.
+    /// failure isn't retried, and its address stays out of the errors, the log
+    /// and the sync's lines.
     async fn playtime(&self, token: &EpicToken) -> Result<Value> {
         let url = format!("{}/library/api/public/playtime/account/{}/all", self.library, path_part(&token.account_id));
         if !self.limiter.wait().await {
@@ -460,9 +442,8 @@ impl EpicClient {
     }
 }
 
-/// One part of a URL's path, from text a service sent: anything but
-/// letters, digits and `-_.~` is percent-encoded, so it can't add path
-/// segments. RAWG's slugs use it too.
+/// One part of a URL's path, from text a service sent: anything but letters,
+/// digits and `-_.~` is percent-encoded, so it can't add path segments.
 pub(crate) fn path_part(s: &str) -> String {
     // `urlencode` writes a space as `+`, which a path takes literally.
     crate::heroic::urlencode(s).replace('+', "%20")
@@ -491,8 +472,7 @@ async fn json_capped(resp: reqwest::Response) -> Result<Value> {
     serde_json::from_str(&text).context("Epic's answer isn't JSON")
 }
 
-/// A token from Epic's answer. `expires_at` is an RFC 3339 time; `expires_in`
-/// (seconds) is the fallback.
+/// A token from Epic's answer.
 fn token_from(body: &Value, now: i64) -> Result<EpicToken> {
     let text = |k: &str| body.get(k).and_then(Value::as_str).map(str::to_string);
     let at = |at: &str, within: &str, default: i64| {
@@ -527,9 +507,7 @@ pub fn auth_code(pasted: &str) -> Option<String> {
     (code.len() >= 16 && code.len() <= 64 && code.chars().all(|c| c.is_ascii_alphanumeric())).then(|| code.to_string())
 }
 
-/// An item from the catalog, as UpNext keeps it. DLC, add-ons, plugins,
-/// mods, software and digital extras aren't games, as Playnite and Legendary
-/// read them; a launchable add-on is.
+/// An item from the catalog, as UpNext keeps it.
 fn catalog_entry(v: &Value) -> CatalogEntry {
     let text = |k: &str| v.get(k).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let categories: Vec<&str> = v
@@ -627,9 +605,7 @@ pub fn find_manifests_dir(explicit: Option<&Path>) -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_dir())
 }
 
-/// The games installed through the launcher. DLC, Unreal Engine plugins and
-/// unfinished installs are left out; a manifest that doesn't parse (the
-/// launcher sometimes leaves one empty) is skipped.
+/// The games installed through the launcher.
 pub fn read_manifests(dir: &Path) -> Result<Vec<Installed>> {
     let mut out: Vec<Installed> = vec![];
     let entries = std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))?;
@@ -669,9 +645,9 @@ pub fn read_manifests(dir: &Path) -> Result<Vec<Installed>> {
     Ok(out)
 }
 
-/// The account's games as copies, marked installed (with the launcher's
-/// link) where the launcher installed them, and the installed games the
-/// account didn't list (a game from another account on this computer) too.
+/// The account's games as copies, marked installed (with the launcher's link)
+/// where the launcher installed them, and the installed games the account
+/// didn't list too.
 pub fn library_copies(owned: &OwnedLibrary, installed: &[Installed]) -> Vec<ImportedGame> {
     let installed_by: HashMap<&str, &Installed> = installed.iter().map(|i| (i.app_name.as_str(), i)).collect();
     let mut out: Vec<ImportedGame> = owned
@@ -768,9 +744,6 @@ mod tests {
         );
     }
 
-    /// Sign in with a pasted page, read the library through two pages with
-    /// the catalog and playtime, and leave out what isn't a game. The
-    /// catalog's entries are kept, so a second read asks only the library.
     #[tokio::test]
     async fn signs_in_and_reads_the_owned_library() {
         let server = MockServer::start().await;
@@ -883,8 +856,6 @@ mod tests {
         }
     }
 
-    /// Throttling and Epic's own errors are tried again, and when they last,
-    /// the sign-in is kept: only Epic saying no ends it.
     #[tokio::test]
     async fn a_busy_epic_never_ends_the_sign_in() {
         let server = MockServer::start().await;
@@ -922,8 +893,6 @@ mod tests {
         assert!(dir.path().join("epic_token.json").exists());
     }
 
-    /// Ids Epic sends go into addresses encoded, and the playtime's address,
-    /// which carries the account id, stays out of its error.
     #[tokio::test]
     async fn ids_in_addresses_are_encoded_and_kept_out_of_errors() {
         let server = MockServer::start().await;
@@ -1017,9 +986,6 @@ mod tests {
         assert_eq!(find_manifests_dir(Some(&dir.path().join("nope"))), None, "tests never look at this machine's launcher");
     }
 
-    /// The code-health review's B-STORES-2: a catalog item that keeps failing is left
-    /// unread, the others still come in, and the catalog read before it is
-    /// kept. After three failures in a row the rest isn't asked for.
     #[tokio::test]
     async fn a_failing_catalog_item_is_left_unread_and_the_rest_kept() {
         let server = MockServer::start().await;

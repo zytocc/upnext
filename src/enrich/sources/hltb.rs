@@ -1,5 +1,4 @@
-//! HowLongToBeat times, by name (every store). Off unless asked for: it is
-//! the slowest source.
+//! HowLongToBeat times, by name (every store).
 
 use super::{Fetched, Opt, TitleSource};
 use crate::db::{GameView, Level, Status};

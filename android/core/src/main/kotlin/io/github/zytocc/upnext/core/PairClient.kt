@@ -59,14 +59,7 @@ data class Allowed(
     val computerId: String,
 )
 
-/**
- * The calls the app makes before it opens UpNext's own pages: is it UpNext,
- * ask to be allowed, collect the answer, pair with a code, check a saved
- * token, and revoke it. Plain `HttpURLConnection`, straight to the computer
- * whatever proxy the phone has, as the desktop window does; every call
- * blocks, so the app makes them off the main thread. Plain HTTP goes only to
- * addresses on the home network ([Addresses.plainHttpAllowed]).
- */
+/** The calls the app makes before it opens UpNext's own pages. */
 class PairClient(
     private val timeoutMillis: Int = 8000,
     private val userAgent: String = "UpNext-Android",
@@ -86,9 +79,7 @@ class PairClient(
         return Health(field(body, "version") ?: "unknown", field(body, "id"))
     }
 
-    /** Ask for access: the computer shows the request with the match
-     *  number. [expectedId] is the install id the computer was found with,
-     *  when it was: another UpNext answering at [address] isn't asked. */
+    /** Ask for access: the computer shows the request with the match number. */
     fun ask(address: String, deviceName: String, kind: String, expectedId: String? = null): Asked {
         val via = pin(address)
         if (expectedId != null) expect(address, healthAt(address, via).id, expectedId)
@@ -100,8 +91,7 @@ class PairClient(
         return asked
     }
 
-    /** The answer so far. A request that is gone (it ran out, or was
-     *  collected already) is [Status.EXPIRED]. */
+    /** The answer so far. */
     fun collect(address: String, asked: Asked): Answer {
         val (status, text) = call("GET", "$address/api/v1/pair/request/${asked.id}", headers = mapOf("UpNext-Pair-Secret" to asked.secret))
         if (status == 404) return Answer(Status.EXPIRED)
@@ -133,14 +123,9 @@ class PairClient(
         return Allowed(got.id, got.name, token, usable(got.address), got.computer, computerId)
     }
 
-    /**
-     * Whether a saved token still works there. The address is asked for its
-     * install id first, with no token, so a token never goes to another
-     * UpNext that now answers at a saved computer's address (trust on first
-     * use, as the desktop window does). Over plain
-     * HTTP the name is looked up once, so the token goes to the address that
-     * gave the id.
-     */
+    /** Whether a saved token still works there. The address is asked for its
+     * install id first, with no token, so a token never goes to another UpNext
+     * that now answers at a saved computer's address. */
     fun check(address: String, token: String, computerId: String): TokenState {
         val via = try {
             pin(address).also { if (!same(address, computerId, it)) return TokenState.Changed }
@@ -159,14 +144,7 @@ class PairClient(
         }
     }
 
-    /**
-     * Open a saved computer at [saved], the address its token last worked at.
-     * When nothing answers there, or another UpNext does, the addresses it was
-     * found at since ([SavedComputers.foundAt]) are asked for its install id
-     * with no token, and the first that gives it comes back as
-     * [Reached.elsewhere]. An id is public, so the token goes there only when
-     * the person says to use it ([check] at that address).
-     */
+    /** Open a saved computer at [saved], the address its token last worked at. */
     fun reach(saved: String, found: List<String>, token: String, computerId: String): Reached {
         val state = check(saved, token, computerId)
         if (state == TokenState.Works || state == TokenState.Revoked) return Reached(state, saved)
@@ -180,9 +158,7 @@ class PairClient(
         return Reached(state, saved, elsewhere)
     }
 
-    /** Revoke this device's token there, when the phone forgets the computer.
-     *  False when it couldn't (or another UpNext answers there now): the
-     *  computer still lists the device then. */
+    /** Revoke this device's token there, when the phone forgets the computer. */
     fun revoke(address: String, token: String, tokenId: Long, computerId: String): Boolean = try {
         val via = pin(address)
         if (!same(address, computerId, via)) {
@@ -195,8 +171,7 @@ class PairClient(
         false
     }
 
-    /** Whether the UpNext at [address] is the computer with [computerId]. One
-     *  that gives no id isn't: every UpNext the app pairs with gives it. */
+    /** Whether the UpNext at [address] is the computer with [computerId]. */
     private fun same(address: String, computerId: String, via: InetAddress?): Boolean = healthAt(address, via).id == computerId
 
     /** Over plain HTTP, the checked address every call of one step goes to;
@@ -217,9 +192,8 @@ class PairClient(
         }
     }
 
-    /** The computer's `public_url` as the app keeps it, or null when it has
-     *  none. Plain HTTP there obeys the same rule as every other call, so the
-     *  WebView never opens an address the app wouldn't talk to itself. */
+    /** The computer's `public_url`, or null. Plain HTTP there obeys the same
+     * rule as every other call. */
     private fun usable(given: String?): String? {
         if (given == null) return null
         // The computer made the device before it answered, so a refusal here
@@ -236,12 +210,9 @@ class PairClient(
         return origin
     }
 
-    /**
-     * The address to reach [host] at over plain HTTP: resolved once, and only
-     * when every address is on the home network ([Addresses.plainHttpAllowed]).
-     * The connection goes to that address, so a second lookup can't answer
-     * with another.
-     */
+    /** The address to reach [host] at over plain HTTP: resolved once, and only
+     * when every address is on the home network
+     * ([Addresses.plainHttpAllowed]). */
     private fun homeAddress(host: String): InetAddress {
         val name = host.removePrefix("[").removeSuffix("]")
         val addresses = try {

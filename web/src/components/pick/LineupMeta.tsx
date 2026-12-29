@@ -6,8 +6,7 @@ import { PLAN_WARNING, otherUse, pickShareText } from '../../lib/plan'
 import { usePlan } from '../../lib/usePlan'
 import { Money } from '../Money'
 
-/** The small print under a lineup: how many games were considered, how
- *  long it took, the model, its tokens and cost, and its share of a plan. */
+/** The small print under a lineup. */
 export function LineupMeta({ batch }: { batch: PickBatch }) {
   const meta = 'duration_ms' in batch ? (batch as PickResult) : null
   if (batch.mode === 'random' && meta) {

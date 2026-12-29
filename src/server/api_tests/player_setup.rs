@@ -39,7 +39,7 @@ fn own(v: &Value) -> (bool, Option<&str>, &str, &str, bool) {
 #[tokio::test]
 async fn a_new_player_has_their_own_setup_then_their_own_tour() {
     let app = test_app().await;
-    // One player: nothing new. Their own setup was the household's wizard.
+    // One player: nothing new.
     let one = app.get("/api/v1/setup/state").await;
     assert_eq!(own(&one), (false, None, "done", "open", true), "{one}");
 
@@ -143,9 +143,6 @@ async fn restarting_setup_clears_only_your_own_taste_and_history_when_others_pla
     assert_eq!(state(1).await, (json!("done"), 1, 1), "player 1 keeps theirs");
 }
 
-/// Restarting setup's sign-ins and keys with other players here clears the
-/// asker's own SteamID and leaves the household's keys, which everyone's
-/// libraries are read with, and the other players' accounts.
 #[tokio::test]
 async fn restarting_setup_with_others_here_keeps_the_households_keys() {
     let app = test_app().await;
@@ -180,9 +177,6 @@ async fn restarting_setup_with_others_here_keeps_the_households_keys() {
     assert!(app.state.db.meta_get("profile").unwrap().is_none());
 }
 
-/// A player other than the first is offered a Steam account signed in on
-/// this computer that nobody has yet, and told whose this computer's
-/// Heroic folder is, rather than being shown the first player's as theirs.
 #[tokio::test]
 async fn other_players_find_their_own_steam_account_on_this_computer() {
     let app = test_app().await;

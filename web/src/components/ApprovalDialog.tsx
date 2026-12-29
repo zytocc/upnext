@@ -24,11 +24,7 @@ export const ARM_MS = 1000
 /** Who the device belongs to: a player's id, or null for the household's. */
 type Owner = number | null
 
-/** On the computer UpNext runs on: a device on the
- *  network asks to use UpNext, and every window and browser here shows it,
- *  with the number the device shows, until someone allows or denies it.
- *  Elsewhere (another device, a window showing another computer) it shows
- *  nothing and asks nothing. */
+/** On the computer UpNext runs on. */
 export function ApprovalDialog() {
   const settings = useSettings({ staleTime: 30_000 })
   const here = settings.data?.listen.this_computer === true && settings.data.listen.other_devices && remoteName() === null

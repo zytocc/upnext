@@ -1,8 +1,6 @@
 // The contract the service shares with UpNext, read from the file UpNext
-// writes (`docs/verdicts-contract.json`, kept current by a Rust test), so the
-// answers, limits and text checks here are the app's own and are never
-// retyped. Where something isn't in that file, it is written here with a
-// test that holds it to the app's fixtures or to `docs/VERDICTS.md`.
+// writes. What that file lacks is written here, with a test that holds it to
+// the app's fixtures.
 
 import contract from "../../../docs/verdicts-contract.json";
 
@@ -45,15 +43,14 @@ export const REPORT_REASONS: Choice[] = contract.report_reasons;
 export const OLDEST_CONSENT = 1;
 
 // What every header and the manifest say about the data, as UpNext's
-// `format::NOTICE`. A test holds it to the fixture snapshot's manifest.
+// `format::NOTICE`.
 export const NOTICE =
   "UpNext backlog verdicts: players' answers about how games fit a backlog and limited time, " +
   "dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). " +
   "They carry no names, accounts or libraries, and nothing in them links one person's verdicts together.";
 
-// The life reasons for stopping a game, which are about the person rather than the game
-// and are never sent. They aren't in the contract file because no verdict
-// may carry them; they're named here only to say why one is refused.
+// The life reasons for stopping a game, which are never sent. They're named
+// here only to say why one is refused.
 export const LIFE_REASONS = ["busy", "other_game", "mood", "elsewhere"];
 
 function field(name: string): FieldSpec {
@@ -87,17 +84,15 @@ export interface TextCheck {
   re: RegExp;
 }
 
-// JavaScript's `i` alone folds case only within ASCII, while UpNext's
-// `(?i)` folds by Unicode, so the long s (U+017F) matches `s` and the
-// Kelvin sign (U+212A) matches `k` there. Without `u` here, a text like
-// `me@host.ſſ` would pass the service and then make every install refuse
-// the whole snapshot.
+// JavaScript's `i` alone folds case within ASCII, while UpNext's `(?i)` folds
+// by Unicode. Without `u`, a text like `me@host.ſſ` would pass here and make
+// every install refuse the snapshot.
 function unicode(flags: string): string {
   return flags.includes("u") ? flags : `${flags}u`;
 }
 
 // The text checks with the contract's exact pattern strings and flags, plus
-// `u`. The first that matches is the one named.
+// `u`.
 export const TEXT_CHECKS: TextCheck[] = (contract.text_checks as TextCheckSpec[]).map((c) => ({
   code: c.code,
   why: c.why,
@@ -105,8 +100,6 @@ export const TEXT_CHECKS: TextCheck[] = (contract.text_checks as TextCheckSpec[]
   re: new RegExp(c.pattern, unicode(c.flags)),
 }));
 
-// The characters that show as nothing and change no words (the soft hyphen,
-// zero-width spaces and joiners, direction marks, the byte order mark),
-// taken out before the text checks run so they can't hide a link. The
-// contract gives it the `g` flag, for replacing every one.
+// The characters that show as nothing and change no words, taken out before the
+// text checks run so they can't hide a link.
 export const TEXT_IGNORED = new RegExp(contract.text_ignored.pattern, unicode(contract.text_ignored.flags));

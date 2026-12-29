@@ -1,5 +1,5 @@
 //! ProtonDB: community Linux/Proton compatibility tier per Steam appid
-//! (platinum, gold, silver, bronze, borked). No key; unofficial JSON summary.
+//! (platinum, gold, silver, bronze, borked).
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result};

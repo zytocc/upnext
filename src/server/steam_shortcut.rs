@@ -1,7 +1,5 @@
-//! "Add to Steam" (docs/api/steam-shortcut.md): whether UpNext's big
-//! screen is in each Steam account's library on this computer, and adding
-//! it. Both are this computer's alone (`access::refused_for`): they read and
-//! write Steam's files here, and name the program's path.
+//! "Add to Steam" (docs/api/steam-shortcut.md): whether UpNext's big screen is
+//! in each Steam account's library on this computer, and adding it.
 
 use super::{ApiError, ApiResult, AppState};
 use crate::steam_shortcut::{Account, Refused, Target};
@@ -56,9 +54,8 @@ fn target(state: &AppState) -> Result<Target, String> {
     there(target, &exe)
 }
 
-/// What a launcher runs in the Microsoft Store's copy (`msix`): the
-/// package's `upnext-app.exe` alias, in big screen. The alias isn't an
-/// ordinary file, so it isn't checked like a program beside this one.
+/// What a launcher runs in the Microsoft Store's copy (`msix`): the package's
+/// `upnext-app.exe` alias, in big screen.
 fn in_package(package: &crate::msix::Msix) -> Target {
     Target { program: package.launcher.clone(), arguments: crate::autostart::BIG_SCREEN_FLAG.to_string() }
 }
@@ -88,10 +85,8 @@ fn running() -> bool {
     !cfg!(test) && crate::steam_shortcut::steam_running()
 }
 
-/// In a Flatpak (`flatpak`): what a launcher runs, `flatpak run` with the
-/// app's id, and why "Add to Steam" can't be used. The sandbox shows Steam's
-/// folders read-only and can't see whether Steam runs, so the steps say how
-/// to add it in Steam instead.
+/// In a Flatpak (`flatpak`): what a launcher runs, `flatpak run` with the app's
+/// id, and why "Add to Steam" can't be used.
 fn in_flatpak(sandbox: &crate::flatpak::Flatpak) -> (Target, String) {
     let (program, run) = sandbox.run_command();
     let target = Target { program, arguments: format!("{run} {}", crate::autostart::BIG_SCREEN_FLAG) };
@@ -102,10 +97,9 @@ fn in_flatpak(sandbox: &crate::flatpak::Flatpak) -> (Target, String) {
     (target, why.into())
 }
 
-/// In UpNext's Steam copy (`steam_copy`): what a launcher runs, the
-/// copy's own launcher, and why "Add to Steam" isn't needed. Steam lists
-/// the copy already, and a shortcut to it would start a second UpNext that
-/// Steam doesn't count as its own.
+/// In UpNext's Steam copy (`steam_copy`): what a launcher runs, and why "Add to
+/// Steam" isn't needed. A shortcut would start a second UpNext that Steam
+/// doesn't count as its own.
 fn in_steam_copy(copy: &crate::steam_copy::SteamCopy) -> (Target, String) {
     let target = Target { program: copy.launcher.clone(), arguments: crate::autostart::BIG_SCREEN_FLAG.to_string() };
     let why = "This is UpNext's Steam copy, which is in your Steam library already: start it there, where its UpNext \

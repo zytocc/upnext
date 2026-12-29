@@ -1,6 +1,4 @@
-// Builds the online demo into dist-demo/: the web UI in demo mode
-// (src/demo/), Cloudflare Pages' header and redirect files from demo/, and
-// the third-party notices that Settings › About links to.
+// Builds the online demo into dist-demo/.
 import { createHash } from 'node:crypto'
 import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

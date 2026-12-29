@@ -1,10 +1,7 @@
-//! The OpenAI API with the user's own key, through Chat Completions: replies
-//! held to the request's schema (strict structured outputs), the newest
-//! model of a family ("luna"), a reasoning effort, prompt caching, and Flex
-//! for the calls nobody waits on. Every call is billed to the key.
-//!
-//! Written from OpenAI's documentation on 2026-10-01 without a key to try it
-//! with: the replies and errors in the tests have the documented shapes.
+//! The OpenAI API with the user's own key, through Chat Completions: strict
+//! structured outputs, the newest model of a family ("luna"), a reasoning
+//! effort, prompt caching, and Flex for the calls nobody waits on. Written from
+//! OpenAI's documentation, so the tests' replies have the documented shapes.
 
 use super::codex_cli::{drop_added_nulls, strict_schema};
 use super::families::newest;
@@ -14,8 +11,7 @@ use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use tokio::sync::OnceCell;
 
-/// The model when none is set: the newest Luna. Settings always sets one
-/// (`openai_key_model`).
+/// The model when none is set: the newest Luna.
 const DEFAULT_MODEL: &str = "luna";
 /// Tries for a call that meets a rate limit, a server error or no network.
 const MAX_ATTEMPTS: u32 = 3;
@@ -114,8 +110,7 @@ pub fn built_in_models() -> Vec<String> {
 }
 
 /// The version of a GPT model named `gpt-<version>` or
-/// `gpt-<version>-<family>`. Dated snapshots ("gpt-6-luna-2026-08-01") and
-/// the audio, image and embedding models don't have that shape.
+/// `gpt-<version>-<family>`.
 fn gpt_version(id: &str) -> Option<Vec<u32>> {
     let rest = id.strip_prefix("gpt-")?;
     let (version, family) = rest.split_once('-').unwrap_or((rest, ""));
@@ -140,9 +135,8 @@ fn chat_models(list: &Value) -> Vec<String> {
     models.into_iter().map(|(_, id)| id).collect()
 }
 
-/// The model to call for a setting: an id on the key's list, or one that
-/// isn't a family, stays as it is; a family becomes its newest model there,
-/// or in the built-in list when the key's has none.
+/// The model to call for a setting: an id on the key's list, or one that isn't
+/// a family, stays as it is.
 pub fn resolve(models: &[String], wanted: &str) -> String {
     if models.iter().any(|m| m == wanted) {
         return wanted.to_string();
@@ -152,9 +146,7 @@ pub fn resolve(models: &[String], wanted: &str) -> String {
 }
 
 /// The same requests share a key: the same instructions and the same cached
-/// part (a pick's candidate list, new each day). OpenAI routes a key's
-/// requests to the same cache, so a reroll reads the list from it. FNV-1a,
-/// so the key stays the same across builds.
+/// part (a pick's candidate list, new each day).
 fn cache_key(req: &LlmRequest) -> String {
     let prefix = req.cached_prefix.as_deref().unwrap_or("");
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -217,7 +209,7 @@ impl ApiError {
             || self.code.ends_with("_usage_limit_exceeded")
     }
 
-    /// Flex has no room for the call now. It isn't charged.
+    /// Flex has no room for the call now.
     fn flex_busy(&self) -> bool {
         self.status == 429
             && (self.code == "resource_unavailable"
@@ -250,10 +242,9 @@ fn next(e: &ApiError, flex: bool) -> Next {
     }
 }
 
-/// The error a call ends with. A rejected key, a model the key can't use and
-/// a setting the model refuses fail every call the same way, so they're
-/// `NotAvailable` and a batch stops at once; so is a reply format OpenAI
-/// refuses, which is a bug to fix rather than a reason to try each batch.
+/// The error a call ends with. A rejected key, model, setting or reply format
+/// fails every call the same way, so it's `NotAvailable` and a batch stops at
+/// once.
 fn failure(e: &ApiError, model: &str) -> LlmError {
     let msg = &e.message;
     match e.status {
@@ -280,9 +271,8 @@ fn failure(e: &ApiError, model: &str) -> LlmError {
     }
 }
 
-/// A completion held to `schema`: its JSON, without the nulls the strict
-/// schema added; the model asked for (the reply may name a dated snapshot,
-/// which would split AI usage's rows); its tokens; whether it ran at Flex.
+/// A completion held to `schema`: its JSON without the nulls the strict schema
+/// added, the model asked for, its tokens and whether it ran at Flex.
 fn reply(resp: &Value, model: &str, schema: &Value) -> Result<LlmResponse, LlmError> {
     let usage = resp.get("usage").and_then(Usage::from_openai);
     let message = resp.pointer("/choices/0/message").ok_or_else(|| LlmError::BadOutput("the reply has no choices".into(), usage))?;
@@ -445,9 +435,6 @@ mod tests {
         requests.iter().filter(|r| r.url.path().ends_with("/chat/completions")).map(|r| serde_json::from_slice(&r.body).unwrap()).collect()
     }
 
-    /// The request: the newest Luna for "luna", the strict schema, the
-    /// effort, the instructions as the developer's, no storing, and a cache
-    /// key that's the same for a reroll and different for another list.
     #[test]
     fn the_request_is_strict_and_cacheable() {
         let req = request(false);
@@ -472,8 +459,6 @@ mod tests {
         assert_eq!(cache_key(&req), "upnext-8154afa430d14250", "the same in every build");
     }
 
-    /// The key's list, from the documented shape: GPT models only, newest
-    /// first, without dated snapshots; "luna" is the newest Luna on it.
     #[test]
     fn models_come_from_the_keys_list() {
         let models = chat_models(&crate::testutil::fixture_json("llm/openai_models.json"));
@@ -487,8 +472,6 @@ mod tests {
         assert_eq!(gpt_version("gpt-5.5"), Some(vec![5, 5]));
     }
 
-    /// A reply from the documented shape: the JSON without the added nulls,
-    /// the tokens with the cached ones, and the tier it ran at.
     #[test]
     fn a_reply_reports_its_json_tokens_and_tier() {
         let resp = crate::testutil::fixture_json("llm/openai_key_success.json");
@@ -518,8 +501,6 @@ mod tests {
         assert!(!reply(&standard, "gpt-6-luna", &json!({})).unwrap().flex);
     }
 
-    /// Errors with OpenAI's documented codes: which stop a batch at once,
-    /// which mean the credit is gone, and which are worth another try.
     #[test]
     fn errors_say_what_to_do() {
         let e = |status: u16, kind: &str, code: &str, param: &str| ApiError {
@@ -562,8 +543,6 @@ mod tests {
         assert!(gave_up.is_some(), "a batch stops when the credit runs out");
     }
 
-    /// A summaries call goes at Flex. While Flex has no room it's tried
-    /// again, then sent at the standard price.
     #[tokio::test]
     async fn flex_without_room_falls_back_to_the_standard_price() {
         let server = MockServer::start().await;
@@ -615,8 +594,6 @@ mod tests {
         assert_eq!(sent(&server).await.len(), 1);
     }
 
-    /// Without a key nothing is sent; with one OpenAI rejects, the model
-    /// list's 401 says so.
     #[tokio::test]
     async fn a_missing_or_rejected_key_says_so() {
         let server = MockServer::start().await;
@@ -631,8 +608,6 @@ mod tests {
         assert!(matches!(&err, LlmError::NotAvailable(m) if m.contains("Incorrect API key")), "{err:?}");
     }
 
-    /// A call cut off or refused is charged, and recorded under the model
-    /// "luna" was sent as, so it is priced (B-AI-4).
     #[tokio::test]
     async fn a_failed_call_that_was_charged_is_priced() {
         let dir = tempfile::tempdir().unwrap();
@@ -655,8 +630,8 @@ mod tests {
         assert_eq!(backend.model_sent(None).as_deref(), Some("gpt-6-luna"), "no model is the default family");
     }
 
-    /// A `retry-after` too large for a `Duration` is a minute, not a panic
-    /// that ends the call, or the job it runs in (B-AI-1).
+    /// A `retry-after` too large for a `Duration` is a minute, not a panic that
+    /// ends the call, or the job it runs in.
     #[test]
     fn a_huge_retry_after_is_a_minute() {
         let headers = |name: &'static str, value: &str| {
@@ -671,8 +646,6 @@ mod tests {
         assert_eq!(retry_after(&headers("retry-after", "-1")), None);
     }
 
-    /// A request that was sent but timed out may have been answered and
-    /// charged, so it isn't sent again (B-AI-6).
     #[tokio::test]
     async fn a_request_that_timed_out_is_not_sent_again() {
         let server = MockServer::start().await;

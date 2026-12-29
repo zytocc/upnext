@@ -1,5 +1,4 @@
-//! IGDB genres, themes, keywords, perspectives and rating, by name. Needs
-//! IGDB (Twitch) credentials.
+//! IGDB genres, themes, keywords, perspectives and rating, by name.
 
 use super::{Fetched, Opt, TitleSource, needs_igdb_login};
 use crate::db::{GameView, Status};

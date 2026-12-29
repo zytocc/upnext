@@ -28,7 +28,6 @@ describe('Settings › About', () => {
     for (const c of CREDITS) expect(within(list).getByRole('link', { name: c.name }).getAttribute('href')).toBe(c.url)
   })
 
-  // The attributions their terms ask for (docs/THIRD_PARTY.md).
   it('credits PCGamingWiki under CC BY-NC-SA and links RAWG', () => {
     render(<AboutSection />)
     expect(screen.getByText(/PCGamingWiki content is available under/)).toBeTruthy()
@@ -42,7 +41,6 @@ describe('Settings › About', () => {
     expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe('https://github.com/zytocc/upnext')
   })
 
-  // Served by the program itself (THIRD_PARTY_NOTICES.txt).
   it('links the third-party notices', () => {
     render(<AboutSection />)
     expect(screen.getByRole('link', { name: 'third-party notices' }).getAttribute('href')).toBe('/third-party-notices.txt')

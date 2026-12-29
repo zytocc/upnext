@@ -1,10 +1,6 @@
-// The moderators' pages (docs/dev/VERDICTS-SERVICE.md, "Moderating"), behind Cloudflare Access:
-// reported texts, held games, the newest texts and a search by verdict id,
-// with the actions hide or show a text, dismiss its reports, remove a
-// verdict, release held verdicts, and block or unblock the key that wrote
-// one. Every action is
-// logged with the moderator and the day. Key hashes never appear on a page;
-// a key is acted on through one of its verdicts.
+// The moderators' pages (docs/dev/VERDICTS-SERVICE.md, "Moderating"), behind
+// Cloudflare Access. Key hashes never appear on a page; a key is acted on
+// through one of its verdicts.
 
 import { moderator } from "./access";
 import type { Env } from "./env";

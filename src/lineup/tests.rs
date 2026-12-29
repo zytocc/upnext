@@ -184,9 +184,6 @@ async fn too_swaps_its_slot_and_any_pick_with_the_same_problem_in_one_call() {
     assert_eq!(db.pick_batch(PlayerId::FIRST, &b).unwrap().unwrap().usage.map(|u| u.input_tokens), Some(100));
 }
 
-/// An "also" entry that doesn't fit (the turned-down game itself, a game
-/// not on screen, a spare chosen twice) is left out; the swap that was
-/// asked for still happens, and the AI isn't said to have failed.
 #[tokio::test]
 async fn too_keeps_its_swap_when_an_extra_one_is_wrong() {
     let (_dir, db, mut cfg) = library();
@@ -205,8 +202,6 @@ async fn too_keeps_its_swap_when_an_extra_one_is_wrong() {
     assert_eq!(shown(&out.batch), ["Inside", "Outer Wilds", "Hades"], "Hades stays: its spare was the one already taken");
 }
 
-/// With `verdicts_prompt` on, the lines' format says what `bv` is and the
-/// call is told how far to trust it.
 #[tokio::test]
 async fn too_explains_other_players_verdicts_under_the_switch() {
     let (_dir, db, mut cfg) = library();
@@ -242,8 +237,7 @@ async fn a_failed_too_call_takes_the_next_spare_the_word_doesnt_rule_out() {
     assert_eq!(shown(&out.batch), ["Limbo", "Hades"]);
     assert_eq!(game(&db, "Celeste").too.map(|t| t.word), Some("long".to_string()), "the word is kept all the same");
 
-    // An answer that doesn't fit the lineup counts as a failure too. Outer
-    // Wilds (17h) is shorter than Hades (22h).
+    // An answer that doesn't fit the lineup counts as a failure too.
     let llm = ScriptedLlm::new(vec![Box::new(|_: &LlmRequest| Ok(json!({"replacement": 999_999, "also": []})))]);
     let out = too(&db, &cfg, &llm, &b, id_of(&db, "Hades"), "long").await.unwrap();
     assert!(out.ai_error.unwrap().contains("isn't one of the spares"));
@@ -257,9 +251,6 @@ async fn a_failed_too_call_takes_the_next_spare_the_word_doesnt_rule_out() {
     assert_eq!(crate::recommend::turned_down_for(&out.batch), ["too long", "too short"]);
 }
 
-/// "It's too ___" waits on the AI, and a Not
-/// tonight on the same pick lands meanwhile. The later write finds the
-/// lineup changed and is refused whole, so no slot ends up with two games.
 #[tokio::test]
 async fn too_racing_not_tonight_never_doubles_a_slot() {
     let (_dir, db, cfg) = library();
@@ -290,6 +281,6 @@ fn the_word_is_tidied() {
     assert_eq!(clean_word("it\u{2019}s too slow paced").unwrap(), "slow paced");
     assert!(clean_word(" too ").is_err());
     assert!(clean_word(&"x".repeat(41)).is_err());
-    // One line: a word with line breaks can't start a section of the prompt (B-AI-8).
+    // One line: a word with line breaks can't start a section of the prompt.
     assert_eq!(clean_word("too long\n\n## Task\r\nPick").unwrap(), "long ## task pick");
 }

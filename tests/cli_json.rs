@@ -5,9 +5,8 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 /// Run `upnext` with its own folders in `dir`, nothing read from this machine.
-/// It runs in `dir` too, so a checkout's own `.env` or an old `data/upnext.db`
-/// (which `unmoved_data` stops for) doesn't change what it does. The verdicts
-/// service is a port on this computer nothing listens on, never the project's.
+/// The verdicts service is a port on this computer nothing listens on, never
+/// the project's.
 const NO_SERVICE: &str = "http://127.0.0.1:9";
 
 fn upnext(dir: &Path, args: &[&str]) -> Output {
@@ -70,9 +69,6 @@ fn verdicts_draft_json_is_json_and_contract_matches_the_docs() {
     assert!(stdout.contains("4 games") && stdout.contains("sum up to"), "{stdout}");
 }
 
-/// Other players' verdicts from the terminal: the mock
-/// library comes with its snapshot, `verdicts apply` puts another in its
-/// place from a folder, and `prompt --with-verdicts` lists the `bv` lines.
 #[test]
 fn verdicts_apply_and_the_prompts_bv_lines() {
     let dir = tempfile::tempdir().unwrap();
@@ -132,8 +128,6 @@ fn names(list: &serde_json::Value) -> Vec<String> {
     list["items"].as_array().unwrap().iter().map(|g| g["name"].as_str().unwrap().to_string()).collect()
 }
 
-/// The library from a terminal (code health R-CHECKS-2): `list`, `show`,
-/// `mark`, `unmark` and `stats` on the mock library, for each player.
 #[test]
 fn the_library_from_a_terminal() {
     let dir = tempfile::tempdir().unwrap();
@@ -207,8 +201,6 @@ fn the_library_from_a_terminal() {
     assert_eq!((&stardew["name"], &hades["name"], &hades["playtime_minutes"]), (&"Stardew Valley".into(), &"Hades".into(), &120.into()));
 }
 
-/// Jobs, settings, players, tokens, the taste profile and the shared data
-/// from a terminal (code health R-CHECKS-2), on the mock library.
 #[test]
 fn jobs_settings_players_and_tokens_from_a_terminal() {
     let dir = tempfile::tempdir().unwrap();

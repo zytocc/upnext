@@ -203,7 +203,6 @@ impl Screenshot {
         Screenshot { thumb: sized("600x338"), full: sized("1920x1080") }
     }
 
-    /// From an IGDB image id.
     pub(super) fn igdb(id: &str) -> Self {
         let url = |size: &str| format!("https://images.igdb.com/igdb/image/upload/{size}/{id}.jpg");
         Screenshot { thumb: url("t_screenshot_med"), full: url("t_1080p") }
@@ -448,9 +447,8 @@ impl GameView {
         crate::lifecycle::offer(self.status, self.kind, self.staple, self.rejections, same)
     }
 
-    /// For a game offered as a second chance (or shelved again for one),
-    /// the gist of what reviews since it was put down say about why: the
-    /// Second Chance page's "Now", while it's up to date.
+    /// For a game offered as a second chance (or shelved again for one), the
+    /// gist of what reviews since it was put down say about why.
     pub fn reviews_since_line(&self) -> Option<&str> {
         use crate::lifecycle::Offer;
         let second = match self.offer() {
@@ -473,7 +471,7 @@ impl GameView {
     }
 
     /// (year, month, day) from the store date: "Nov 1, 2000", "1 Nov, 2000",
-    /// "2019-07-23" or a bare year. Month/day are 0 when unknown.
+    /// "2019-07-23" or a bare year.
     pub fn release_key(&self) -> Option<(i32, u32, u32)> {
         let rd = self.release_date.as_ref()?;
         let nums: Vec<&str> = rd.split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).collect();
@@ -490,9 +488,8 @@ impl GameView {
         Some((year, month, day))
     }
 
-    /// Whether the look-ups by name (the Steam store, Wikidata, IGDB and the
-    /// rest) may take it: unless every copy is a game added by hand that the
-    /// player keeps from them. A Steam app is always looked up by its appid.
+    /// Whether the look-ups by name may take it: unless every copy is a game
+    /// added by hand that the player keeps from them.
     pub fn looks_up(&self) -> bool {
         self.appid.is_some() || self.copies.is_empty() || self.copies.iter().any(|c| c.look_up)
     }
@@ -555,9 +552,8 @@ pub struct GameFilter {
     /// Your own rating: "rated", "unrated", "high" (4 or 5 stars)
     /// or "low" (1 or 2).
     pub rating: Option<String>,
-    /// What other backlog players say: "respects_time" (a clear
-    /// majority say it respects limited time, or mostly) or "clicks_fast"
-    /// (a clear majority say it clicked in the first hour).
+    /// What other backlog players say: "respects_time" (a clear majority say it
+    /// respects limited time, or mostly) or "clicks_fast".
     pub backlog: Option<String>,
     pub sort: String,
     pub order: Option<String>,
@@ -612,8 +608,8 @@ pub enum FeedbackAction {
     NotTonight,
     /// "It's too ___", with the word.
     Too,
-    /// Taken off by the same "It's too ___" call as another pick: the AI
-    /// found it has the same problem. Not a rejection: you didn't say it.
+    /// Taken off by the same "It's too ___" call as another pick: the AI found
+    /// it has the same problem.
     SameProblem,
     /// Never recommend this.
     NotForMe,
@@ -960,8 +956,7 @@ pub struct ImportedGame {
 
 #[derive(Debug, Clone, Default)]
 pub struct DetailsRow {
-    /// The store's name for it. Not stored: the library has its own names;
-    /// the wishlist takes it for a game Steam's wishlist gave no name for.
+    /// The store's name for it.
     pub name: Option<String>,
     pub type_: Option<String>,
     pub short_description: Option<String>,

@@ -139,7 +139,7 @@ function SeriesCover({ g, n, s, onOpen }: { g: GameView; n: number; s: Series; o
   )
 }
 
-/** One series. Memoised: opening a game re-renders the page, not ~190 rows. */
+/** One series. */
 export const SeriesRow = memo(function SeriesRow({ s, onOpen }: { s: Series; onOpen: (g: GameView) => void }) {
   const { c, main, side } = s
   const next = main.find((g) => g.id === c.next_id) ?? c.members.find((g) => g.id === c.next_id)

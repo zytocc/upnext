@@ -8,7 +8,7 @@ use crate::enrich::Clients;
 use crate::{heroic, llm, steam_local};
 use anyhow::Result;
 
-/// Every setting with its value and where it came from. Secrets are masked.
+/// Every setting with its value and where it came from.
 pub fn list(cfg: &Config) -> Result<()> {
     let db = Db::open(&cfg.db_path, cfg.sampled_minutes)?;
     let cfg = cfg.clone().with_db(&db)?;
@@ -106,7 +106,6 @@ pub async fn doctor(cfg: &Config) -> Result<()> {
                 } else {
                     red(&format!("{} (not a file)", p.display()))
                 },
-            // On Windows it's found by itself wherever Galaxy is installed.
             None if cfg!(windows) => dim("not found: GOG Galaxy isn't installed on this computer"),
             None => dim("not set"),
         }
@@ -225,8 +224,6 @@ fn ok_or_missing(b: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-    /// `--version` and doctor name the commit when the build knows it, after
-    /// the version the API reports.
     #[test]
     fn the_version_names_the_build() {
         let version = env!("UPNEXT_VERSION");

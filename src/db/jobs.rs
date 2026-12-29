@@ -1,7 +1,4 @@
-//! Background jobs (sync, enrich, backup), their logs and their failures. Whichever
-//! process runs a job (the server or the command line) writes its progress
-//! here every second or so, and both read it, so a job started from a
-//! terminal shows in the UI and can be canceled from there.
+//! Background jobs (sync, enrich, backup), their logs and their failures.
 
 use super::{Db, PlayerId, now};
 use anyhow::Result;
@@ -12,9 +9,7 @@ use serde_json::Value;
 /// A running job whose heartbeat is older than this has died with its
 /// process (closed, killed or crashed).
 pub const STALE_SECS: i64 = 30;
-/// Jobs kept, with their logs; older ones are deleted when a job ends,
-/// except each task's last run and last run that ended done, which a
-/// schedule needs however long ago they were.
+/// Jobs kept, with their logs.
 pub const KEEP_JOBS: usize = 50;
 
 /// Where a job was started.
@@ -190,9 +185,7 @@ impl Level {
 /// What a log line says in place of a game hidden from the player reading it.
 pub const HIDDEN_GAME: &str = "a hidden game";
 
-/// The names to mask for one reader ([`Db::hidden_names`]): every name of
-/// a game hidden from them, longest first, and the names of games they see
-/// that hold one of those, which stay as they are.
+/// The names to mask for one reader ([`Db::hidden_names`]).
 #[derive(Debug, Default)]
 pub struct HiddenNames {
     find: Option<(regex::Regex, std::collections::HashSet<String>)>,
@@ -284,7 +277,6 @@ impl HiddenNames {
     }
 }
 
-/// One line of a job's log.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LogLine {
     pub at: i64,
@@ -312,8 +304,8 @@ pub struct Failure {
     pub lane: String,
     /// What failed: "Steam reviews", "store search", "review digests".
     pub source: String,
-    /// The enrich options that fetch it, to run it again: `["reviews", "review_texts"]`.
-    /// Empty for the Steam store step, which always runs.
+    /// The enrich options that fetch it, to run it again: `["reviews",
+    /// "review_texts"]`.
     pub options: Vec<String>,
     pub title_id: Option<i64>,
     /// The title's name, or what else it was about (a series).
@@ -323,7 +315,6 @@ pub struct Failure {
     pub at: i64,
 }
 
-/// How a job ended.
 #[derive(Debug, Clone, Copy)]
 pub struct JobEnd<'a> {
     pub status: JobStatus,
@@ -335,8 +326,7 @@ pub struct JobEnd<'a> {
 /// What a heartbeat learned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pulse {
-    /// The row is still running. False when another process declared it
-    /// dead (its heartbeat went stale), so this one should stop.
+    /// The row is still running.
     pub alive: bool,
     /// Someone asked it to stop.
     pub cancel: bool,
@@ -454,8 +444,8 @@ const TASK_RUNS: &str = "SELECT MAX(id) FROM jobs WHERE task IS NOT NULL AND sta
      UNION SELECT MAX(id) FROM jobs WHERE task IS NOT NULL AND status='done' GROUP BY task";
 
 /// Keep the newest `keep` jobs, and each task's last run and last run that
-/// ended done however old (a monthly task's would otherwise be gone before
-/// it's due again); older ones go with their logs and failures.
+/// ended done however old (a monthly task's would otherwise be gone before it's
+/// due again).
 fn trim(c: &Connection, keep: usize) -> Result<()> {
     let cutoff: Option<i64> =
         c.query_row("SELECT id FROM jobs ORDER BY id DESC LIMIT 1 OFFSET ?1", params![keep as i64 - 1], |r| r.get(0)).optional()?;
@@ -495,8 +485,7 @@ pub struct TaskRuns {
 
 impl Db {
     /// Start a job, unless one is running here or in another process: then
-    /// `Err` with that job. The check and the insert are one write
-    /// transaction, so two processes can't both start one.
+    /// `Err` with that job.
     pub fn job_begin(&self, kind: &str, task: Option<&str>, source: JobSource, options: &Value) -> Result<std::result::Result<i64, Job>> {
         self.with(|c| {
             let tx = rusqlite::Transaction::new_unchecked(c, TransactionBehavior::Immediate)?;
@@ -530,7 +519,6 @@ impl Db {
     }
 
     /// End a job: its last progress, lines and failures, and how it went.
-    /// Old jobs beyond `KEEP_JOBS` are deleted.
     pub fn job_end(&self, id: i64, p: &JobProgress, lines: &[LogLine], failures: &[Failure], end: &JobEnd<'_>) -> Result<()> {
         let JobEnd { status, summary, error } = *end;
         self.with(|c| {
@@ -586,7 +574,6 @@ impl Db {
     }
 
     /// Each task's last run and last run that ended done, by task id.
-    /// Running jobs aren't runs yet.
     pub fn task_runs(&self) -> Result<std::collections::BTreeMap<String, TaskRuns>> {
         self.with(|c| {
             reap_stale(c)?;
@@ -608,8 +595,7 @@ impl Db {
         })
     }
 
-    /// Ask the running job to stop. The process running it sees the flag at
-    /// its next heartbeat. None when nothing is running.
+    /// Ask the running job to stop.
     pub fn job_request_cancel(&self) -> Result<Option<Job>> {
         self.with(|c| {
             reap_stale(c)?;
@@ -619,7 +605,7 @@ impl Db {
         })
     }
 
-    /// Ask job `id` to stop, if it is still the one running. Whether it was.
+    /// Ask job `id` to stop, if it is still the one running.
     pub fn job_request_cancel_of(&self, id: i64) -> Result<bool> {
         self.with(|c| Ok(c.execute("UPDATE jobs SET cancel=1, message='Canceling…' WHERE id=?1 AND status='running'", params![id])? > 0))
     }
@@ -648,10 +634,8 @@ impl Db {
         })
     }
 
-    /// Say "a hidden game" in place of the name of each game hidden from
-    /// player `p` in a job's log lines and failures ("Hiding
-    /// games"). [`Db::hidden_names`] says which games, and masks the rest
-    /// of what a job says too.
+    /// Say "a hidden game" in place of the name of each game hidden from player
+    /// `p` in a job's log lines and failures ("Hiding games").
     #[cfg(test)]
     pub fn mask_hidden(&self, p: PlayerId, lines: &mut [LoggedLine], failures: &mut [Failure]) -> Result<()> {
         let names = self.hidden_names(p)?;
@@ -660,16 +644,9 @@ impl Db {
         Ok(())
     }
 
-    /// The names of the games hidden from player `p`, to mask wherever a
-    /// job says them: games somebody else hid that `p` doesn't see. Whoever
-    /// hid a game knows which it is, so it's never masked for them. Every
-    /// name a title goes by is masked, whichever line says it and however
-    /// it was logged, since a progress message or a failure's text names
-    /// games as freely as a log line does.
-    ///
-    /// It reads only the hidden titles' rows and the names that hold one,
-    /// not the whole library: the UI polls `/jobs` while a job runs, and
-    /// each of the job's writes would make a library read start over.
+    /// The names of the games hidden from player `p`, to mask wherever a job
+    /// says them. Whoever hid a game still sees its name. It reads only the
+    /// hidden titles' rows, since the UI polls `/jobs` while a job runs.
     pub fn hidden_names(&self, p: PlayerId) -> Result<HiddenNames> {
         self.with(|c| {
             let mut st = c.prepare(
@@ -707,8 +684,7 @@ impl Db {
             hidden.dedup();
             // A game the player does see whose name holds a hidden one ("Portal
             // 2" beside a hidden "Portal") keeps its name. SQLite's `lower`
-            // folds ASCII only, so a name differing past that is masked too,
-            // which shows less, never more.
+            // folds ASCII only, so a name differing past that is masked too.
             let mut holding = c.prepare_cached(
                 "SELECT t.id, t.name FROM titles t WHERE instr(lower(t.name), lower(?1)) > 0
                  UNION SELECT g.title_id, g.name FROM games g WHERE g.title_id IS NOT NULL AND instr(lower(g.name), lower(?1)) > 0",
@@ -764,8 +740,6 @@ mod tests {
         LogLine { at: now(), level, lane: Some("Steam reviews".into()), message: message.into(), title_id: None }
     }
 
-    /// The server and the command line are two processes with their own
-    /// connections: a job one starts, the other sees, and can't start a second.
     #[test]
     fn a_job_is_seen_across_connections_and_blocks_a_second() {
         let (_dir, cli, server) = two_handles();

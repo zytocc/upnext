@@ -8,8 +8,7 @@ import { errorText } from '../lib/errors'
 /** What "Hide this game" needs to know about a game. */
 export type Hideable = Pick<GameView, 'id' | 'name' | 'hidden_scope' | 'own_copy'>
 
-/** Hide a game (a scope) or show it again (null), with Undo. Everything is
- *  fetched again after: the game leaves or comes back to every list. */
+/** Hide a game (a scope) or show it again (null), with Undo. */
 export function useHideGame(onDone?: (scope: HideScope | null) => void) {
   const qc = useQueryClient()
   const toast = useToast()

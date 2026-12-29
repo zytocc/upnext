@@ -1,6 +1,5 @@
-//! The recommended wishlist: games you don't own, keyed by Steam
-//! appid, and what the store says about them. The rules for what goes in
-//! are `crate::wishlist`'s.
+//! The recommended wishlist: games you don't own, keyed by Steam appid, and
+//! what the store says about them.
 
 use super::{Db, PlayerId, now};
 use anyhow::{Result, bail};
@@ -189,9 +188,7 @@ impl WishGame {
         }
     }
 
-    /// A wishlisted pick's game after its wishlist entry was deleted (one
-    /// row, or the whole wishlist from the profile): the pick's own name
-    /// and appid, with what the store tables still hold, as it was picked.
+    /// A wishlisted pick's game after its wishlist entry was deleted.
     pub fn kept(id: i64, appid: u32, name: &str, f: &StoreFacts) -> Self {
         WishGame {
             id,
@@ -253,7 +250,6 @@ impl Db {
         })
     }
 
-    /// One of player `p`'s rows.
     pub fn wishlist_row(&self, p: PlayerId, id: i64) -> Result<Option<WishRow>> {
         self.with(|c| {
             Ok(c.query_row(&format!("SELECT {COLUMNS} FROM wishlist WHERE id=?1 AND player_id=?2"), params![id, p], row).optional()?)
@@ -268,7 +264,7 @@ impl Db {
     }
 
     /// Adds a game to player `p`'s wishlist; one already there (by appid) is
-    /// left as it is. Returns its id and whether it was new.
+    /// left as it is.
     pub fn wishlist_add(&self, p: PlayerId, w: &NewWish) -> Result<(i64, bool)> {
         if let Some(r) = self.wishlist_by_appid(p, w.appid)? {
             return Ok((r.id, false));
@@ -298,7 +294,7 @@ impl Db {
         })
     }
 
-    /// Moves a game to another state. Going on the wishlist stamps when.
+    /// Moves a game to another state.
     pub fn wishlist_set_state(&self, id: i64, state: WishState) -> Result<bool> {
         self.with(|c| {
             let n = c.execute(
@@ -347,7 +343,7 @@ impl Db {
     }
 
     /// Forgets the whole wishlist: suggestions, answers, the Steam wishlist's
-    /// copy and where library games came from. Returns how many rows went.
+    /// copy and where library games came from.
     pub fn wishlist_wipe(&self, p: PlayerId) -> Result<usize> {
         self.with(|c| Ok(c.execute("DELETE FROM wishlist WHERE player_id=?1", params![p])?))
     }
@@ -365,7 +361,7 @@ impl Db {
         })
     }
 
-    /// These wishlist entries as picks show them, by id. Ids not found are left out.
+    /// These wishlist entries as picks show them, by id.
     pub fn wish_games(&self, ids: &[i64]) -> Result<HashMap<i64, WishGame>> {
         if ids.is_empty() {
             return Ok(HashMap::new());

@@ -1,22 +1,14 @@
 //! `copilot` subprocess backend: the user's GitHub Copilot plan through the
-//! official Copilot CLI. UpNext never reads Copilot's credentials; it runs
-//! the binary the user signed in with (`copilot login`), the way
-//! `claude_cli` runs `claude` and `codex_cli` runs `codex`.
+//! official Copilot CLI. UpNext never reads Copilot's credentials.
 //!
-//! The CLI has no system prompt option and no output schema, so UpNext's
-//! instructions and the JSON Schema go at the top of the prompt, which comes
-//! on stdin (a candidate list is longer than a Windows command line takes).
-//! A reply that isn't JSON is asked for once more. Copilot is an agent, so
-//! each call turns off what UpNext doesn't need: every tool (with them gone
-//! its own prompt drops from about 22k characters to 8k on Copilot CLI
-//! 1.0.103), the built-in MCP servers, custom instructions, questions to
-//! the user, updates and the CLI's own telemetry.
+//! The CLI has no system prompt option and no output schema, so both go at
+//! the top of the prompt, on stdin: a candidate list is longer than a Windows
+//! command line takes. A reply that isn't JSON is asked for once more. Each
+//! call turns off tools, MCP servers, custom instructions, questions, updates
+//! and telemetry.
 //!
-//! Copilot keeps every session in its home folder. Each call is given a
-//! session id of its own, and that session's folder is removed after the
-//! call, so the prompts (player reviews among them) don't pile up there.
-//! The CLI's search index of past sessions (`session-store.db`) still lists
-//! them; UpNext doesn't write to Copilot's database.
+//! Each call has a session id of its own, and that session's folder is
+//! removed after it, so prompts don't pile up in Copilot's home folder.
 
 use super::TempDir;
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Usage, truncate};
@@ -27,8 +19,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use tokio::process::Command;
 
-/// The model when none is set: Auto, which every Copilot plan can use,
-/// Copilot Free among them. Settings always sets one (`copilot_model`).
+/// The model when none is set: Auto, which every Copilot plan can use, Copilot
+/// Free among them.
 const DEFAULT_MODEL: &str = "auto";
 
 pub struct CopilotCliBackend {
@@ -55,11 +47,7 @@ impl CopilotCliBackend {
 const TOKEN_VARS: [&str; 3] = ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"];
 
 /// `copilot`, run as `process::Launch` says: on Windows an npm install's
-/// `copilot.cmd` is replaced by the node script it starts. An AI account's
-/// own `home` keeps it to that account's sign-in: this computer's tokens in
-/// the environment are taken away, and the GitHub CLI's sign-in, which
-/// Copilot falls back to, is looked for in the account's folder, where
-/// there is none.
+/// `copilot.cmd` is replaced by the node script it starts.
 fn command(bin: &str, home: Option<&Path>) -> Command {
     let mut cmd = Launch::of(bin).command();
     if let Some(h) = home {
@@ -91,7 +79,6 @@ const BASE_ARGS: [&str; 12] = [
 
 /// The arguments for one call: its `model`, the `session` id whose folder is
 /// removed afterwards, and the `usage` file the CLI writes its tokens to.
-/// The prompt comes on stdin.
 fn cli_args(model: &str, session: &str, usage: &Path) -> Vec<String> {
     let mut args: Vec<String> = BASE_ARGS.iter().map(|s| s.to_string()).collect();
     args.extend(["--model".into(), model.to_string()]);
@@ -160,9 +147,7 @@ impl Drop for CallDir {
 /// session event a line, ending with a `result`.
 #[derive(Debug, Default)]
 struct Events {
-    /// The session started (the prompt was taken). Without it, Copilot
-    /// failed before it got that far: signed out, an option it doesn't
-    /// know, a model it refused.
+    /// The session started (the prompt was taken).
     started: bool,
     /// The last message of the main agent (not a sub-agent's).
     answer: Option<String>,
@@ -197,8 +182,7 @@ fn read_events(stdout: &str) -> Events {
 }
 
 /// The tokens a call used, from the file `--usage-output-file` wrote: every
-/// model's, added up. Like the OpenAI API's, `inputTokens` counts the cached
-/// ones too.
+/// model's, added up.
 fn read_usage(file: &Value) -> Option<Usage> {
     let models = file.get("modelMetrics")?.as_object()?;
     let mut total = Usage::default();
@@ -266,10 +250,7 @@ pub struct CopilotModel {
     pub description: &'static str,
 }
 
-/// The models Settings offers, by the names Copilot CLI 1.0.103 knows them
-/// by. Copilot lists a plan's models only inside a session, so this list is
-/// UpNext's; a model a plan doesn't include fails on Test with Copilot's
-/// reason, and the environment (`UPNEXT_COPILOT_MODEL`) can name any other.
+/// The models Settings offers, by the names Copilot CLI 1.0.103 knows them by.
 const MODELS: [CopilotModel; 6] = [
     CopilotModel { id: "auto", name: "Auto", description: "Copilot chooses the model for each call. The only choice on Copilot Free." },
     CopilotModel { id: "claude-sonnet-5.5", name: "Claude Sonnet 5.5", description: "UpNext's default for picks." },
@@ -287,7 +268,7 @@ pub fn models() -> &'static [CopilotModel] {
     &MODELS
 }
 
-/// How long `--version` may take. It answers locally in well under a second.
+/// How long `--version` may take.
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Why `copilot` didn't start (`e`): Node.js missing for an npm install, or
@@ -317,9 +298,7 @@ async fn version_in(bin: &str, home: Option<&Path>, limit: Duration) -> Result<S
     }
 }
 
-/// The Copilot CLI's version, or why it can't be run: for Settings. Whether
-/// it's signed in shows only on a call (Settings' Test): the CLI has no
-/// command that says, and UpNext doesn't read its credentials.
+/// The Copilot CLI's version, or why it can't be run: for Settings.
 pub async fn version(bin: &str, home: Option<&Path>) -> Result<String, String> {
     version_in(bin, home, READ_TIMEOUT).await
 }
@@ -336,7 +315,7 @@ impl LlmBackend for CopilotCliBackend {
 
     async fn available(&self) -> Result<(), LlmError> {
         // Every pick asks this first, so a CLI that hangs must not hold the
-        // pick: it gets no longer than a status read, nor than the call itself.
+        // pick.
         version_in(&self.bin, self.home.as_deref(), READ_TIMEOUT.min(self.timeout)).await.map(|_| ()).map_err(LlmError::NotAvailable)
     }
 
@@ -410,9 +389,6 @@ mod tests {
         }
     }
 
-    /// Real output (Copilot CLI 1.0.103, the flags `cli_args` gives, a
-    /// stand-in model): the answer is the main agent's message, and the
-    /// tokens come from the usage file.
     #[test]
     fn a_success_reports_its_answer_model_and_tokens() {
         let ev = events("llm/copilot_cli_success.jsonl");
@@ -446,8 +422,6 @@ mod tests {
         assert_eq!(read_usage(&json!({"modelMetrics": {}})), None);
     }
 
-    /// Real failures, from a stand-in model answering 429 (after the CLI's
-    /// own retries) and 400, and from a Copilot that isn't signed in.
     #[test]
     fn a_failed_call_says_why() {
         let err = outcome(events("llm/copilot_cli_rate_limit.jsonl"), false, "", None).unwrap_err();
@@ -487,8 +461,6 @@ mod tests {
         assert_eq!(args.iter().any(|a| a == "--no-eager-powershell-resolution"), cfg!(windows));
     }
 
-    /// UpNext's instructions and the schema come before the request, which
-    /// holds the untrusted text.
     #[test]
     fn the_prompt_carries_the_instructions_and_schema() {
         let req = LlmRequest { cached_prefix: Some("#1 Hades".into()), ..request("Pick one.") };
@@ -587,8 +559,6 @@ mod tests {
         assert_eq!(version(&fake(dir.path(), "v", ""), None).await.unwrap(), "GitHub Copilot CLI 1.0.103");
     }
 
-    /// An AI account's own home: this computer's tokens and GitHub CLI
-    /// sign-in don't reach the CLI; this computer's own calls keep them.
     #[test]
     fn an_accounts_call_gets_no_sign_in_of_this_computers() {
         let home = Path::new("/srv/upnext/copilot/2");

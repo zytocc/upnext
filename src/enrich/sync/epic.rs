@@ -1,6 +1,5 @@
-//! Epic Games without Heroic: the owned library through the Epic
-//! sign-in, and the Epic Games Launcher's installs. Either is enough. Each
-//! player's Epic sign-in is a connection of its own.
+//! Epic Games without Heroic: the owned library through the Epic sign-in, and
+//! the Epic Games Launcher's installs.
 
 use super::{Library, Outcomes, SyncRun, with_uninstalled};
 use crate::config::Config;
@@ -43,9 +42,7 @@ impl Library for Epic {
 }
 
 /// One Epic connection: its sign-in's owned library, and the Epic Games
-/// Launcher's installs where it reads them. Player 1's first reads
-/// this computer's launcher (or the `epic_manifests` folder); another only
-/// a folder it names.
+/// Launcher's installs where it reads them.
 async fn sync_connection(
     run: &SyncRun<'_>,
     progress: &mut Progress,

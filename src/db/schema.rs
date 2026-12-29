@@ -1,14 +1,7 @@
-//! The schema, and upgrades from older databases.
-//!
-//! A new database gets `SCHEMA` and starts at `SCHEMA_VERSION`. UpNext's
-//! first release opens databases from `BASELINE_VERSION` on. Development
-//! builds before it upgraded older databases one step at a time; the
-//! release dropped those steps, so this build refuses an older database
-//! rather than guess at it.
-//!
-//! A schema change bumps `SCHEMA_VERSION`, changes `SCHEMA` for new
-//! databases, and adds a step to `UPGRADES` that brings a database at the
-//! version before to the same tables (`migration_tests` checks both).
+//! The schema, and upgrades from older databases. UpNext opens databases from
+//! `BASELINE_VERSION` on. A schema change bumps `SCHEMA_VERSION`, changes
+//! `SCHEMA`, and adds a step to `UPGRADES` that brings the version before to
+//! the same tables (`migration_tests` checks both).
 
 use super::Db;
 use anyhow::{Context, Result, bail};
@@ -910,13 +903,7 @@ fn v31(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// v32: players. Everything already in the database becomes the
-/// first player's: player 1 owns a connection for each launcher in use, a
-/// store account for each store in the library and one AI account made from
-/// the AI settings, every one shared with everyone, and every status, list,
-/// lineup, rating and statement. Per-player settings move to player 1's own
-/// rows and account settings onto the accounts, so a single-player database
-/// reads exactly as before.
+/// v32: players.
 fn v32(c: &Connection) -> Result<()> {
     // The settings' homes as they were at v32, kept here so a later change
     // to the lists in `players` can't change what this step did.
@@ -1331,14 +1318,7 @@ fn v33(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// v34: sync per connection. The Heroic folder and the
-/// Epic Games Launcher's manifests folder, when stored, move onto player
-/// 1's Heroic and Epic connections, as v32 moved the Steam and Galaxy
-/// settings; the play diary's last Steam reading becomes their first Steam
-/// connection's, since each account now keeps its own; and connections are
-/// looked up by owner and kind. GOG's and Epic's sign-ins were files the
-/// database can't see: each moves onto its connection the first time it is
-/// read (`crate::signin`).
+/// v34: sync per connection.
 fn v34(c: &Connection) -> Result<()> {
     // The keys' homes as they were at v34, as v32 keeps its own copies.
     const CONNECTION_KEYS: [(&str, &str); 2] = [("heroic_dir", "heroic"), ("epic_manifests", "epic")];
@@ -1419,9 +1399,8 @@ fn v36(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// v37: the identity provider's account linked to
-/// each player, and browsers signed in through it as their own kind of
-/// token. A CHECK can't change in place, so `api_tokens` is rebuilt.
+/// v37: the identity provider's account linked to each player, and browsers
+/// signed in through it as their own kind of token.
 fn v37(c: &Connection) -> Result<()> {
     c.execute_batch(
         "ALTER TABLE players ADD COLUMN oidc_issuer TEXT;
@@ -1448,19 +1427,12 @@ fn v37(c: &Connection) -> Result<()> {
     )
 }
 
-/// v38: no table changes. The comments in `SCHEMA`, which SQLite keeps
-/// with each table's text, were reworded to describe the tables without
-/// pointing at the development notes, so a new database is made with the
-/// new wording. A database from before keeps the comments it was made
-/// with; nothing reads them (`migration_tests` compares tables with their
-/// comments left out), so there is nothing to rewrite and no rows to move.
+/// v38: no table changes.
 fn v38(_c: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// v39: games added by hand from no store. A copy gains where the player
-/// says it's from and whether it's looked up by name, and libretro's box art
-/// names are kept per system. Every copy so far is looked up, as before.
+/// v39: games added by hand from no store.
 fn v39(c: &Connection) -> Result<()> {
     c.execute_batch(
         "ALTER TABLE games ADD COLUMN l_from TEXT;
@@ -1476,8 +1448,7 @@ fn v39(c: &Connection) -> Result<()> {
 
 /// Replace `table` with one made by `create` (as `<table>_v32`, or whatever
 /// name it gives) and filled by `fill`, then rename it into place and make
-/// `indexes`. Indexes the old table had beyond those (a development build's)
-/// are made again on the new one.
+/// `indexes`.
 fn rebuild(c: &Connection, table: &str, create: &str, fill: &str, indexes: &[&str]) -> Result<()> {
     let new = create.split_whitespace().nth(2).context("a CREATE TABLE statement")?;
     let extra: Vec<String> = {
@@ -1513,8 +1484,8 @@ pub(crate) fn too_old(version: i64) -> String {
 }
 
 impl Db {
-    /// Create the schema, or bring a database from `BASELINE_VERSION` on up
-    /// to SCHEMA_VERSION. A database at SCHEMA_VERSION is left as it is.
+    /// Create the schema, or bring a database from `BASELINE_VERSION` on up to
+    /// SCHEMA_VERSION.
     pub(super) fn migrate(c: &Connection) -> Result<()> {
         let mut version: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version == 0 && !table_exists(c, "games")? {

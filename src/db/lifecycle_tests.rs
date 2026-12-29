@@ -1,7 +1,4 @@
-//! The lifecycle statuses as the library reads them: what's inferred from a real
-//! (temporary) database's playtime, last played, HowLongToBeat and tags, and
-//! that the settings, marks and merges carry through. `lifecycle.rs` tests
-//! the rules themselves.
+//! The lifecycle statuses as the library reads them.
 
 use super::*;
 use crate::db::PlayerId;
@@ -22,9 +19,7 @@ fn steam(appid: u32, name: &str, hours: f64, days_ago: i64) -> ImportedGame {
     }
 }
 
-/// A library like a real one: a story game put down 3 months ago, one played
-/// last month, GTA V far past its story, a Battlefield played a little, an
-/// RTS played a lot, and an Epic game Heroic tracks no playtime for.
+/// A library like a real one.
 fn library() -> (tempfile::TempDir, Db) {
     let dir = tempfile::tempdir().unwrap();
     let db = Db::open(&dir.path().join("upnext.db"), 120).unwrap();

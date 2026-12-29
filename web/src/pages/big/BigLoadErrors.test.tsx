@@ -18,7 +18,6 @@ function show(page: ReactNode) {
   )
 }
 
-// A request that fails isn't an empty library or list (code health B-WEB-4).
 it('says the library failed to load, with Try again, never "0 games"', async () => {
   const games = vi.spyOn(api, 'games').mockRejectedValueOnce(new ApiError(0, 'Failed to fetch'))
   show(<BigLibraryPage />)

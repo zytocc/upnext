@@ -5,10 +5,9 @@ import { useToast } from '../useToast'
 import { keys } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** The first-sync step's "Backlog verdicts from other players",
- *  beside "Use UpNext's game data" and on by default as it is, since it's a
- *  download that sends nothing about the player: an install that never chose is turned on
- *  when the step shows, and the box turns it off. */
+/** The first-sync step's "Backlog verdicts from other players", on by default
+ * since it sends nothing about the player. An install that never chose is
+ * turned on when the step shows. */
 export function VerdictsOption() {
   const qc = useQueryClient()
   const toast = useToast()

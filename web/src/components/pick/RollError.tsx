@@ -1,8 +1,6 @@
 import { Link } from 'react-router'
 
-/** In the lineup's place when curating failed and no lineup is showing: an
- *  empty library, too few games for a discovery mode or the stores picked,
- *  or the AI failing, each with what to do next. */
+/** In the lineup's place when curating failed and no lineup is showing. */
 export function RollError({
   err,
   dice = false,

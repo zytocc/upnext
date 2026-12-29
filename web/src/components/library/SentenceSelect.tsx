@@ -6,11 +6,7 @@ export interface SentenceOption {
   label: string
 }
 
-/**
- * An underlined word in a filter sentence that is really a native <select>.
- * The visible word is plain text; a transparent select sits on top of it, so
- * the width follows the word and keyboard/screen-reader use stays native.
- */
+/** An underlined word in a filter sentence that is really a native <select>. */
 export function SentenceSelect({
   display,
   value,

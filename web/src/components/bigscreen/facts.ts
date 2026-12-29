@@ -3,8 +3,6 @@ import { hoursToText, minutesToText } from '../../lib/format'
 import { storesText } from '../pick/text'
 import { STATUS_WORD } from '../library/status'
 
-/** The facts that matter on a couch: how long, whether it's installed, how
- *  much you've played, and how well a pad works with it where Steam says. */
 export function couchFacts(g: GameView): string[] {
   const facts: string[] = []
   const story = hoursToText(g.hltb_main)

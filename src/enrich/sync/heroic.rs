@@ -1,5 +1,4 @@
 //! Heroic's library caches: Epic, GOG and Amazon games installed through it.
-//! Each Heroic folder is one connection, its player's.
 
 use super::{Library, Outcomes, SyncRun};
 use crate::db::{SyncConnection, SyncSummary};

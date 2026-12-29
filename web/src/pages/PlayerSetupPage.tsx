@@ -36,11 +36,8 @@ interface PlayerStepProps {
   back: () => void
 }
 
-/** A new player's own short setup: the first time they're chosen,
- *  after the household's wizard, every page comes here until they finish or
- *  skip it. Their name and color, the games and AI the others offer them
- *  (each on, as offered) or their own, the taste questions, then the tour.
- *  Settings › Setup runs it again. */
+/** A new player's own short setup: the first time they're chosen, after the
+ * household's wizard, every page comes here until they finish or skip it. */
 export function PlayerSetupPage() {
   useThemeSync()
   const qc = useQueryClient()
@@ -278,9 +275,7 @@ function GamesStep({ s, save, next, back }: PlayerStepProps) {
   )
 }
 
-/** What this computer's Steam client and Heroic have for a new player:
- *  a Steam account signed in here that nobody has yet, to take
- *  with one click, and whose the others and the Heroic folder are. */
+/** What this computer's Steam client and Heroic have for a new player. */
 export function OnThisComputer({ setup, s, save }: { setup: SetupInfo; s: Settings; save: SaveFn }) {
   const steam = setup.stores.steam.local_accounts
   // Another player's account comes with whose it is and nothing else.

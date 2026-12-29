@@ -1,6 +1,4 @@
 //! A copy of GOG Galaxy's `galaxy-2.0.db`: every store Galaxy knows about.
-//! Runs when a database path is given for the sync, or set on a Galaxy
-//! connection. Each database is one connection, its player's.
 
 use super::{Library, Outcomes, SyncRun};
 use crate::config::Config;
@@ -47,10 +45,8 @@ impl Library for Galaxy {
     }
 }
 
-/// One Galaxy database, into its owner's accounts: Galaxy's Steam games go
-/// to their Steam account (their first, when they have two; Galaxy's
-/// database doesn't say which Steam account it is linked to), its GOG games
-/// to their GOG account, and so on.
+/// One Galaxy database, into its owner's accounts: Galaxy's Steam games go to
+/// their Steam account, its GOG games to their GOG account, and so on.
 async fn sync_database(run: &SyncRun<'_>, progress: &mut Progress, conn: &mut SyncConnection, path: &Path) -> Result<Vec<SyncSummary>> {
     let (db, sink) = (run.db, run.sink);
     let whose = run.whose(conn);

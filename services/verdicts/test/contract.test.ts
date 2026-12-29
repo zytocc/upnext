@@ -1,6 +1,4 @@
-// The service checks what UpNext checks: the contract's own patterns, the
-// app's text-check cases, the same problems for the same verdicts, and a
-// summary byte for byte like the one UpNext's writer made for the fixture.
+// The service checks what UpNext checks.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

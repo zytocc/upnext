@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { PriceInfo } from '../types'
 import { loadJson, saveJson } from './format'
 
-/** "Show costs in US dollars", remembered in this browser. Off by default: tokens are the same everywhere, currencies aren't. */
+/** "Show costs in US dollars", remembered in this browser. */
 const KEY = 'upnext.showUsd'
 const listeners = new Set<() => void>()
 let showUsd = loadJson<boolean>(KEY, false)
@@ -37,9 +37,9 @@ function decimals(n: number, digits: number): string {
   return n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
-/** "US$0.09", "US$0.004", "US$12.40": always marked as US dollars, since UpNext doesn't convert currencies.
- *  Every amount is written the reader's way, so a comma-decimal locale never sees "US$0.004" beside "US$0,09";
- *  an amount that rounds to a whole cent is written in cents. */
+/** "US$0.09", "US$0.004", "US$12.40": always marked as US dollars, since UpNext
+ * doesn't convert currencies. Every amount is written the reader's way, so a
+ * comma-decimal locale never sees "US$0.004" beside "US$0,09". */
 export function usdText(n: number): string {
   if (n <= 0) return 'US$0'
   if (n < 0.001) return `under US$${decimals(0.001, 3)}`
@@ -47,7 +47,8 @@ export function usdText(n: number): string {
   return `US$${decimals(n, 2)}`
 }
 
-/** What some calls cost: charged ("US$0.09"), and what wasn't charged at API prices ("US$0.09 at API prices"). Null when no price was known. */
+/** What some calls cost: charged ("US$0.09"), and what wasn't charged at API
+ * prices ("US$0.09 at API prices"). */
 export function costText(c: { cost_usd: number | null; api_usd: number | null }): string | null {
   const parts: string[] = []
   if (c.cost_usd != null) parts.push(usdText(c.cost_usd))

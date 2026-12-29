@@ -18,8 +18,8 @@ export interface ToastApi {
 }
 
 /** A toast's action (each one in the app is an Undo) also runs from the
- *  keyboard with Ctrl+Z (⌘Z on a Mac), wherever the focus is, outside a
- *  text field: the toast sits at the end of the page, many Tabs away. */
+ * keyboard with Ctrl+Z (⌘Z on a Mac), wherever the focus is, outside a text
+ * field. */
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 export const ACTION_KEYS = MAC ? 'Meta+Z' : 'Control+Z'
 export const ACTION_KEYS_SAID = MAC ? 'Command+Z' : 'Control+Z'

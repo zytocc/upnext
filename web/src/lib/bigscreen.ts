@@ -1,12 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import type { PadStyle } from './gamepad/pad'
 
-/** Big screen: the same UI with large type and one focus that a
- *  gamepad, arrow keys or a TV remote moves. It is remembered per browser,
- *  and `?big=1` (or `?big=0`) in the address turns it on (or off). An app
- *  window opened with `--big-screen` starts in it whatever is
- *  remembered, and leaves what's remembered for the windows opened without
- *  it: a switch made in that window lasts as long as the window. */
+/** Big screen: the same UI with large type and one focus that a gamepad, arrow
+ * keys or a TV remote moves. A window opened with `--big-screen` starts in it
+ * and leaves the remembered choice alone. */
 const KEY = 'upnext.bigscreen'
 /** A switch made in a window opened in big screen, kept for that window. */
 const WINDOW_KEY = 'upnext.bigscreen.window'
@@ -124,10 +121,9 @@ export function setBigScreenOptions(patch: Partial<BigScreenOptions>) {
   changed()
 }
 
-/** Tell the app window when big screen goes on or off, so it fills the
- *  screen with it and gives back the windowed size after (`big-screen:` in
- *  src/desktop.rs). Only a change is told: a reload in big screen would
- *  otherwise undo leaving full screen with F11. Nothing in a browser. */
+/** Tell the app window when big screen goes on or off (`big-screen:` in
+ * src/desktop.rs). Only a change is told: a reload would otherwise undo
+ * leaving full screen with F11. */
 export function tellWindow(value: boolean) {
   if (typeof window === 'undefined' || window.upnextApp !== true) return
   const message = `big-screen:${value ? 'on' : 'off'}`

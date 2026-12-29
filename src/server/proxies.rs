@@ -1,15 +1,8 @@
-//! Trusted proxies: the allow-list that lets UpNext
-//! believe what a proxy in front of it says about a request. From a listed
-//! address, the client's address comes from `Forwarded` or
-//! `X-Forwarded-For` (for logs and the limits only), HTTPS from
-//! `X-Forwarded-Proto` and the host from `X-Forwarded-Host`, so the
-//! sign-in's way back and the host check come out right. From any
-//! other address those headers are never believed (`access`).
-//!
-//! It decides access only, never identity: no header from any proxy names
-//! a player (`Remote-User`, `X-Forwarded-User` and the like are ignored).
-//! With "The proxy does the login" on, a listed proxy's request needs no
-//! token and lands on "Who's playing?" (`access::Caller::Proxy`).
+//! Trusted proxies: from a listed address, the client's address, HTTPS and the
+//! host come from the forwarding headers. From any other address those headers
+//! are never believed (`access`). No header from any proxy names a player. With
+//! "The proxy does the login" on, a listed proxy's request needs no token
+//! (`access::Caller::Proxy`).
 
 use super::AppState;
 use crate::db::PlayerId;
@@ -63,16 +56,13 @@ impl std::fmt::Display for Range {
     }
 }
 
-/// The `trusted_proxies` setting: the addresses and ranges whose
-/// forwarding headers are believed. Empty by default, which is today's
-/// behavior exactly.
+/// The `trusted_proxies` setting: the addresses and ranges whose forwarding
+/// headers are believed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Trusted(Vec<Range>);
 
 impl Trusted {
-    /// Addresses and ranges, comma- or space-separated. A range wider than
-    /// a /8 (or an IPv6 /32) is refused: trusting most of the internet's
-    /// headers is a typo, not a setup.
+    /// Addresses and ranges, comma- or space-separated.
     pub fn parse(v: &str) -> Result<Self> {
         let mut out: Vec<Range> = vec![];
         for part in v.split([',', ' ', '\t', '\n']).map(str::trim).filter(|p| !p.is_empty()) {
@@ -101,9 +91,8 @@ impl std::fmt::Display for Trusted {
     }
 }
 
-/// The household's list and switch, as the guard reads them: the app's
-/// value, else the environment's. A list that doesn't parse (an older
-/// value, a hand-edited database) trusts nobody.
+/// The household's list and switch, as the guard reads them: the app's value,
+/// else the environment's.
 pub fn trusted(state: &AppState) -> (Trusted, bool) {
     let get = |key: &str| state.db.setting_get(PlayerId::FIRST, key).ok().flatten();
     let list = get("trusted_proxies").or_else(|| state.base_cfg.trusted_proxies.clone()).unwrap_or_default();
@@ -118,11 +107,9 @@ pub fn trusted(state: &AppState) -> (Trusted, bool) {
 /// What a listed proxy says about a request.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Forwarded {
-    /// The client's address: the right-most hop in the chain that isn't a
-    /// listed proxy itself, since each proxy appends the address it saw and
-    /// everything left of the first listed one is the client's own say.
-    /// None when that hop's address can't be read (`unknown`, a hidden
-    /// name, garbage), which counts as a public client, never as the proxy.
+    /// The client's address: the right-most hop that isn't a listed proxy,
+    /// since everything left of it is the client's own say. None when it can't
+    /// be read, which counts as a public client.
     pub client: Option<IpAddr>,
     /// The proto that hop's proxy recorded said https.
     pub https: Option<bool>,
@@ -135,8 +122,8 @@ pub struct Forwarded {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Disagree;
 
-/// One proxy's record of a request: the address it saw it from (None when
-/// it can't be read), and the proto and host it was asked with.
+/// One proxy's record of a request: the address it saw it from, and the proto
+/// and host it was asked with.
 #[derive(Debug, Default)]
 struct Hop {
     addr: Option<IpAddr>,
@@ -182,10 +169,9 @@ fn forwarded_hops(headers: &HeaderMap) -> Vec<Hop> {
     hops
 }
 
-/// The `X-Forwarded-*` headers: one address per proxy in
-/// `X-Forwarded-For`. A proto or host list as long as the address list
-/// lines up with it hop by hop; otherwise its right-most value, the one the
-/// listed proxy in front of UpNext wrote, goes with the right-most hop.
+/// The `X-Forwarded-*` headers. A proto or host list as long as the address
+/// list lines up with it hop by hop; otherwise its right-most value goes with
+/// the right-most hop.
 fn x_forwarded_hops(headers: &HeaderMap) -> Vec<Hop> {
     let mut hops: Vec<Hop> = values(headers, "x-forwarded-for").into_iter().map(|a| Hop { addr: address(a), ..Hop::default() }).collect();
     let protos = values(headers, "x-forwarded-proto");
@@ -210,9 +196,8 @@ fn x_forwarded_hops(headers: &HeaderMap) -> Vec<Hop> {
     hops
 }
 
-/// The client's hop, and what it says: the right-most hop whose address
-/// isn't a listed proxy (an address that can't be read is no proxy), else,
-/// when every hop is a listed proxy, the first.
+/// The client's hop, and what it says: the right-most hop whose address isn't a
+/// listed proxy, else, when every hop is a listed proxy, the first.
 fn judge(hops: &[Hop], list: &Trusted) -> Forwarded {
     let Some(hop) = hops.iter().rev().find(|h| h.addr.is_none_or(|ip| !list.contains(ip))).or(hops.first()) else {
         return Forwarded::default();
@@ -221,9 +206,9 @@ fn judge(hops: &[Hop], list: &Trusted) -> Forwarded {
     Forwarded { client: hop.addr, https: hop.proto.as_deref().map(|p| p == "https"), host }
 }
 
-/// Read what a listed proxy says. Each kind of header is read on its own;
-/// when a request carries both, they must say the same, or a visitor behind
-/// a proxy that sets only one kind could say what they liked with the other.
+/// Read what a listed proxy says. When a request carries both kinds of header,
+/// they must agree, or a visitor behind a proxy that sets only one could say
+/// what they liked with the other.
 pub fn read(headers: &HeaderMap, list: &Trusted) -> Result<Forwarded, Disagree> {
     let rfc = forwarded_hops(headers);
     let x = x_forwarded_hops(headers);

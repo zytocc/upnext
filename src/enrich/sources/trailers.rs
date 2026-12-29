@@ -1,5 +1,5 @@
-//! YouTube trailer ids (and first release years and screenshots) from IGDB,
-//! for titles IGDB matched, 500 per request. Needs IGDB credentials.
+//! YouTube trailer ids (and first release years and screenshots) from IGDB, for
+//! titles IGDB matched, 500 per request.
 
 use super::{Opt, Pass, needs_igdb_login};
 use crate::enrich::{Progress, Run};

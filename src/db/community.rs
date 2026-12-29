@@ -1,16 +1,7 @@
-//! Backlog verdicts from other players: the last
-//! snapshot's games, kept whole in `community_verdicts`, and what the
-//! library reads of them.
-//!
-//! Rows are kept by the ids the snapshot publishes, not by title, and
-//! matched when the library is read: by Steam appid, then by the GOG id of
-//! a GOG copy, as the shared game data is (`seed::apply`). A game synced
-//! after the download gets its verdicts at once, and a snapshot never
-//! points at a title that's gone.
-//!
-//! Nothing shows unless "Backlog verdicts from other players" is on
-//! (`verdicts_receive`); turning it off hides the snapshot without
-//! deleting it, so turning it on again shows the last one at once.
+//! Backlog verdicts from other players: the last snapshot's games, and what the
+//! library reads of them. Rows keep the snapshot's ids and are matched to
+//! titles when the library is read, so a game synced later gets its verdicts at
+//! once. Turning `verdicts_receive` off hides the snapshot without deleting it.
 
 use super::{Db, GameView, now};
 use crate::verdicts::community::Backlog;
@@ -27,7 +18,6 @@ pub const ETAG_META: &str = "verdicts_etag";
 pub const APPLIED_META: &str = "verdicts_applied_at";
 pub const CHECKED_META: &str = "verdicts_checked_at";
 
-/// The setting that turns receiving on.
 pub const RECEIVE_SETTING: &str = "verdicts_receive";
 
 /// The snapshot this install keeps, for Settings and the job.

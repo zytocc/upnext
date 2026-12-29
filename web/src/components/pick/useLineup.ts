@@ -23,12 +23,8 @@ export interface CardAction {
   reasons?: Reasons;
 }
 
-/** A lineup's cards: Play, Not tonight, Never recommend this and
- *  "I've started it…" answer at once with the lineup as it stands after;
- *  "It's too ___" waits for the AI. A slot left empty asks for new spares.
- *  Every AI failure is a toast with the reason. The thumbs save a
- *  rating and change nothing else. `input` says new spares are asked for
- *  on a controller, as big screen's first request was. */
+/** A lineup's cards: Play, Not tonight, Never recommend this and "I've started
+ * it…" answer at once with the lineup as it stands after. */
 export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "controller") {
   const qc = useQueryClient();
   const toast = useToast();
@@ -63,10 +59,8 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
     );
   };
 
-  /** Show the lineup, and fill any empty slot from new spares, unless the
-   *  last ask for them failed: the slot stays empty until the next lineup,
-   *  rather than every card's answer asking again (an AI call each, and the
-   *  same toast). */
+  /** Show the lineup, and fill any empty slot from new spares, unless the last
+   * ask for them failed. */
   const after = (b: PickBatch) => {
     show(b);
     if (b.picks.length < b.shown && !asking.current && !more.isError) more.mutate(b.batch_id);
@@ -150,8 +144,7 @@ export function useLineup(batch: PickBatch | null, sources?: Source[], input?: "
     },
   });
 
-  /** How well a pick fit. Not an action: the lineup stays as it
-   *  is, and the answer only carries the new rating. */
+  /** How well a pick fit. */
   const rate = useMutation({
     mutationFn: ({
       pick,

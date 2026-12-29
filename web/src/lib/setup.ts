@@ -36,14 +36,9 @@ export type PlayerStepId = (typeof PLAYER_STEPS)[number]['id']
 
 const at = (id: StepId) => STEPS.findIndex((x) => x.id === id)
 
-/** What moving from one step to another starts in the background:
- *  the sync once the stores are behind (Epic's sign-in is on the
- *  second store step), so it runs while the person goes
- *  on, and Fetch details once the data-source keys are too. Until then
- *  details waits, so it doesn't start after the sync without the keys.
- *  The server syncs again only when an account changed. Null when nothing
- *  is crossed (going back starts nothing), and from the welcome step, whose
- *  jump ahead follows a database import that brought its own library. */
+/** What moving from one step to another starts in the background: the sync once
+ * the stores are behind, so it runs while the person goes on, and Fetch
+ * details once the data-source keys are too. */
 export function backgroundAsk(from: StepId, to: StepId): SetupBackgroundAsk | null {
   if (from === 'welcome') return null
   const crossed = (step: StepId) => at(from) <= at(step) && at(to) > at(step)
@@ -94,8 +89,8 @@ export function backgroundHint(env: Env) {
     : null
 }
 
-/** Why GOG's sign-in window can't open on the computer UpNext runs on, and
- *  how to get it, for a browser or app on that computer. Null when it can. */
+/** Why GOG's sign-in window can't open on the computer UpNext runs on, and how
+ * to get it, for a browser or app on that computer. */
 export function noWindowText(env: Env): { why: string; commands?: string[] } | null {
   if (env.gog_window || env.container || !env.client_local) return null
   const instead = 'GOG connects through a “Send to UpNext” bookmark instead of a sign-in window'
@@ -144,8 +139,8 @@ export const GALAXY_WINDOWS_DIR = 'C:\\ProgramData\\GOG.com\\Galaxy\\storage'
 /** The computer Docker runs on, for the mount lines. */
 export type DockerHost = 'linux' | 'macos' | 'windows'
 
-/** Where Steam and Heroic keep their files on each kind of host; `none`
- *  leaves the library out. Linux has the Flatpak and Snap installs too. */
+/** Where Steam and Heroic keep their files on each kind of host; `none` leaves
+ * the library out. */
 export const MOUNT_CHOICES = {
   steam: {
     linux: [
@@ -196,9 +191,7 @@ function shellPath(p: string) {
 const IMAGE = 'ghcr.io/zytocc/upnext:latest'
 
 /** The lines that mount the chosen libraries into UpNext's container,
- *  read-only, as contrib/docker/compose.yaml has them commented out: for
- *  compose (its `volumes:` and `environment:` entries), and a whole
- *  `docker run` for the host's shell. */
+ * read-only, as contrib/docker/compose.yaml has them commented out. */
 export function mountLines(c: MountChoice) {
   const mounts = (['steam', 'heroic'] as const).flatMap((store) => {
     const from = folder(c, store)

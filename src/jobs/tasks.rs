@@ -1,17 +1,9 @@
-//! The jobs UpNext runs by itself, one task per row of Settings › Jobs: a
-//! sync, an enrich with set sources, a backup, or a profile update, on a schedule (daily,
-//! weekly, monthly, or after another task ends done) while the server runs,
-//! or by hand. Every job records the task it ran as, whoever started it, so
-//! a terminal run that does a task's work counts as that task's run.
-//!
-//! A schedule is a row of the settings table (`schedule.<task>`), written
-//! when someone changes it. A task without one has its default schedule,
-//! counted from when the database was made (`meta.schedules_since`). A
-//! task added later needs a row from its own upgrade step, or its first run
-//! would be due at once on databases made before it.
-//!
-//! When a task is due is a pure function of the schedules, the last runs
-//! and the time (`due`), so the tests need no clock.
+//! The jobs UpNext runs by itself, one task per row of Settings › Jobs. Every
+//! job records the task it ran as, so a terminal run counts too. A schedule is
+//! a row of the settings table (`schedule.<task>`); without one, the default
+//! counts from `meta.schedules_since`. A task added later needs a row from its
+//! own upgrade step, or its first run would be due at once. `due` is a pure
+//! function, so the tests need no clock.
 
 use super::{BackupOptions, JobKind};
 use crate::config::Config;
@@ -134,10 +126,8 @@ impl Task {
         matches!(self, Self::Digests | Self::SeriesGuides | Self::SecondChances | Self::HiddenGems)
     }
 
-    /// Until someone chooses (the setup wizard, or Settings): the jobs
-    /// without the AI run, except HowLongToBeat, which is slow; every AI job
-    /// is off until the wizard turns it on (decided 2026-10-02). Updating
-    /// your profile only counts, so it follows every sync.
+    /// Until someone chooses (the setup wizard, or Settings): the jobs without
+    /// the AI run, except HowLongToBeat, which is slow.
     pub fn default_schedule(self) -> Schedule {
         match self {
             Self::Sync => Schedule::Daily,
@@ -154,7 +144,7 @@ impl Task {
     }
 
     /// What its options turn on and off: libraries for a sync, sources for
-    /// Fetch details. Empty for tasks without options.
+    /// Fetch details.
     fn option_ids(self) -> Vec<&'static str> {
         match self {
             Self::Sync => enrich::sync_libraries().iter().map(|l| l.id()).collect(),
@@ -231,15 +221,14 @@ impl Serialize for Schedule {
 pub struct Setup {
     pub task: Task,
     pub schedule: Schedule,
-    /// When the schedule was set. Its clock starts then: a task that hasn't
-    /// run since is due one period after.
+    /// When the schedule was set.
     pub since: i64,
     /// On or off by library (sync) or source (details); an id left out takes its default.
     pub options: BTreeMap<String, bool>,
     /// Backups kept (backup only).
     pub keep: usize,
     /// At most this many titles (or series, games) a run, for the AI jobs: a
-    /// big first run in parts, as the setup wizard sets it. None for no limit.
+    /// big first run in parts, as the setup wizard sets it.
     pub limit: Option<usize>,
     /// Someone set it, rather than it being the default.
     pub chosen: bool,
@@ -291,7 +280,7 @@ impl Setup {
         }
     }
 
-    /// Every option spelled out, for the API. None for tasks without options.
+    /// Every option spelled out, for the API.
     pub fn resolved_options(&self) -> Option<BTreeMap<String, bool>> {
         let ids = self.task.option_ids();
         (!ids.is_empty()).then(|| ids.into_iter().map(|id| (id.to_string(), self.on(id))).collect())
@@ -316,8 +305,7 @@ impl Setup {
         }
     }
 
-    /// The job that runs it. `refresh` fetches again what titles have
-    /// (enrich tasks; Refresh player reviews always does).
+    /// The job that runs it.
     pub fn job(&self, cfg: &Config, refresh: bool) -> JobKind {
         match self.task {
             Task::Sync => JobKind::Sync(SyncOptions {
@@ -356,9 +344,6 @@ pub fn setups(db: &Db) -> Result<Vec<Setup>> {
 }
 
 /// Whether HowLongToBeat is turned on for good: its job has a schedule.
-/// HowLongToBeat is scraped, so nothing reaches it until you choose this or
-/// ask for it in a run (`--with hltb`, Run now); the wishlist's times follow
-/// the same choice.
 pub fn hltb_scheduled(db: &Db) -> Result<bool> {
     Ok(setups(db)?.iter().any(|s| s.task == Task::Hltb && s.schedule != Schedule::Off))
 }
@@ -376,8 +361,7 @@ pub struct Change {
     pub limit: Option<usize>,
 }
 
-/// Check and save a change. A new schedule starts its clock now; new
-/// options leave it where it was.
+/// Check and save a change.
 pub fn change(db: &Db, task: Task, change: &Change) -> Result<Setup> {
     let all = setups(db)?;
     let mut setup = all.iter().find(|s| s.task == task).cloned().unwrap_or_else(|| Setup::default_for(task, now()));
@@ -445,12 +429,10 @@ pub fn change(db: &Db, task: Task, change: &Change) -> Result<Setup> {
 }
 
 /// The task a job does the work of, for a job not started as one:
-/// - every sync is Sync libraries, whichever libraries it read;
-/// - an enrich of every title (no titles picked, no limit) counts as the
-///   first task, in table order, whose sources it all ran, leaving out the
-///   ones these settings block, and that refreshed when the task does. So
-///   `enrich --with hltb` is Fetch details, and `enrich --only digests`
-///   People say;
+/// - every sync is Sync libraries;
+/// - an enrich of every title counts as the first task whose sources it all
+///   ran, leaving out the ones these settings block, so `enrich --with hltb`
+///   is Fetch details;
 /// - a backup is Back up the database.
 pub fn task_for(kind: &JobKind, setups: &[Setup], cfg: &Config) -> Option<Task> {
     let o = match kind {
@@ -558,9 +540,8 @@ mod tests {
         assert_eq!(due(&[monthly], T0 + 30 * DAY), Some(Task::Reviews));
     }
 
-    /// A task that has never run is due one period after its schedule was
-    /// set, not at once: the upgrade mustn't start an 85-minute reviews
-    /// refresh two minutes after the server restarts.
+    /// A task that has never run is due one period after its schedule was set,
+    /// not at once.
     #[test]
     fn a_task_that_never_ran_waits_a_period_from_when_it_was_set() {
         let reviews = slot(Task::Reviews, Schedule::Monthly);
@@ -627,8 +608,6 @@ mod tests {
         JobKind::Enrich(EnrichOptions { sources, refresh, limit: None, titles: vec![] })
     }
 
-    /// A run from a terminal, or with the options Settings used to send,
-    /// counts as the task whose work it did.
     #[test]
     fn a_job_counts_as_the_task_whose_work_it_did() {
         let (cfg, setups) = (cfg(), defaults());
@@ -725,7 +704,6 @@ mod tests {
         assert!(!saved[0].options.contains_key("igdb") && !saved[1].options["igdb"]);
     }
 
-    /// The wizard's "in parts": an AI job's run takes at most `limit` titles.
     #[test]
     fn an_ai_job_runs_in_parts() {
         let dir = tempfile::tempdir().unwrap();

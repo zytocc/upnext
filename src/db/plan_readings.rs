@@ -43,7 +43,7 @@ pub struct PlanReading {
     /// The newest AI call recorded when it began: calls up to this one are
     /// in the reading, later ones are not.
     pub last_call: i64,
-    /// The limits the plan has. One it doesn't have is absent.
+    /// The limits the plan has.
     pub windows: Vec<PlanWindow>,
 }
 
@@ -70,9 +70,8 @@ pub struct CallUse {
 pub type ReadingKey = (&'static str, Option<i64>);
 
 /// For each subscription, whether a background reading is running for a
-/// database, and whether another call came back while it ran, so one more
-/// is due when it ends. Each AI account's subscription is read on its own
-///: a call on one doesn't wait for, or ask again of, another's.
+/// database, and whether another call came back while it ran, so one more is
+/// due when it ends.
 #[derive(Debug, Default)]
 pub struct ReadingsInFlight(Mutex<HashMap<ReadingKey, (bool, bool)>>);
 
@@ -138,7 +137,6 @@ impl Db {
         })
     }
 
-    /// One AI account's readings of a backend since `since`, oldest first.
     pub fn plan_readings(&self, backend: &str, account: Option<i64>, since: i64) -> Result<Vec<PlanReading>> {
         self.with(|c| {
             let mut stmt = c.prepare(&format!(

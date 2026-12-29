@@ -1,8 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// The smoke test (e2e/): `upnext serve` on the mock library with a fake
-// model, driven in Chromium. It needs a built UI (`npx vite build`) and a
-// built binary (`cargo build`, or UPNEXT_BIN). `npm run e2e` runs it.
+// The smoke test (e2e/): `upnext serve` on the mock library with a fake model,
+// driven in Chromium.
 const port = Number(process.env.UPNEXT_PORT ?? 8798)
 const fakePort = Number(process.env.FAKE_LLM_PORT ?? 8799)
 // A second UpNext server, beside the fake model and the two-player one,
@@ -20,10 +19,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${port}`,
-    // The mock library has two players: the browser has chosen the
-    // first and doesn't ask each time (the app window would by default), so
-    // "Who's playing?" stays away unless a test clears it. It has also been
-    // told once that the first player's "Player 1" is a made-up name.
+    // The mock library has two players. The browser has chosen the first, so
+    // "Who's playing?" stays away unless a test clears it, and has been told
+    // once that "Player 1" is a made-up name.
     storageState: {
       cookies: [],
       origins: [

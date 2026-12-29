@@ -1,5 +1,5 @@
 //! Settings › Devices and API: the tokens other devices and scripts use
-//! (docs/api/pairing.md, "Tokens"). A read token can't see these (`access`).
+//! (docs/api/pairing.md, "Tokens").
 
 use super::access::Caller;
 use super::{ApiError, ApiResult, AppState};
@@ -68,7 +68,6 @@ async fn create(State(state): State<AppState>, Json(body): Json<CreateBody>) -> 
     Ok((StatusCode::CREATED, Json(made)))
 }
 
-/// Revoke a token: it stops working at once, this request's own included.
 #[utoipa::path(delete, path = "/tokens/{id}", tag = "devices", operation_id = "tokens_revoke",
     description = "Revoke a token or a paired device: it stops working at once, this request's own included. \
         A token bound to a player can revoke only itself.",

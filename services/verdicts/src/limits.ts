@@ -18,14 +18,9 @@ export const ADDRESS_WRITES_PER_DAY = 60;
 // only keys with a published verdict of their own.
 export const REPORTS_TO_HOLD = 3;
 
-// Brigading: a game's new verdicts are held once its new verdicts today,
-// counting the one being sent, are more than `BRIGADE_PER_DAY`, or, for a
-// game with verdicts in the `BRIGADE_BASELINE_DAYS` before today, are at
-// least `BRIGADE_FLOOR` and more than `BRIGADE_FACTOR` times its daily
-// average over those days. The floor keeps a quiet game from being held on
-// its second verdict of a day, and a game with no history (a new release,
-// or one nobody had written about) has only the daily cap, since it has no
-// usual rate to be ten times of.
+// Brigading: a game's new verdicts are held once today's are more than
+// `BRIGADE_PER_DAY`, or at least `BRIGADE_FLOOR` and more than `BRIGADE_FACTOR`
+// times its recent daily average.
 export const BRIGADE_PER_DAY = 20;
 export const BRIGADE_FACTOR = 10;
 export const BRIGADE_FLOOR = 5;

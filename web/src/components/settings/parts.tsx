@@ -43,12 +43,8 @@ export function Row({
 }) {
   return (
     <div className={cx('min-w-0 border-b border-line py-3.5', className)}>
-      {/* The name and its short line never give way to the right side: the
-          left side asks for the name's width, and 10rem at least, since the
-          short line adds no width of its own; when the right side doesn't
-          fit beside that, it takes a line of its own, and a name wider than
-          a phone wraps. A long status ran over the name before (Windows
-          retest). */}
+      {/* The name and its short line never give way to the right side, or a
+          long status runs over the name. */}
       <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1">
         <div className="min-w-[min(100%,10rem)] flex-[1_1_auto]">
           <div className="flex items-baseline gap-2.5">
@@ -65,7 +61,7 @@ export function Row({
   )
 }
 
-/** Status as a dot and a word. Dim statuses skip the dot. */
+/** Status as a dot and a word. */
 export function Status({ tone, children, title }: { tone: 'good' | 'warn' | 'bad' | 'dim'; children: ReactNode; title?: string }) {
   const color = { good: 'text-good', warn: 'text-warn', bad: 'text-bad', dim: 'text-dim' }[tone]
   return (
@@ -76,7 +72,7 @@ export function Status({ tone, children, title }: { tone: 'good' | 'warn' | 'bad
   )
 }
 
-/** A text-style action (Change, Replace, Log). 44px tall for easy clicking. */
+/** A text-style action (Change, Replace, Log). */
 export function TextButton({
   children,
   className,
@@ -191,8 +187,7 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChang
   ref?: Ref<HTMLInputElement>
 }
 
-/** A text field that saves on Enter or blur. Escape puts the saved value back.
- *  A rejected value stays in the field with the server's message under it. */
+/** A text field that saves on Enter or blur. */
 export function InlineField({ value, onCommit, secret, label, className, wrapClassName, after, ...rest }: FieldProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

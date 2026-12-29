@@ -51,9 +51,8 @@ for (const width of [1280, 390]) {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
 
-    // At 1280, with the smoke test's lineup cleared: the lineup stop
-    // shows an example. At 390 the new lineup stays, for the other words.
-    // Wait for the last lineup to load before looking for Clear.
+    // At 1280, with the smoke test's lineup cleared: the lineup stop shows an
+    // example.
     if (width > 600) {
       const history = page.waitForResponse((r) => r.url().includes('/api/v1/picks/history?limit=1'))
       await page.goto('/')

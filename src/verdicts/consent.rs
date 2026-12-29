@@ -1,13 +1,8 @@
-//! The license of backlog verdicts and the consent a player gives before
-//! their first one (`docs/verdicts/consent.md`). CC0 1.0 was chosen on
-//! 2026-10-09, the license of UpNext's shared game data, so verdicts and the seed
-//! can be combined and reused without an attribution chain.
-//!
-//! The consent screen is a page of its own, shown before anything leaves the
-//! computer, and shown again only when its text changes. Its version goes
-//! with every verdict, and the service refuses a verdict whose version is
-//! older than the oldest it accepts, so any change to the words below must
-//! bump [`CONSENT_VERSION`]; a test pins the words to the version.
+//! The license of backlog verdicts and the consent a player gives before their
+//! first one (`docs/verdicts/consent.md`). Its version goes with every verdict,
+//! and the service refuses one older than it accepts, so any change to the
+//! words below must bump [`CONSENT_VERSION`]. A test pins the words to the
+//! version.
 
 use serde_json::{Value, json};
 
@@ -15,8 +10,7 @@ use serde_json::{Value, json};
 pub const LICENCE: &str = "CC0-1.0";
 pub const LICENCE_URL: &str = "https://creativecommons.org/publicdomain/zero/1.0/";
 
-/// The consent text's version. A player who accepted an older one is asked
-/// again before their next verdict.
+/// The consent text's version.
 pub const CONSENT_VERSION: i64 = 1;
 
 /// The screen's heading.
@@ -33,8 +27,7 @@ but copies people have already downloaded can't be recalled.",
     "Don't type anything you wouldn't post publicly, such as your name, contact details or someone else's.",
 ];
 
-/// The two buttons. Only the first sends anything, and only the verdict on
-/// the form.
+/// The two buttons.
 pub const ACCEPT: &str = "Publish my verdicts under CC0";
 pub const DECLINE: &str = "Not now";
 

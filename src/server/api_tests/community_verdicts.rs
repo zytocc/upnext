@@ -38,9 +38,6 @@ async fn run_job(app: &TestApp) -> Value {
     app.job_ended().await
 }
 
-/// Off, the job says why and downloads nothing, and no game carries
-/// verdicts. On, it downloads the snapshot once, a game's page and the
-/// library read it, and an unchanged manifest downloads nothing more.
 #[tokio::test]
 async fn the_job_downloads_the_snapshot_and_games_show_it_once_on() {
     let app = test_app().await;
@@ -83,7 +80,7 @@ async fn the_job_downloads_the_snapshot_and_games_show_it_once_on() {
     assert_eq!(listed(app.get("/api/v1/games?backlog=clicks_fast").await), ["Hades"]);
     assert_eq!(app.call("GET", "/api/v1/games?backlog=slow", None).await.0, StatusCode::BAD_REQUEST);
 
-    // Celeste has 3 verdicts: counts, not lines. Portal 2 has none.
+    // Celeste has 3 verdicts: counts, not lines.
     let celeste = app.id_of("Celeste").await;
     let v = app.get(&format!("/api/v1/games/{celeste}/verdicts")).await["verdicts"].clone();
     assert_eq!((&v["counts_line"], &v["lines"]), (&json!("2 say it's worth it, 1 says no"), &json!([])), "{v}");
@@ -98,8 +95,6 @@ async fn the_job_downloads_the_snapshot_and_games_show_it_once_on() {
     assert_eq!(app.get("/api/v1/verdicts/community").await["snapshot"]["date"], "2026-10-09");
 }
 
-/// Help me decide reads other players' verdicts only under the one switch,
-/// with what `bv` is and how far to trust it.
 #[tokio::test]
 async fn help_me_decide_reads_them_only_under_the_switch() {
     let llm = MockServer::start().await;

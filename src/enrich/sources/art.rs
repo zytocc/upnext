@@ -1,6 +1,5 @@
 //! Steam cover art, hero and screenshot URLs, 100 apps per request (not the
-//! rate-limited store API). Runs before the lanes, so a new library shows
-//! art in seconds, and again after them for games matched to Steam meanwhile.
+//! rate-limited store API).
 
 use super::{Opt, Pass};
 use crate::enrich::{Progress, Run};

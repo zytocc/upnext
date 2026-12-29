@@ -1,9 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// The mock library comes with other players' verdicts
-// (src/mock/verdicts.rs), so a game page shows them, the library filters by
-// them and its table shows their headline, and Settings downloads the
-// snapshot again from the fake service (e2e/fake-verdicts.mjs).
 test("other players' backlog verdicts on a game, in the library and in Settings", async ({ page, request }) => {
   await page.goto('/library?view=table&status=everything&backlog=respects_time')
   await expect(page.getByRole('combobox', { name: 'Backlog players say' })).toHaveValue('respects_time')

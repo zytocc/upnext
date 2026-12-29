@@ -1,7 +1,5 @@
-//! Who a request is for (a bound token, the
-//! `UpNext-Player` header, the signed cookie, the default player), what a
-//! bound token or device can't do, PINs and their lockout, removing a
-//! player, and each player's own marks, jobs and AI usage.
+//! Who a request is for, what a bound token or device can't do, PINs and their
+//! lockout, removing a player, and each player's own marks, jobs and AI usage.
 
 use super::*;
 use crate::db::{Failure, JobProgress, JobSource, Level, LogLine};
@@ -66,7 +64,6 @@ async fn here(app: &TestApp, r: Req<'_>) -> Value {
     a.body
 }
 
-/// A title's id, by its name.
 async fn title(app: &TestApp, name: &str) -> i64 {
     let uri = format!("/api/games?q={}", name.replace(' ', "+"));
     here(app, req("GET", &uri)).await["items"][0]["id"].as_i64().unwrap()
@@ -156,7 +153,6 @@ async fn a_bound_token_keeps_to_its_own_player() {
         let a = send(&app, LAN, as_sam(method, uri, Some(body))).await;
         assert_eq!(a.status, StatusCode::FORBIDDEN, "{method} {uri}: {}", a.body);
     }
-    // Sam's own settings and PIN are Sam's to change.
     let own = send(&app, LAN, as_sam("PUT", "/api/settings", Some(json!({ "sampled_minutes": "45" })))).await;
     assert_eq!(own.status, StatusCode::OK, "{}", own.body);
     let uri = format!("/api/players/{sam}/pin");
@@ -298,7 +294,6 @@ async fn removing_a_player_is_this_computers_and_backs_up_first() {
     assert_eq!(here(&app, req("GET", "/api/players")).await["players"].as_array().unwrap().len(), 1);
     // Sam's token went with them.
     assert_eq!(send(&app, LAN, Req { bearer: Some(&bound), ..req("GET", "/api/games") }).await.status, StatusCode::UNAUTHORIZED);
-    // And the last player stays.
     let last = send(&app, HERE, Req { body: Some(json!({})), ..req("DELETE", "/api/players/1") }).await;
     assert_eq!(last.status, StatusCode::BAD_REQUEST, "{}", last.body);
 }
@@ -316,8 +311,8 @@ async fn each_player_has_their_own_marks() {
     let firsts = send(&app, HERE, req("GET", "/api/play-later")).await.body.to_string();
     assert!(!firsts.contains("Celeste"), "player 1's Play later is their own: {firsts}");
 
-    // Hiding a game isn't Not for me: what the taste profile knows stays as it was.
-    // (The library's count drops by the game, as it should.)
+    // Hiding a game isn't Not for me: what the taste profile knows stays as it
+    // was.
     let sources = || async {
         let mut v = send(&app, HERE, Req { player: Some(&sam_s), ..req("GET", "/api/taste/sources") }).await.body;
         v.as_object_mut().unwrap().remove("library");
@@ -440,9 +435,6 @@ async fn usage_is_each_players_own() {
     assert_eq!(firsts["total"]["calls"].as_u64(), Some(3), "{firsts}");
 }
 
-/// Usage per AI account: each account's calls in a row of its
-/// own, the reader's own accounts first; another player's account shows
-/// only the reader's own requests on it.
 #[tokio::test]
 async fn usage_is_broken_out_by_ai_account() {
     let (app, sam) = household().await;
@@ -568,10 +560,6 @@ async fn a_paired_device_belongs_to_whoever_it_was_paired_for() {
     assert_eq!(unknown.status, StatusCode::BAD_REQUEST, "{}", unknown.body);
 }
 
-/// B-CORE-1 (code health review 2026-10-11): a merge changes everyone's
-/// library, so a player can merge only titles they see. Player 1 keeps
-/// Celeste from everyone else; Sam's merge of Hades and Celeste is a 404
-/// that changes nothing, and Sam can still merge two titles they see.
 #[tokio::test]
 async fn a_player_merges_only_titles_they_see() {
     let (app, sam) = household().await;

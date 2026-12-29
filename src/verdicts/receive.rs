@@ -1,14 +1,8 @@
-//! Receiving backlog verdicts (`docs/verdicts/snapshot.md`): the
-//! daily job downloads the snapshot's manifest from `verdicts_url`, and when
-//! it names a newer snapshot, the summary file, which is checked whole and
-//! put in place of the one kept in one transaction. Nothing is sent: the
-//! request carries no key, and the whole summary is downloaded so the host
-//! never learns which games anyone owns.
-//!
-//! The manifest is asked for with the ETag it last came with, so an
-//! unchanged day costs one small request. A failed download leaves the kept
-//! snapshot as it was: game pages and picks keep their verdicts offline.
-//! `upnext verdicts apply` puts a downloaded file in place the same way.
+//! Receiving backlog verdicts (`docs/verdicts/snapshot.md`): the daily job asks
+//! for the manifest with its last ETag, and downloads the summary when there is
+//! a newer one. It is checked whole and replaced in one transaction. The
+//! request carries no key, and a failed download leaves the kept snapshot as it
+//! was.
 
 use super::format::{self, Manifest, Summary};
 use crate::config::Config;
@@ -130,8 +124,7 @@ pub async fn sync(db: &Db, http: &Client, base: &str) -> Result<Received> {
     apply(db, &summary, base, new_tag.as_deref())
 }
 
-/// Whether a snapshot of `date` is newer than the one kept, if any. Days
-/// are YYYY-MM-DD, which order as text.
+/// Whether a snapshot of `date` is newer than the one kept, if any.
 pub fn newer(kept: Option<&str>, date: &str) -> bool {
     kept.is_none_or(|k| date > k)
 }
@@ -142,9 +135,7 @@ pub fn apply(db: &Db, summary: &Summary, source: &str, etag: Option<&str>) -> Re
     Ok(Received { outcome: Outcome::Applied, snapshot: db.community_snapshot()? })
 }
 
-/// Read a snapshot for `upnext verdicts apply`: a service's address, a
-/// manifest's (`…/verdicts.json`) or its summary file's, or the same on
-/// disk, or a folder holding them.
+/// Read a snapshot for `upnext verdicts apply`.
 pub async fn load(http: &Client, from: &str) -> Result<(Summary, Option<Manifest>)> {
     if from.starts_with("https://") || from.starts_with("http://") {
         let path = from.split(['?', '#']).next().unwrap_or(from);

@@ -1,10 +1,5 @@
-//! Model families. OpenAI names its models `gpt-<version>-<family>`
-//! ("gpt-6.1-sol"), and a setting can name a family instead of a model, the
-//! way `sonnet` means the newest Sonnet on the Claude CLI: "luna" is the
-//! newest Luna on the list, whatever its version. The list is Codex's
-//! catalog for a ChatGPT plan, or the models an OpenAI API key can use.
+//! Model families.
 
-/// A model on a list, by its id.
 pub trait ModelId {
     fn model_id(&self) -> &str;
 }
@@ -23,7 +18,6 @@ pub fn family_of(id: &str) -> Option<(&str, Vec<u32>)> {
     (!family.is_empty() && family.chars().all(|c| c.is_ascii_lowercase())).then_some((family, version))
 }
 
-/// The newest model of `family` in `models`.
 pub fn newest<'a, M: ModelId>(models: &'a [M], family: &str) -> Option<&'a M> {
     models
         .iter()
@@ -49,8 +43,6 @@ pub fn families<M: ModelId>(models: &[M]) -> Vec<(&str, &M)> {
 mod tests {
     use super::*;
 
-    /// A family is the newest of its models in the catalog, by version
-    /// number: these are the models codex-cli 0.159.2 listed on 2026-09-30.
     #[test]
     fn a_family_means_its_newest_model() {
         let listed = crate::llm::codex_cli::built_in_models();

@@ -2,9 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 const ITEMS = '[role^="menuitem"]:not([disabled])'
 
-/** Shared behavior for every dropdown menu: focus the checked (or first)
- *  item on open, close on a click outside or Esc/Tab (focus back to the
- *  button), and move with ↑/↓/Home/End. ↓ on the button opens it. */
+/** Shared behavior for every dropdown menu. */
 export function useMenu<W extends HTMLElement = HTMLElement>() {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<W>(null)

@@ -14,14 +14,7 @@ function ceiling(): number {
   return Math.max(titleBarHeight(), Math.round(controls?.getBoundingClientRect().bottom ?? 0))
 }
 
-/** The page's scrollbar in the Windows app window. WebView2
- *  keeps a strip down the window's right side for the page's own scrollbar,
- *  top bar included, so the close button couldn't sit in the window's
- *  corner. There the page's scrollbar is hidden (index.css) and this one
- *  floats over the page instead, as Windows 11's own apps' do: it shows
- *  while the page scrolls or the pointer is near the right edge. The page
- *  still scrolls itself, so the wheel, the keys and the UI's own scrolling
- *  work as they do in a browser. */
+/** The page's scrollbar in the Windows app window. */
 export function PageScrollbar() {
   const [thumb, setThumb] = useState<Thumb | null>(null)
   const [shown, setShown] = useState(false)

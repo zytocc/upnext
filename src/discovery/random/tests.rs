@@ -12,10 +12,8 @@ use crate::recommend::{PickRequest, more, pick};
 use crate::testutil::ScriptedLlm;
 use std::collections::BTreeSet;
 
-/// Every game in the library that's off the radar: the seven not started,
-/// and the two abandoned years ago. Hollow Knight was shelved only eight
-/// months ago, Rise of Nations is a staple, Portal 2 is likely finished and
-/// Doom is being played.
+/// Every game in the library that's off the radar: the seven not started, and
+/// the two abandoned years ago.
 const OFF_RADAR: [&str; 9] =
     ["Celeste", "Dishonored", "Hades", "Inside", "Limbo", "Outer Wilds", "Prey", "Rise of the Tomb Raider", "Tomb Raider"];
 
@@ -52,8 +50,6 @@ fn off_the_radar_is_not_started_or_put_down_a_year_ago() {
     assert!(dishonored.starts_with("Drawn at random: you put it down ") && dishonored.ends_with(" years ago."), "{dishonored}");
 }
 
-/// Every game off the radar can be drawn, the lineup's rules hold for
-/// every draw, and games ProtonDB says don't run stay out on Linux.
 #[test]
 fn every_game_off_the_radar_can_come_up() {
     let (_dir, db, cfg) = library();
@@ -130,7 +126,6 @@ async fn rolling_the_dice_draws_one_game_with_no_ai_call() {
     assert!(llm.asked.lock().unwrap().is_empty());
 }
 
-/// When the spares run out, the lineup goes on at random, still with no AI.
 #[tokio::test]
 async fn a_random_lineup_gets_more_at_random() {
     let (_dir, db, cfg) = library();

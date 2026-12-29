@@ -1,12 +1,6 @@
-//! The verdicts service's endpoint as UpNext calls it (`docs/VERDICTS.md`,
-//! "The endpoint"): send or replace a verdict, withdraw one or all, list a
-//! key's own, and report a published text. Every request carries the
-//! player's key as `Authorization: Bearer upnext_v_…` and nothing else that
-//! names anyone: no cookies, no account, and the body is the allowlisted
-//! [`Verdict`] or a report.
-//!
-//! The base is the `verdicts_url` setting, so tests point it at `wiremock`
-//! and a self-run service is one setting.
+//! The verdicts service's endpoint as UpNext calls it (`docs/VERDICTS.md`).
+//! Every request carries the player's key as `Authorization: Bearer upnext_v_…`
+//! and nothing else that names anyone. The base is the `verdicts_url` setting.
 
 use super::verdict::{KEY_PREFIX, Verdict};
 use anyhow::Result;
@@ -188,8 +182,7 @@ impl<'a> Service<'a> {
         parse(r, &[StatusCode::OK, StatusCode::CREATED]).await
     }
 
-    /// Withdraw one of the key's verdicts. False when the service has no
-    /// such verdict of this key (withdrawn already, or removed).
+    /// Withdraw one of the key's verdicts.
     pub async fn withdraw(&self, id: &str) -> Result<bool, ServiceError> {
         let r = call(self.request(Method::DELETE, &format!("/v1/verdicts/{id}"))).await?;
         match r.status() {

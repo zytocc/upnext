@@ -68,8 +68,8 @@ impl Db {
         })
     }
 
-    /// Take out every summary that came from the shared data, so this
-    /// install's own AI writes them. Returns how many went.
+    /// Take out every summary that came from the shared data, so this install's
+    /// own AI writes them.
     pub fn remove_seeded_digests(&self) -> Result<usize> {
         self.with(|c| Ok(c.execute("DELETE FROM digests WHERE seed_date IS NOT NULL", [])?))
     }

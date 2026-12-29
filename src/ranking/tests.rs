@@ -176,9 +176,7 @@ async fn its_too_without_ai_takes_the_next_spare_the_word_allows() {
     assert_eq!((out.ai_error, out.swaps[0].into), (None, Some(id_of(&db, "Limbo"))));
 }
 
-/// The mock library, with its profile: favorites Civilization VI, Hades
-/// and Firewatch, likes story-driven and puzzle games, a dislike of heavy
-/// grind, a hard no on horror, and the usual sessions.
+/// The mock library, with its profile.
 fn mock() -> (tempfile::TempDir, Db, crate::config::Config) {
     let dir = tempfile::tempdir().unwrap();
     let cfg = crate::testutil::offline_config(dir.path());
@@ -223,9 +221,6 @@ async fn the_ai_gets_about_me_and_never_a_hard_no() {
     assert!(asked[0].system.contains("make the last pick a change of pace instead"));
 }
 
-/// A vague request's lineup has one change of pace, a game outside your
-/// favorites, likes and the patterns you stick with (decided 2026-10-02,
-/// after the live A/B); a request that says what it wants doesn't.
 #[tokio::test]
 async fn a_vague_lineup_has_a_change_of_pace() {
     let (_dir, db, cfg) = mock();
@@ -249,10 +244,6 @@ async fn a_vague_lineup_has_a_change_of_pace() {
     assert!(!batch.ranked_by.unwrap().iter().any(|l| l.starts_with("one change of pace")));
 }
 
-/// Your ratings in a lineup picked without AI: a game you rated
-/// says so in its reason, and "ranked by" names the ratings that counted;
-/// a pick you said wasn't a fit is held back, and the AI is told how
-/// recent picks landed.
 #[tokio::test]
 async fn ratings_reach_picks_without_ai_and_the_ai() {
     let (_dir, db, cfg) = library();
@@ -278,10 +269,6 @@ async fn ratings_reach_picks_without_ai_and_the_ai() {
     assert!(asked[0].cached_prefix.as_deref().unwrap().contains("rated 5/5 by me"));
 }
 
-/// A routine in a lineup: picked without AI, the lineup leans to
-/// games for playing together and says why; the lineup keeps the routine,
-/// and its new spares keep to it after the routine is deleted; the AI gets
-/// "This session".
 #[tokio::test]
 async fn a_routine_steers_the_lineup_and_stays_with_it() {
     use crate::taste::routine::Marks;
@@ -295,8 +282,8 @@ async fn a_routine_steers_the_lineup_and_stays_with_it() {
     for _ in 0..5 {
         let batch = pick(&db, &cfg, &NoAi, None, with("a strategy game", 3)).await.unwrap();
         assert_eq!(batch.routine.as_ref(), Some(&saturday));
-        // Games that say nothing aren't held back, so it's a lean, not a filter: no
-        // single-player-only game makes it, and the co-op ones say why they're there.
+        // Games that say nothing aren't held back, so it's a lean, not a
+        // filter.
         let t = together(&batch);
         assert!(!t.contains(&Some(false)) && t.contains(&Some(true)), "{:?}: {t:?}", names(&batch.picks));
         for (p, t) in batch.picks.iter().zip(&t) {
@@ -340,7 +327,6 @@ async fn a_routine_steers_the_lineup_and_stays_with_it() {
     assert!(matches!(gone, crate::recommend::PickError::NotFound(_)), "{gone}");
 }
 
-/// A budget just over an hour, or a minute, reads in the singular.
 #[test]
 fn a_budget_of_one_reads_in_the_singular() {
     assert_eq!(super::budget_text(1.04), "an hour");

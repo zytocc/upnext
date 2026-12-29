@@ -8,7 +8,7 @@ import { TextButton } from './parts'
 import { isPartial, resultText } from '../../lib/jobs'
 import { errorText } from '../../lib/errors'
 
-/** "Done: 2,000 games, 3 new", with its failures as a link into the log. Cut to one line in tables; `wrap` shows it all. */
+/** "Done: 2,000 games, 3 new", with its failures as a link into the log. */
 export function JobResult({ job, onLog, wrap = false }: { job: Job; onLog: () => void; wrap?: boolean }) {
   const failed =
     job.failed > 0 ? (
@@ -37,7 +37,7 @@ export function JobResult({ job, onLog, wrap = false }: { job: Job; onLog: () =>
   )
 }
 
-/** A job's log, its failures with "Try these again", and a download. Follows a running job. */
+/** A job's log, its failures with "Try these again", and a download. */
 export function JobLog({ job, name, onRetried, onClose }: { job: Job; name: string; onRetried: (j: Job) => void; onClose?: () => void }) {
   const toast = useToast()
   const detail = useQuery({

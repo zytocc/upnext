@@ -1,8 +1,4 @@
-//! The EA app's installed games, read from Windows' Apps list. Its
-//! owned library has no sign-in UpNext may use: GOG Galaxy or the games
-//! added by hand cover the rest. What is installed on this computer goes to
-//! player 1's EA app connection, since this computer's installs
-//! are theirs as the other machine defaults are.
+//! The EA app's installed games, read from Windows' Apps list.
 
 use super::{Library, SyncRun, installs_ready, sync_installed};
 use crate::config::Config;

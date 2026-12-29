@@ -127,8 +127,7 @@ fn the_committed_contract_is_current() {
 
 // -- consent --------------------------------------------------------------------
 
-/// The words of consent version 1. Changing any of them means a new
-/// version: bump `CONSENT_VERSION` and pin the new text here.
+/// The words of consent version 1.
 const CONSENT_SHA256: (i64, &str) = (1, "f3ad5dce2c9005e11afaede765ad4bc62a03a5e156f2e8b6ada2e8fe6218d0f1");
 
 fn consent_text() -> String {
@@ -260,8 +259,6 @@ struct TextCase {
     refused: Option<String>,
 }
 
-/// The cases both sides check: `tests/fixtures/verdicts/text-checks.json`,
-/// which the service's tests read too.
 #[test]
 fn typed_text_with_contact_details_is_refused_and_says_why() {
     let cases: Vec<TextCase> = serde_json::from_str(&std::fs::read_to_string(fixture_path("verdicts/text-checks.json")).unwrap()).unwrap();
@@ -649,9 +646,6 @@ fn published_files_carry_months_and_no_keys() {
     }
 }
 
-/// The fixture snapshot the service's tests compare against, in
-/// `tests/fixtures/verdicts/`, written by
-/// `UPNEXT_UPDATE_VERDICTS=1 cargo test verdicts`.
 #[test]
 fn the_committed_fixture_snapshot_is_current() {
     let dir = fixture_path("verdicts");
@@ -732,7 +726,6 @@ fn a_summary_that_breaks_the_format_is_refused_whole() {
     two["n"] = serde_json::json!(2);
     two["counts"] = serde_json::json!({"outcome": {"finished": 2}, "worth": {"yes": 2}});
     assert!(refusal(&raw_file(&header("summary", 1, 2), &[two])).contains("at least 3"));
-    // The same game twice.
     assert!(refusal(&raw_file(&header("summary", 2, 6), &[game_line(), game_line()])).contains("same game"));
     // The header's promises.
     assert!(refusal(&raw_file(&header("summary", 2, 3), &[game_line()])).contains("hold 1"));
@@ -812,7 +805,6 @@ fn a_manifest_names_its_own_snapshot() {
     assert_eq!(SHOW_AT, 3);
 }
 
-/// An hour and a half rounds to an hour, not "1 hours".
 #[test]
 fn a_wait_of_an_hour_and_a_half_reads_an_hour() {
     use crate::verdicts::client::wait_words;

@@ -21,11 +21,7 @@ object Announcement {
 
     private val ID = Regex("[A-Za-z0-9]{1,64}")
 
-    /**
-     * The computer a resolved service describes, or null when it isn't one
-     * UpNext can use: another version of the record, no usable id, or no
-     * address worth trying. [serviceName] stands in for a missing name.
-     */
+    /** The computer a resolved service describes, or null when it isn't one UpNext can use. */
     fun read(attributes: Map<String, ByteArray?>, serviceName: String, addresses: List<InetAddress>, port: Int): Found? {
         fun text(key: String): String? = attributes[key]?.toString(Charsets.UTF_8)?.trim()?.takeIf { it.isNotEmpty() }
         if (text("v") != "1") return null
@@ -38,12 +34,9 @@ object Announcement {
         return Found(id, name, text("ver"), "$scheme://$shown:$port")
     }
 
-    /**
-     * The address to use, as the desktop window chooses (`announce::browse`):
-     * a home network's IPv4 address first, then any other IPv4, then IPv6
-     * that isn't link-local, never loopback. A link-local IPv6 address would
-     * need its interface named, which a URL in a WebView can't carry.
-     */
+    /** The address to use, as the desktop window chooses (`announce::browse`):
+     * a home network's IPv4 first, then other IPv4, then IPv6. Never loopback
+     * or link-local IPv6, which a WebView's URL can't carry. */
     fun best(addresses: List<InetAddress>): InetAddress? {
         val usable = addresses.filterNot { it.isLoopbackAddress || it.isAnyLocalAddress || it.isMulticastAddress }
         return usable.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
@@ -54,9 +47,7 @@ object Announcement {
     private fun plain(address: InetAddress): String = address.hostAddress.substringBefore('%')
 }
 
-/** A found computer's place in the list: allowed before, or new. A saved
- *  computer shows the name and address it was saved with, where its token
- *  goes, whatever an announcement with its id says. */
+/** A found computer's place in the list: allowed before, or new. */
 data class Listed(val found: Found?, val saved: Saved?) {
     val id: String get() = saved?.id ?: found!!.id
     val name: String get() = saved?.name ?: found!!.name

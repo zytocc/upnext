@@ -1,6 +1,4 @@
-//! UpNext's shared game data (docs/api/seed.md):
-//! what is applied, applying it from a URL or an uploaded file, removing it,
-//! and the game page's player reviews fetched when they're asked for.
+//! UpNext's shared game data (docs/api/seed.md).
 
 use super::errors::blocking;
 use super::players::Me;
@@ -31,9 +29,8 @@ fn failed(e: anyhow::Error) -> ApiError {
     }
 }
 
-/// One download or upload is applied at a time: each can hold its file and
-/// up to 256 MB unpacked, so several at once could run the server out of
-/// memory. A second waits for the first.
+/// One download or upload is applied at a time: each can hold its file and up
+/// to 256 MB unpacked, so several at once could run the server out of memory.
 static APPLYING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Apply checked data, keep it for games added later, and record it.
@@ -51,10 +48,8 @@ async fn apply(state: &AppState, loaded: seed::Loaded, source: String) -> ApiRes
     Ok(Json(apply_loaded(state, loaded, source).await?))
 }
 
-/// The setup wizard's apply when the first sync ends: the published
-/// data at `url`. None when its manifest can't be read, since none is
-/// published yet or the server can't be reached: there's nothing
-/// to apply, which isn't a failure.
+/// The setup wizard's apply when the first sync ends: the published data at
+/// `url`.
 pub(super) async fn apply_offered(state: &AppState, url: &str) -> anyhow::Result<Option<Applied>> {
     let http = http()?;
     if let Err(e) = seed::offer(&http, url).await {
@@ -172,11 +167,9 @@ async fn seed_delete(State(state): State<AppState>) -> ApiResult<Value> {
     Ok(Json(json!({ "removed": removed })))
 }
 
-/// The game page's "What players wrote" for a title whose summary came
-/// from shared data, so its reviews were never fetched: Steam's by appid,
-/// else GOG's. Stored as the enrich sources store them. Someone is
-/// waiting, so each request is tried once (`http::quick`): a store that's
-/// down says so in seconds, not after the jobs' minute of backoff.
+/// The game page's "What players wrote" for a title whose summary came from
+/// shared data, so its reviews were never fetched: Steam's by appid, else
+/// GOG's.
 #[utoipa::path(post, path = "/games/{id}/reviews", tag = "games", operation_id = "game_reviews_fetch",
     description = "Fetch the title's player reviews now (Steam's, else GOG's) and store them: the game page asks when \"What players wrote\" is opened on a game whose summary came from shared data. Returns the title in full.",
     params(("id" = i64, Path, description = "Title id")),

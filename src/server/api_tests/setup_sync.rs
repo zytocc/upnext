@@ -90,10 +90,6 @@ fn job(task: &str, status: &str) -> (String, String, String) {
     (task.into(), "ui".into(), status.into())
 }
 
-/// Leaving the stores step starts the first sync; the shared data follows it
-/// with no page open; Fetch details waits for the keys step, holding the
-/// schedules meanwhile; an account changed later stops the wizard's own
-/// Fetch details for a new sync, then fetches the rest.
 #[tokio::test]
 async fn the_first_sync_runs_in_the_background_then_shared_data_then_details() {
     let s = services(std::time::Duration::from_secs(2)).await;
@@ -152,9 +148,6 @@ async fn the_first_sync_runs_in_the_background_then_shared_data_then_details() {
     assert_eq!((&after["background"]["seed"]["state"], &after["background"]["details_waiting"]), (&json!("applied"), &json!(false)));
 }
 
-/// Shared data turned off isn't applied, and a library that has games isn't
-/// a first sync, so it isn't applied unasked either; "Sync again" syncs
-/// whatever the accounts.
 #[tokio::test]
 async fn a_library_with_games_syncs_again_without_shared_data() {
     let s = services(std::time::Duration::ZERO).await;
@@ -177,7 +170,6 @@ async fn a_library_with_games_syncs_again_without_shared_data() {
     assert_eq!(fetched, 0, "the shared data was never fetched");
 }
 
-/// The hold ends when setup does, so the schedules decide again.
 #[tokio::test]
 async fn leaving_setup_ends_the_hold() {
     let s = services(std::time::Duration::ZERO).await;
@@ -189,9 +181,6 @@ async fn leaving_setup_ends_the_hold() {
     assert!(!app.state.setup_sync.holds(crate::db::now()));
 }
 
-/// A look that keeps failing (the database can't be read, say) stops the
-/// follower after a few tries instead of spinning, and the next ask can
-/// start it again.
 #[tokio::test]
 async fn a_follower_that_keeps_failing_stops() {
     use crate::server::setup_sync::{Step, follow_with};
@@ -207,8 +196,6 @@ async fn a_follower_that_keeps_failing_stops() {
     assert!(!app.state.setup_sync.following(), "a new ask starts it again");
 }
 
-/// Only a first run holds the schedules: once setup is done (or the wizard
-/// is restarted from Settings, which leaves it done), "wait" is ignored.
 #[tokio::test]
 async fn only_a_first_run_holds_the_schedules() {
     let s = services(std::time::Duration::ZERO).await;
@@ -219,8 +206,6 @@ async fn only_a_first_run_holds_the_schedules() {
     assert!(!app.state.setup_sync.holds(crate::db::now()));
 }
 
-/// Starting jobs takes a full token, as `POST /jobs` does: a read token is
-/// refused, and nothing is held or started.
 #[tokio::test]
 async fn a_read_token_cant_start_the_background_work() {
     let s = services(std::time::Duration::ZERO).await;

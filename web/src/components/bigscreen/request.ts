@@ -1,7 +1,6 @@
 import { upperFirst } from '../../lib/format'
 
-/** The request as chips: how long, the mood, who with. Each chip
- *  is a few words of the request the AI reads, so nothing needs typing. */
+/** The request as chips: how long, the mood, who with. */
 export const GROUPS: { name: string; chips: [label: string, words: string][] }[] = [
   {
     name: 'How long',
@@ -42,8 +41,7 @@ export interface Request {
   words: string
 }
 
-/** The request the chips and the words make: "About an hour, something
- *  relaxing, playing alone". Empty means "surprise me". */
+/** The request the chips and the words make: "About an hour, something relaxing, playing alone". */
 export function requestText(r: Request): string {
   const parts = GROUPS.flatMap((g) => g.chips.filter(([label]) => r.chips[g.name] === label).map(([, words]) => words))
   const words = r.words.trim()

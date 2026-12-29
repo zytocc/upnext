@@ -1,21 +1,15 @@
-//! UpNext's shared game data: People say, Vibes and review tags for
-//! popular games, written once and published under CC0 on UpNext's data server,
-//! so a new install has summaries for most of its library without fetching a
-//! review or calling an AI. This is the side that reads and applies the
-//! data; `build` makes it.
+//! UpNext's shared game data: People say, Vibes and review tags for popular
+//! games, published under CC0 on UpNext's data server. This side reads and
+//! applies the data; `build` makes it.
 //!
 //! The format, version 1:
-//! - `upnext-seed-<date>.jsonl.gz`: gzip'd JSON lines. The first line is the
-//!   [`Header`]; every other line is one game, an [`Entry`]. The header's
-//!   `sha256` is of everything after the first line, uncompressed, so the
-//!   file checks itself wherever it came from.
-//! - `upnext-seed.json`: the [`Manifest`] beside it on the server, with the
-//!   header's facts and the data file's name, size and SHA-256, so the
-//!   first-run wizard can say what it offers before downloading anything.
+//! - `upnext-seed-<date>.jsonl.gz`: gzip'd JSON lines, the [`Header`] and then
+//!   one [`Entry`] per game. The header's `sha256` is of everything after the
+//!   first line, uncompressed.
+//! - `upnext-seed.json`: the [`Manifest`], with the header's facts and the
+//!   data file's name, size and SHA-256.
 //!
 //! Both are read strictly: a field the format doesn't list refuses the file.
-//! That is the allowlist of decision 6 in docs/THIRD_PARTY.md: identifiers, the three
-//! AI-written texts and how and when they were written, nothing else.
 
 use crate::config::Config;
 use crate::dates::is_date;
@@ -37,13 +31,11 @@ pub const LICENCE: &str = "CC0-1.0";
 pub const NOTICE: &str = "UpNext's shared game data: AI-written summaries (People say, Vibes) and review tags, \
 dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). \
 It holds no player reviews, store descriptions or personal data. The games' names belong to their owners.";
-/// Where the newest data's manifest downloads from, UpNext's data server:
-/// what the wizard and Settings offer by default. The data file sits beside
-/// it (docs/dev/RELEASE.md says how it's published).
+/// Where the newest data's manifest downloads from, UpNext's data server: what
+/// the wizard and Settings offer by default.
 pub const DEFAULT_URL: &str = "https://data.upnext.games/upnext-seed.json";
 
 /// Limits on what is read, so a wrong or hostile file can't fill memory.
-/// The real data is about 3 MB compressed for 10,000 games.
 pub const MAX_DOWNLOAD: usize = 64 << 20;
 const MAX_UNPACKED: usize = 256 << 20;
 const MAX_MANIFEST: usize = 1 << 20;
@@ -87,7 +79,7 @@ pub struct Manifest {
     pub sha256: String,
 }
 
-/// One game. Every field here is allowed in the data; nothing else is.
+/// One game.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {
@@ -129,8 +121,7 @@ pub struct Seed {
 }
 
 /// Read a data file (`upnext-seed-<date>.jsonl.gz`) and check it whole: the
-/// gzip stream, the header, the checksum, every entry and the count. Any
-/// fault refuses the whole file.
+/// gzip stream, the header, the checksum, every entry and the count.
 pub fn read(gz: &[u8]) -> Result<Seed, Refused> {
     let mut text = Vec::new();
     let mut unpack = flate2::read::GzDecoder::new(gz).take(MAX_UNPACKED as u64 + 1);
@@ -196,8 +187,8 @@ pub fn read(gz: &[u8]) -> Result<Seed, Refused> {
     Ok(Seed { header, entries })
 }
 
-/// Write a data file for `entries` (the build's export, and the
-/// tests' fixtures). The header is made from them.
+/// Write a data file for `entries` (the build's export, and the tests'
+/// fixtures).
 pub fn write(date: &str, entries: &[Entry]) -> Result<Vec<u8>> {
     use std::io::Write;
     let mut body = Vec::new();
@@ -280,10 +271,7 @@ fn entry_for<'a>(g: &GameView, by_appid: &HashMap<u32, &'a Entry>, by_gog: &Hash
         .or_else(|| g.copies.iter().filter(|c| c.source == "gog").find_map(|c| by_gog.get(c.source_id.as_str()).copied()))
 }
 
-/// Apply shared data to this library. A title gets the data's summary
-/// unless it has its own written with the same prompt version or a newer
-/// one (the install's own always wins then), or it already has this data's
-/// summary or a newer data's. Nothing is fetched and no AI is called.
+/// Apply shared data to this library.
 pub fn apply(db: &Db, seed: &Seed) -> Result<Applied> {
     let date = &seed.header.date;
     let mut by_appid: HashMap<u32, &Entry> = HashMap::new();
@@ -355,13 +343,9 @@ pub fn apply_and_record(db: &Db, seed: &Seed, source: &str) -> Result<Applied> {
 // -- where data comes from ----------------------------------------------------
 
 /// The client shared data is downloaded with. It follows at most five
-/// redirects, and only to https addresses: another address may move its
-/// files elsewhere, and a redirect down to plain http would let anyone on
-/// the way change what comes back. Nothing checks where an address points,
-/// the server's own network included: the server's API takes only an
-/// http(s) scheme (`web_address`), and asking it to fetch an address needs
-/// a full token or this computer, in a POST, which another website can't
-/// send with an image or a link (`access`).
+/// redirects, and only to https, since plain http would let anyone on the way
+/// change the file. Nothing checks where an address points: asking the server
+/// to fetch one needs a full token or this computer (`access`).
 pub fn client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .user_agent(crate::http::USER_AGENT)
@@ -379,7 +363,6 @@ fn is_url(from: &str) -> bool {
 async fn download(http: &reqwest::Client, url: &str, max: usize) -> Result<Vec<u8>> {
     let mut resp = http.get(url).send().await.with_context(|| format!("couldn't download {url}"))?;
     if resp.status() == reqwest::StatusCode::NOT_FOUND {
-        // What the data server answers until shared data is published.
         return Err(Refused(format!("no shared game data is published at {url} yet (it answered 404)")).into());
     }
     if !resp.status().is_success() {
@@ -438,9 +421,7 @@ pub async fn offer(http: &reqwest::Client, at: &str) -> Result<Manifest> {
     Ok(serde_json::from_slice(&raw).map_err(|e| Refused(format!("that isn't UpNext's shared-data manifest ({e})")))?)
 }
 
-/// Load shared data from a path or an http(s) URL: a manifest (`.json`),
-/// whose data file beside it is downloaded and checked against it, or a
-/// data file itself.
+/// Load shared data from a path or an http(s) URL.
 pub async fn load(http: &reqwest::Client, from: &str) -> Result<Loaded> {
     let from = from.trim();
     let path_part = from.split(['?', '#']).next().unwrap_or(from);
@@ -510,8 +491,7 @@ pub fn keep(cfg: &Config, seed: &Seed, data: &[u8]) -> Result<()> {
 }
 
 /// Apply the kept data again for titles that have joined the library since
-/// (after a sync, and before the AI writes summaries). Recorded only when
-/// it wrote something. None when nothing is kept.
+/// (after a sync, and before the AI writes summaries).
 pub fn apply_kept(db: &Db, cfg: &Config, why: &str) -> Result<Option<Applied>> {
     let Some(path) = kept(cfg) else { return Ok(None) };
     let data = std::fs::read(&path).with_context(|| format!("couldn't read {}", path.display()))?;
@@ -531,8 +511,8 @@ pub fn apply_kept(db: &Db, cfg: &Config, why: &str) -> Result<Option<Applied>> {
     Ok(Some(done))
 }
 
-/// Stop using shared data: its summaries go, and so does the kept copy, so
-/// this install's own AI writes them. Returns how many summaries went.
+/// Stop using shared data: its summaries go, and so does the kept copy, so this
+/// install's own AI writes them.
 pub fn remove(db: &Db, cfg: &Config) -> Result<usize> {
     if let Ok(files) = std::fs::read_dir(kept_dir(cfg)) {
         for f in files.flatten() {

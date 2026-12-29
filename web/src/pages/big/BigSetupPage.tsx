@@ -38,12 +38,7 @@ function Found({ ok, children }: { ok: boolean; children: ReactNode }) {
   )
 }
 
-/** The first run with a controller: the steps that need
- *  no typing, since Steam, Heroic and Galaxy are found by themselves, then
- *  the AI and the stores' sign-ins handed to a phone or computer through a
- *  pairing whose QR code opens setup there,
- *  Add to Steam, and the big-screen tour. The full wizard is
- *  a button away, out of big screen. */
+/** The first run with a controller. */
 export function BigSetupPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()

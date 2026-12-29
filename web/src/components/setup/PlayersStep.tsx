@@ -8,10 +8,8 @@ import { StepButtons, StepHead, type StepProps } from './parts'
 import { keys } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** 12. Who plays here?: the name of whoever runs setup, offered
- *  from their Steam name or this computer's user name while theirs is the
- *  made-up "Player 1", then anyone else's. Every name is
- *  optional; most households add people later, from Settings › Players. */
+/** 12. Who plays here?: the name of whoever runs setup, then anyone else's.
+ * Every name is optional. */
 export function PlayersStep({ setup, next, back }: StepProps) {
   const qc = useQueryClient()
   const { players, current, bound } = usePlayers()

@@ -1,6 +1,5 @@
-// The tour's stops. Each points at a `data-tour`
-// attribute in the UI, never at a class, so a restyle can't drop a stop
-// quietly; stops.test.ts checks that every id here is in the source.
+// The tour's stops. Each points at a `data-tour` attribute in the UI, never at
+// a class, so a restyle can't drop a stop quietly.
 
 /** What a stop's text can depend on, read from the page as the tour runs. */
 export interface StopContext {

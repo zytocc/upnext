@@ -29,11 +29,9 @@ async fn each_request_is_logged_without_its_query_or_headers() {
         .finish();
     let _logging = tracing::subscriber::set_default(subscriber);
     // Tracing caches, per log statement, whether anyone wants it. While this
-    // test's subscriber is the only one, another test's thread that reaches
-    // the request line first decides that for its own thread, which has no
-    // subscriber, and the line is then skipped here too. So the cache is
-    // rebuilt once the line has been reached, until a line comes through,
-    // and only the lines after that count.
+    // test's subscriber is the only one, another test's thread that reaches the
+    // request line first decides that for its own thread, which has no
+    // subscriber, and the line is then skipped here too.
     let mut tries = 0;
     while out.0.lock().unwrap().is_empty() {
         tries += 1;

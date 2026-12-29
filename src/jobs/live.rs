@@ -1,7 +1,4 @@
-//! A job running in this process: the sink its work reports to. It keeps
-//! the progress in memory and writes it to the `jobs` table every second,
-//! with the new log lines and failures; that write is the heartbeat, and it
-//! brings back a cancel asked for by another process.
+//! A job running in this process: the sink its work reports to.
 
 use super::context::JOB;
 use crate::db::{Db, Failure, Job, JobEnd, JobProgress, JobSource, JobStatus, LaneProgress, LaneState, Level, LogLine, now};
@@ -13,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// How often progress is written. Tests go faster.
+/// How often progress is written.
 const BEAT: Duration = if cfg!(test) { Duration::from_millis(20) } else { Duration::from_secs(1) };
 /// The rate is measured over this much of the recent past.
 const RATE_WINDOW: Duration = Duration::from_secs(300);
@@ -66,8 +63,7 @@ impl Wait {
 
 impl LiveJob {
     /// Start a job, unless one is running here or in another process: then
-    /// `Err` with that job. Progress is written from now on, so call it from
-    /// inside the Tokio runtime.
+    /// `Err` with that job.
     pub fn begin(
         db: Arc<Db>,
         kind: &str,
@@ -205,7 +201,6 @@ impl LiveJob {
     }
 
     /// A warning or error from `tracing` inside the job (the tracing layer).
-    /// Not shown on the display: the terminal prints those itself.
     pub(super) fn traced(&self, level: Level, message: String) {
         self.record(level, super::context::current_lane(), message, false);
     }
@@ -368,8 +363,6 @@ mod tests {
         job.finish(Ok("done".into()));
     }
 
-    /// A canceled run's lanes don't stay "running": the finished
-    /// ones stay done, the rest stop with the reason.
     #[tokio::test]
     async fn a_cancelled_run_stops_its_unfinished_lanes() {
         let dir = tempfile::tempdir().unwrap();

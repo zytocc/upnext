@@ -77,8 +77,7 @@ async fn other_devices_need_a_token() {
     // This computer, as always.
     assert_eq!(app.from(HERE, ask("GET", "/api/games", "127.0.0.1:8787", None)).await.0, StatusCode::OK);
     assert_eq!(app.from(HERE, ask("GET", "/", "localhost:8787", None)).await.0, StatusCode::OK, "the UI");
-    // Another device, without a token: not the API. The UI's files, yes:
-    // they hold nothing private, and a new device pairs on them.
+    // Another device, without a token: not the API.
     let (status, headers, v) = app.from(LAN, ask("GET", "/api/games", "den.lan:8787", None)).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "{v}");
     assert!(v["error"].as_str().unwrap().contains("Bearer upnext_"), "{v}");
@@ -225,9 +224,6 @@ async fn public_url_widens_hosts_and_origins() {
     assert_eq!(app.from(HERE, ask("GET", "/api/games", "evil.example", None)).await.0, StatusCode::FORBIDDEN);
 }
 
-/// Behind a proxy on this computer (`tailscale serve`, Caddy) every request
-/// comes from loopback, a phone's token included. Backups still answer only
-/// this computer: a backup with keys holds every secret and the token list.
 #[tokio::test]
 async fn backups_answer_only_this_computer_behind_a_proxy() {
     let app = test_app().await;
@@ -299,10 +295,6 @@ async fn a_jobs_file_path_and_backups_kept_are_this_computers() {
     assert_eq!(status, StatusCode::ACCEPTED, "{v}");
 }
 
-/// A proxy on this computer that rewrites `Host` to its upstream's address
-/// (nginx's default) sends what this computer sends, plus its own headers.
-/// With any of them the request needs a token, so the proxy's visitors
-/// can't make tokens or download backups.
 #[tokio::test]
 async fn a_proxy_that_rewrites_host_needs_a_token() {
     let app = test_app().await;
@@ -337,9 +329,6 @@ async fn a_proxy_that_rewrites_host_needs_a_token() {
     assert_eq!(app.from(HERE, a).await.2["listen"]["this_computer"], json!(false));
 }
 
-/// The OpenAI-compatible key goes to whatever address is set. From another
-/// device, a new address clears the saved key unless the same request sends
-/// one, so a lost phone can't point the key at a server of its own.
 #[tokio::test]
 async fn a_new_ai_server_address_from_another_device_clears_the_key() {
     let app = reconfigured(test_app().await, |c| c.host = "0.0.0.0".into());
@@ -392,10 +381,6 @@ async fn a_new_ai_server_address_from_another_device_clears_the_key() {
     assert_eq!(app.from(LAN, a).await.0, StatusCode::OK, "with a key of its own");
 }
 
-/// Another site's page can't make the server act with a GET either: an
-/// image pointing at the API arrives as this computer, so the browser's
-/// `Sec-Fetch-Site` decides. Steam's way back from its sign-in comes from
-/// Steam's site by design.
 #[tokio::test]
 async fn other_sites_cant_make_the_server_act_with_a_get() {
     let app = test_app().await;
@@ -425,8 +410,6 @@ async fn other_sites_cant_make_the_server_act_with_a_get() {
     }
 }
 
-/// Every answer says it mustn't be framed or sniffed: pages, the API and
-/// the guard's refusals alike.
 #[tokio::test]
 async fn every_answer_refuses_framing_and_sniffing() {
     let app = reconfigured(test_app().await, |c| c.host = "0.0.0.0".into());
@@ -439,10 +422,6 @@ async fn every_answer_refuses_framing_and_sniffing() {
     }
 }
 
-/// nginx's default upstream connection: a bare `proxy_pass` speaks HTTP/1.0
-/// and adds no forwarding header, with `Host` rewritten to the upstream's
-/// address. HTTP/1.0 from this computer is a proxy's, so it needs a token;
-/// browsers, the app window and UpNext's CLI speak HTTP/1.1 or newer.
 #[tokio::test]
 async fn http_1_0_from_this_computer_is_a_proxy() {
     let app = test_app().await;
@@ -475,9 +454,6 @@ async fn http_1_0_from_this_computer_is_a_proxy() {
     assert_eq!(app.here("GET", "/api/tokens", None).await.1["tokens"].as_array().unwrap().len(), 1, "no token was made");
 }
 
-/// A browser too old for `Sec-Fetch-Site` still sends `Origin` on another
-/// site's fetch, so an API request whose `Origin` isn't UpNext's own is
-/// refused whatever its method. Steam's way back stays the exception.
 #[tokio::test]
 async fn another_sites_origin_is_refused_on_reads_too() {
     let app = test_app().await;

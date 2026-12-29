@@ -72,14 +72,12 @@ impl Db {
     /// Group every live copy into a title. Automatic rules, in order:
     /// 1. copies with a Steam appid group by appid;
     /// 2. copies without one join a group whose name matches exactly;
-    /// 3. otherwise they join a group whose edition-insensitive name matches
-    ///    ("Control" ~ "Control Ultimate Edition", "Alan Wake" ~ "Alan Wake Remastered");
-    /// 4. otherwise they start a new name-keyed group.
+    /// 3. otherwise a group whose edition-insensitive name matches ("Control" ~
+    ///    "Control Ultimate Edition");
+    /// 4. otherwise they start a new group.
     ///
-    /// Then manual rules apply: `split_rules` pull a copy out into its own
-    /// title, `merge_rules` union two groups. Titles are reconciled with the
-    /// groups; emptied titles are merged (overrides, HLTB, picks follow).
-    /// Returns the number of titles merged away.
+    /// Then `split_rules` pull a copy out and `merge_rules` join two groups.
+    /// Emptied titles are merged. Returns the number merged away.
     pub(super) fn assign_titles_in(c: &Connection) -> Result<usize> {
         struct Cp {
             id: i64,
@@ -192,12 +190,7 @@ impl Db {
             final_groups.entry(root).or_default().extend(members);
         }
         // The first title named in a manual merge wins (`merge_titles`): its
-        // copy is the rules' anchor, and the anchor's own automatic group
-        // decides the merged title's id, name and appid, so a forced merge of
-        // unlike games never renames the survivor or moves it to another
-        // game's appid. An anchor that was itself merged into something later
-        // points on; follow that chain (bounded, in case of a cycle). When
-        // one group holds several anchors, the newest merge's wins.
+        // automatic group decides the merged title's id, name and appid.
         let next_of: HashMap<i64, i64> = merges.iter().map(|(g, w, _)| (*g, *w)).collect();
         let root_of = |mut g: i64| -> i64 {
             for _ in 0..next_of.len() {
@@ -240,8 +233,7 @@ impl Db {
         let mut used_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut roots: Vec<usize> = final_groups.keys().copied().collect();
         // Manually merged groups claim the first title's id before anything
-        // else can; then bigger groups claim their existing title first. A
-        // title is claimed at most once per pass.
+        // else can; then bigger groups claim their existing title first.
         roots.sort_by_key(|r| (!anchor_of.contains_key(r), std::cmp::Reverse(final_groups[r].len()), *r));
         for root in roots {
             let members = &final_groups[&root];
@@ -383,7 +375,7 @@ impl Db {
     /// Manually merge titles: every copy of the other titles is bound to the
     /// first title's first copy, and the first title survives with its name,
     /// appid, status, note, ending switch and Play later (see
-    /// `assign_titles_in`). Returns the surviving title id.
+    /// `assign_titles_in`).
     pub fn merge_titles(&self, ids: &[i64]) -> Result<i64> {
         if ids.len() < 2 {
             return Err(Refused("need at least two titles to merge".into()).into());
@@ -427,7 +419,6 @@ impl Db {
     }
 
     /// Detach one copy into its own title (and keep it there across re-syncs).
-    /// Returns the new title id of the copy.
     pub fn split_copy(&self, game_id: i64) -> Result<i64> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -442,8 +433,8 @@ impl Db {
             }
             tx.execute("DELETE FROM merge_rules WHERE game_id=?1", params![game_id])?;
             // Merges anchored on this copy stay with the rest of its title:
-            // re-anchor them on a copy that belonged there on its own (not
-            // one that was merged in), so the title keeps its identity.
+            // re-anchor them on a copy that belonged there on its own, so the
+            // title keeps its identity.
             let sibling: Option<i64> = tx
                 .query_row(
                     "SELECT id FROM games WHERE title_id=?1 AND removed=0 AND id<>?2
@@ -470,8 +461,7 @@ impl Db {
             )?;
             restore_snapshot(&tx, game_id, tid)?;
             // The play diary's Steam readings name the account and appid they
-            // came from, so the split copy's own go with it; launches and the
-            // wishlist name only the title, so they stay where they are.
+            // came from, so the split copy's own go with it.
             tx.execute(
                 "UPDATE play_diary SET title_id=?2 WHERE title_id=?1 AND source='steam'
                    AND (account_id, appid) IN (SELECT account_id, appid FROM games WHERE id=?3 AND source='steam' AND appid IS NOT NULL)",
@@ -482,10 +472,9 @@ impl Db {
         })
     }
 
-    /// Drop Steam matches whose names score below `min_similarity` against
-    /// the copy's (`names::score`), so an earlier lax match cannot glue
-    /// "Hades II" onto "Hades". Cleared copies are retried by the next
-    /// enrich. Returns the number of copies unmatched.
+    /// Drop Steam matches whose names score below `min_similarity` against the
+    /// copy's (`names::score`), so an earlier lax match cannot glue "Hades II"
+    /// onto "Hades".
     pub fn prune_bad_matches(&self, min_similarity: f64) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -519,13 +508,8 @@ impl Db {
     }
 }
 
-/// Keep what title `old` had of its own (each player's status and note,
-/// rating, Play later and hide, and its ending switch) before a merge folds
-/// it into another and deletes it, so a split can give it back. It goes on
-/// the lowest-id copy that left it without a snapshot of its own, since a
-/// copy merged into `old` earlier keeps its first title's; when every copy
-/// has one, on the lowest-id copy. A title with nothing of its own leaves no
-/// snapshot.
+/// Keep what title `old` had of its own before a merge folds it into another
+/// and deletes it, so a split can give it back.
 fn keep_snapshot(c: &Connection, old: i64, copies: &[i64]) -> Result<()> {
     let has = |g: i64| -> Result<bool> {
         Ok(c.query_row("SELECT 1 FROM merge_snapshots WHERE game_id=?1", params![g], |_| Ok(())).optional()?.is_some())
@@ -571,13 +555,9 @@ fn keep_snapshot(c: &Connection, old: i64, copies: &[i64]) -> Result<()> {
     Ok(())
 }
 
-/// Give split copy `game`'s new title `tid` what its first title had before
-/// a merge folded it in ([`keep_snapshot`]), where the new title has none,
-/// and drop the snapshot. Picks, stop reasons, feedback, launches in the
-/// play diary and the wishlist stay with the title it was merged into, since
-/// nothing records which copy they were about (`split_copy` moves the
-/// diary's Steam readings, which do); the metadata comes back with the next
-/// enrich.
+/// Give split copy `game`'s new title `tid` what its first title had before a
+/// merge folded it in ([`keep_snapshot`]), where the new title has none, and
+/// drop the snapshot.
 fn restore_snapshot(c: &Connection, game: i64, tid: i64) -> Result<()> {
     let Some(no_ending) =
         c.query_row("SELECT no_ending FROM merge_snapshots WHERE game_id=?1", params![game], |r| r.get::<_, Option<i64>>(0)).optional()?

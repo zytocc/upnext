@@ -7,7 +7,7 @@ import { Cover } from '../Cover'
 import { PLAY_LATER_KEY } from './useGameActions'
 import { savedText } from '../../lib/gameText'
 
-/** The "Play later" row on the Pick page: up to six saved games. Hidden when empty. */
+/** The "Play later" row on the Pick page: up to six saved games. */
 export function PlayLaterShelf({ onOpen }: { onOpen: (g: GameView) => void }) {
   const { data } = useQuery({ queryKey: PLAY_LATER_KEY, queryFn: api.playLater, staleTime: 30_000 })
   if (!data || data.length === 0) return null

@@ -7,8 +7,8 @@ import { BACKLOG_CHOICES, LINUX_CHOICES, RATING_CHOICES, SORT_MENU, STATUS_CHOIC
 import { filterState, type LibraryParams } from './useLibraryParams'
 
 /** The library's filter sentence: "Unplayed games from any library, best
- *  reviewed first", with More filters for genre, tag, installed and what
- *  the reviews say. Each word is a select that writes to the address. */
+ * reviewed first", with More filters for genre, tag, installed and what the
+ * reviews say. */
 export function LibraryFilters({
   p,
   q,

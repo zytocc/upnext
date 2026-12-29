@@ -25,13 +25,7 @@ import io.github.zytocc.upnext.core.Status
 import io.github.zytocc.upnext.core.UpNextException
 import java.net.URI
 
-/**
- * Asking a computer to allow this device (the one-tap
- * approval): the computer shows the request with a four-digit number, the
- * device shows the same number while it waits, and someone at the computer
- * taps Allow. "Enter a code" pairs with Settings' six-digit code,
- * and a QR code that carries the code pairs with it straight away.
- */
+/** Asking a computer to allow this device (the one-tap approval). */
 class AskActivity : ComponentActivity() {
     private lateinit var address: String
 
@@ -70,10 +64,8 @@ class AskActivity : ComponentActivity() {
             action == EditorInfo.IME_ACTION_DONE
         }
 
-        // A turn of the screen makes this screen anew: it takes the answer
-        // to the request still in flight, keeps waiting on the request the
-        // computer answered with, or keeps the answer it showed, rather than
-        // asking again, which would show the computer a new number or send
+        // After a turn, the new screen takes over the request in flight or
+        // keeps the answer shown. Asking again would show a new number or send
         // a single-use code twice.
         val inFlight = model.inFlight.kind
         val waiting = savedInstanceState?.getStringArray(STATE_ASKED)?.let(Asked::fromState)

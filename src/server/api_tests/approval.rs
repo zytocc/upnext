@@ -1,6 +1,5 @@
-//! A device asks to be allowed, the computer allows or
-//! denies it with a tap, and the device collects its access; and the app
-//! window on this computer asking another computer the same way.
+//! A device asks to be allowed, the computer allows or denies it with a tap,
+//! and the device collects its access.
 
 use super::*;
 use crate::server::listen::Peer;
@@ -18,8 +17,8 @@ struct Answered {
     body: Value,
 }
 
-/// A request from `peer`: from this computer it's addressed to 127.0.0.1,
-/// from anywhere else to den.lan. `headers` are added as they are.
+/// A request from `peer`: from this computer it's addressed to 127.0.0.1, from
+/// anywhere else to den.lan.
 async fn from(app: &TestApp, peer: impl Into<IpAddr>, method: &str, uri: &str, headers: &[(&str, &str)], body: Option<Value>) -> Answered {
     let peer: IpAddr = peer.into();
     let host = if peer.is_loopback() { "127.0.0.1:8787" } else { "den.lan:8787" };
@@ -453,9 +452,6 @@ async fn the_name_on_the_network_is_a_setting() {
     assert_eq!(crate::server::network::announcement(&app.state), None);
 }
 
-/// Through a listed proxy, the client is the right-most hop the proxy
-/// didn't add itself: what a client writes at the left of
-/// `X-Forwarded-For` doesn't change who is asking.
 #[tokio::test]
 async fn a_client_cant_name_itself_through_a_listed_proxy() {
     let app = on_the_network(test_app().await);
@@ -477,12 +473,6 @@ async fn a_client_cant_name_itself_through_a_listed_proxy() {
     assert_eq!((&shown["from"], &shown["via"]), (&json!("100.64.0.7"), &json!("127.0.0.1")), "{shown}");
 }
 
-/// B-AUTH-2 (code health review 2026-10-11): asking to be allowed is for
-/// the home network, judged by who is asking, not by the proxy in front.
-/// Through a proxy that isn't listed (Tailscale Funnel or Caddy on this
-/// computer) nobody may ask, since anyone could be behind it; through a
-/// listed one, a client it names on a private network may, and the dialog
-/// says which client and which proxy; a public client it names may not.
 #[tokio::test]
 async fn through_a_proxy_only_a_listed_ones_home_clients_ask() {
     let app = on_the_network(test_app().await);

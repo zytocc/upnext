@@ -1,18 +1,15 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from 'react'
 import type { PadAction, PadStyle } from '../../lib/gamepad/pad'
 
-/** Whose button names big screen shows: the last pad used (or the one picked
- *  in Big screen options), or null for keys when no pad has been used. */
+/** Whose button names big screen shows: the last pad used, or null for keys
+ * when no pad has been used. */
 export const PadStyleContext = createContext<PadStyle | null>(null)
 
 export function usePadStyle(): PadStyle | null {
   return useContext(PadStyleContext)
 }
 
-/** The event BigShell sends to the focused element for every action, before
- *  doing its own thing: a card takes X for its menu, the on-screen keyboard
- *  takes X and Y for delete and space. Calling preventDefault() keeps
- *  BigShell from acting on it too. */
+/** The event BigShell sends to the focused element for every action, before doing its own thing. */
 export const ACTION_EVENT = 'bigscreen:action'
 
 export type ActionEvent = CustomEvent<PadAction>

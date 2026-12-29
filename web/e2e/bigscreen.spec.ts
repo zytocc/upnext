@@ -2,9 +2,7 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from '@playwright/test'
 
-// Big screen at a Steam Deck's 1280×800: Curate, the lineup, a
-// game page and its Play link, first by keyboard alone, then with a gamepad
-// scripted through the Gamepad API.
+// Big screen at a Steam Deck's 1280×800.
 
 /** Every visible piece of text smaller than `min` px, with its size. */
 async function smallText(page: Page, min: number): Promise<string[]> {
@@ -119,9 +117,6 @@ test.describe('big screen', () => {
     expect(errors).toEqual([])
   })
 
-  // Enter pressed again in the request while the AI works sends nothing
-  // more (code health B-WEB-3): each request is a call to the AI, and two
-  // made two lineups in History.
   test('Enter twice in the request asks the AI once', async ({ page }) => {
     let posts = 0
     // Held a moment, as a real model takes its time.
@@ -262,7 +257,6 @@ test('in the app window big screen has the window buttons in its header, and the
   expect(await page.evaluate(() => document.activeElement?.closest('[data-testid="window-controls"]') == null)).toBe(true)
 })
 
-// A window opened with --big-screen, full screen.
 test('a window opened in big screen is full screen: no title bar, Close UpNext in the menu, and the browser’s choice kept', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.addInitScript(`
@@ -279,7 +273,6 @@ test('a window opened in big screen is full screen: no title bar, Close UpNext i
   `)
   await page.goto('/library')
   await expect(page.getByRole('navigation', { name: 'Big screen' })).toBeVisible()
-  // The window is told the page is in big screen, so it stays full screen.
   await expect.poll(() => page.evaluate<string[]>('window.sent')).toContain('big-screen:on')
   await expect(page.getByTestId('title-bar')).toHaveCount(0)
   await expect(page.getByTestId('window-controls')).toHaveCount(0)

@@ -21,10 +21,8 @@ const NOT_THESE = [
   'Want something with a story',
 ]
 
-/** Over the lineup: its title, Curate again, "Not these, because…" (with a
- *  reason of your own), Clear, what it was picked from, and the reasons the
- *  next rolls steer away from. A game drawn with the dice has only
- *  its title, Clear and what it was drawn from: its card has the rest. */
+/** Over the lineup: its title, Curate again, "Not these, because…", Clear, what
+ * it was picked from, and the reasons the next rolls steer away from. */
 export function LineupHeader({
   batch,
   avoid,

@@ -1,23 +1,14 @@
-//! "Add to Steam": UpNext's big screen as a non-Steam
-//! shortcut in each Steam account's library on this computer, so Steam's Big
-//! Picture, a Deck's Gaming mode or a Windows handheld's Steam opens it.
+//! "Add to Steam": UpNext's big screen as a non-Steam shortcut in each Steam account's library on this computer.
 //!
-//! Steam keeps those shortcuts in `userdata/<account>/config/shortcuts.vdf`,
-//! in its binary key-value format: a map called `shortcuts` holding one map
-//! per shortcut, keyed `"0"`, `"1"` and so on. Steam rewrites the file as it
-//! exits, so it's written only while Steam is closed. Every other shortcut is
-//! copied through byte for byte (this reads only enough of each to find
-//! UpNext's own), the file is copied aside before it changes, and UpNext's
-//! entry is found again by the id Steam derives from its program and name,
-//! so adding it twice changes nothing.
+//! `userdata/<account>/config/shortcuts.vdf` is binary key-value. Steam
+//! rewrites it as it exits, so it's written only while Steam is closed. Every
+//! other shortcut is copied through byte for byte, and the file is backed up
+//! first. UpNext's entry is found again by the id Steam derives from its
+//! program and name, so adding it twice changes nothing.
 //!
 //! Steam Input gives a non-Steam shortcut the desktop layout, where the pad
-//! moves the mouse, until someone picks another. So, as Steam ROM Manager
-//! does, the shortcut also gets Steam's own Gamepad template in each
-//! account's controller settings (`Steam Controller Configs/<account>/
-//! config/configset_controller_<type>.vdf`, a text VDF keyed by the
-//! shortcut's name in lower case), one file per controller type, only where
-//! it has no layout yet.
+//! moves the mouse. So the shortcut also gets Steam's Gamepad template in each
+//! account's `configset_controller_<type>.vdf`, only where it has no layout yet.
 
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
@@ -26,11 +17,8 @@ use std::path::{Path, PathBuf};
 /// The shortcut's name in Steam's library.
 pub const NAME: &str = "UpNext";
 
-/// The library images UpNext's shortcut gets (`config/grid`), under the
-/// names Steam gives custom artwork: the portrait capsule, the wide one, the
-/// hero banner, the logo drawn over it, and the icon. Only the build with the
-/// app window carries them: without it there's nothing for Steam to open, so
-/// nothing is added, and the container image builds from `src/` alone.
+/// The library images UpNext's shortcut gets (`config/grid`), under the names
+/// Steam gives custom artwork.
 #[cfg(feature = "desktop")]
 const GRID: &[(&str, &[u8])] = &[
     ("p.png", include_bytes!("../contrib/steam/library/capsule.png")),
@@ -53,10 +41,8 @@ pub struct Target {
 }
 
 impl Target {
-    /// For a computer whose UpNext is `exe`: on Windows `upnext-app.exe`,
-    /// which has no console, beside it (`autostart::app_exe`), with
-    /// `--big-screen`; elsewhere `exe` itself with `app --big-screen`, or
-    /// `--big-screen` when it's `upnext-app`.
+    /// For a computer whose UpNext is `exe`: on Windows `upnext-app.exe`, which
+    /// has no console, beside it (`autostart::app_exe`), with `--big-screen`.
     pub fn for_exe(exe: &Path, windows: bool) -> Self {
         let flag = crate::autostart::BIG_SCREEN_FLAG;
         if windows {
@@ -77,9 +63,8 @@ impl Target {
         format!("\"{}\"", dir.display())
     }
 
-    /// The id Steam gives a shortcut with this program and `name`, which
-    /// names its library images in `config/grid` too: the CRC-32 of the
-    /// quoted program and the name, with the top bit set.
+    /// The id Steam gives a shortcut with this program and `name`, which names
+    /// its library images in `config/grid` too.
     pub fn shortcut_id(&self, name: &str) -> u32 {
         let mut crc = crc32fast::Hasher::new();
         crc.update(self.exe_value().as_bytes());
@@ -128,9 +113,8 @@ fn shortcuts_file(steam_dir: &Path, account: &str) -> PathBuf {
     steam_dir.join("userdata").join(account).join("config").join("shortcuts.vdf")
 }
 
-/// Where a copy of the file goes before UpNext first changes it. Only the
-/// first copy is kept: a later one would be of a file UpNext had already
-/// changed, and the copy is there to undo UpNext.
+/// Where a copy of the file goes before UpNext first changes it. Only the first
+/// copy is kept: a later one would hold UpNext's own change.
 fn backup_file(file: &Path) -> PathBuf {
     file.with_file_name("shortcuts.vdf.upnext-backup")
 }
@@ -167,13 +151,10 @@ pub fn status(steam_dir: &Path, target: &Target) -> Vec<Account> {
 }
 
 /// Why each account's last layout write failed, by its `userdata` folder.
-/// It's kept in memory only, so after a restart one more press finds out
-/// again; a file is no place for it, since writing is what failed.
 static LAYOUT_FAILED: std::sync::Mutex<std::collections::BTreeMap<PathBuf, String>> =
     std::sync::Mutex::new(std::collections::BTreeMap::new());
 
-/// One account's kept layout failure. With `now`, it's replaced first by
-/// what the latest press found: its problems, or none.
+/// One account's kept layout failure.
 fn failed_layouts(steam_dir: &Path, account: &str, now: Option<&[String]>) -> Option<String> {
     let key = steam_dir.join("userdata").join(account);
     let mut failed = LAYOUT_FAILED.lock().unwrap_or_else(|e| e.into_inner());
@@ -203,9 +184,7 @@ pub enum Refused {
 }
 
 /// Add UpNext's shortcut to every account's library, with its images, unless
-/// it's there already. `steam_running` is asked first, and nothing is written
-/// while it says yes, nor while any account's file can't be read. The
-/// accounts afterwards.
+/// it's there already.
 pub fn add(steam_dir: &Path, target: &Target, steam_running: impl FnOnce() -> bool) -> Result<Vec<Account>> {
     let ids = accounts(steam_dir);
     if ids.is_empty() {
@@ -256,10 +235,9 @@ fn add_to(file: &Path, old: Option<Vec<u8>>, target: &Target) -> Result<()> {
         {
             std::fs::write(&backup, old).with_context(|| format!("copying {} aside", file.display()))?;
         }
-        // Through a file beside it, so a failed write never leaves half of
-        // one; flushed to the disk before the rename, so a crash right after
-        // can't leave an empty file in its place on file systems that don't
-        // order the two (XFS).
+        // Through a file beside it, so a failed write never leaves half of one.
+        // It's flushed before the rename, or a crash could leave an empty file
+        // on file systems such as XFS.
         let part = file.with_file_name("shortcuts.vdf.upnext-new");
         write_synced(&part, &new).with_context(|| format!("writing {}", part.display()))?;
         std::fs::rename(&part, file).with_context(|| format!("writing {}", file.display()))?;
@@ -293,8 +271,7 @@ fn write_grid(config: &Path, target: &Target) -> Result<()> {
 }
 
 /// Steam's Gamepad template for each controller type it has one for, as its
-/// `controller_base/templates` folder names them: the layout Steam itself
-/// calls "Gamepad", sticks and buttons as a controller's.
+/// `controller_base/templates` folder names them.
 const PAD_LAYOUTS: &[(&str, &str)] = &[
     ("xbox360", "controller_xbox360_gamepad_joystick.vdf"),
     ("xboxone", "controller_xboxone_gamepad_joystick.vdf"),
@@ -323,10 +300,9 @@ fn layout_key(name: &str) -> String {
     name.to_lowercase().chars().filter(|c| !r#"/\?%*:|"<>."#.contains(*c)).collect()
 }
 
-/// Give UpNext's shortcut the Gamepad template for every controller type in
-/// one account, writing each file only when it has no layout for UpNext (so
-/// one chosen in Steam stays), copied aside the first time UpNext changes
-/// it. What couldn't be done, for the log.
+/// Give UpNext's shortcut the Gamepad template for every controller type in one
+/// account, writing each file only when it has no layout for UpNext, copied
+/// aside the first time UpNext changes it.
 fn add_layouts(steam_dir: &Path, account: &str) -> Vec<String> {
     let mut problems = vec![];
     for (kind, template) in PAD_LAYOUTS {
@@ -372,10 +348,8 @@ fn add_layout(file: &Path, template: &str) -> Result<()> {
     std::fs::rename(&part, file).context("writing it")
 }
 
-/// A configset file, `text` (None for none yet), with UpNext's shortcut
-/// given `template`; None when it has a layout for UpNext already. Every
-/// other entry stays, in its order. A file that isn't one map called
-/// `controller_config` is refused, so nothing in it is lost.
+/// A configset file, `text` (None for none yet), with UpNext's shortcut given
+/// `template`; None when it has a layout for UpNext already.
 fn with_layout(text: Option<&str>, template: &str) -> Result<Option<String>> {
     use crate::steam_local::Vdf;
     const TOP: &str = "controller_config";
@@ -671,9 +645,7 @@ fn entry(target: &Target, icon: &Path) -> Vec<(&'static str, Value)> {
 mod tests {
     use super::*;
 
-    /// A shortcuts file as Steam writes one, with two games added by hand:
-    /// every field Steam writes, a tag, and a 64-bit value UpNext only
-    /// steps over.
+    /// A shortcuts file as Steam writes one, with two games added by hand.
     fn steams_file() -> Vec<u8> {
         let mut out = vec![MAP];
         push_str(&mut out, "shortcuts");
@@ -891,8 +863,6 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&xbox).unwrap(), once);
     }
 
-    /// A shortcut added before the layouts were written reports none, and
-    /// pressing Add to Steam again gives it them without a second shortcut.
     #[test]
     fn a_shortcut_added_before_the_layouts_gets_them_on_the_next_add() {
         let steam = steam_with(Some(&steams_file()));
@@ -916,8 +886,6 @@ mod tests {
         assert!(status(steam.path(), &target())[0].layout);
     }
 
-    /// A controller file UpNext can't read gets no layout, and the shortcut
-    /// is added all the same.
     #[test]
     fn an_unreadable_controller_file_is_left_alone() {
         let steam = steam_with(None);
@@ -979,9 +947,9 @@ mod tests {
         assert_eq!(err.downcast_ref::<Refused>(), Some(&Refused::NoAccounts));
     }
 
-    /// The code-health review's B-STORES-11: a program path that isn't valid UTF-8
-    /// would be stored with its odd bytes replaced and point nowhere, so
-    /// nothing is written and the reason says what to do.
+    /// A program path that isn't valid UTF-8 would be stored with its odd bytes
+    /// replaced and point nowhere, so nothing is written and the reason says
+    /// what to do.
     #[cfg(unix)]
     #[test]
     fn a_path_that_isnt_text_is_refused() {

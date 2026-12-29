@@ -25,7 +25,7 @@ CI runs the same list (`.github/workflows/ci.yml`). [docs/contributing/checks.md
 - An API change, a schema change and a new data source each have a recipe in [docs/contributing/code-map.md](docs/contributing/code-map.md). Each lands in one commit with its docs, its OpenAPI update and its tests.
 - A dependency change or a new credit in `web/src/lib/credits.ts` means regenerating the third-party notices ([checks](docs/contributing/checks.md#third-party-notices)).
 - HowLongToBeat is scraped and stays off unless the user turns it on (its job's schedule, or `--with hltb`).
-- Comments are plain, full sentences that say why, matching the code around them.
+- Comments are brief and rare: only what the code can't say, usually why. No history and no review or plan numbers.
 - Docs say what it does and what to type. Give a reason only when ignoring it breaks something. One fact per sentence, at most one parenthesis, in plain order: say what happens and what it causes, not "The one X is Y" or "What X is, is Y". No "never" or "isn't" unless a reader would assume the opposite. Leave out internals the reader can't type, click or see (tables, file formats, prompt text, scoring weights, retry timings), and history, decision dates or "yet". Each fact has one home page; other pages link to it. API pages give the route, what it means and the rules a client must handle; `docs/openapi.json` holds the fields and status codes. Pages under `docs/` stay under 900 words. A changelog entry is one line: what a user notices.
 
 `docs/dev/` holds the maintainer's runbooks; contributors don't need them.

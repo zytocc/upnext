@@ -1,8 +1,6 @@
-// The online demo's stand-in for the UpNext server: it answers the web UI's
-// API calls from a recording of the mock library (recorded.json, written
-// by scripts/demo-record.mjs) and keeps what a visitor changes in memory,
-// in this tab alone. Calls that would reach outside the computer (syncs,
-// sign-ins, sending a verdict) or need a real server are turned down.
+// The online demo's stand-in for the UpNext server. Calls that would reach
+// outside the computer (syncs, sign-ins, sending a verdict) or need a real
+// server are turned down.
 import type { DecideResult, GameView, HiddenTitle, OverrideStatus, Pick, PickBatch, Routine, Status, TooOutcome } from '../types'
 
 type Json = Record<string, unknown>
@@ -61,7 +59,6 @@ function shuffle<T>(items: T[], random: () => number): T[] {
   return out
 }
 
-/** The words of a request, lower case. */
 const words = (s: string) => s.toLowerCase().match(/[a-z0-9-]+/g) ?? []
 
 export function createDemo(recorded: Recorded, now: () => number = Date.now, random: () => number = Math.random) {
@@ -168,7 +165,6 @@ export function createDemo(recorded: Recorded, now: () => number = Date.now, ran
 
   // ---- Lineups -----------------------------------------------------------
 
-  /** A pick of a game as it is now. */
   const fresh = (p: Pick): Pick => (p.owned !== false && game(p.id) ? { ...p, game: listed(game(p.id)!) } : p)
   const usable = (id: number, skip: Set<number>) => {
     const g = game(id)
@@ -438,7 +434,7 @@ export function createDemo(recorded: Recorded, now: () => number = Date.now, ran
       routines = routines.map((r) => (r.id === id ? changed : r))
       return ok(changed)
     }
-    // The look of the app: theme and the like. Settings that reach out (keys, sign-ins) stay as they are.
+    // The look of the app: theme and the like.
     if (method === 'PUT' && path === '/api/v1/settings') {
       const looks = Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith('theme') || k === 'linux_mode'))
       if (Object.keys(looks).length !== Object.keys(body).length) return no(403, NOT_IN_DEMO)
@@ -461,7 +457,7 @@ export function createDemo(recorded: Recorded, now: () => number = Date.now, ran
   }
 
   return {
-    /** The answer to one API call. `url` is the path with its query. */
+    /** The answer to one API call. */
     answer(method: string, url: string, body?: unknown): DemoAnswer {
       const u = new URL(url, 'http://demo.invalid')
       const path = u.pathname.replace(/^\/api\/(?!v1\/)/, '/api/v1/')

@@ -10,10 +10,7 @@ use std::collections::HashMap;
 impl Db {
     // -- enrichment writes ----------------------------------------------------
 
-    /// Record a Steam store match for a title. With `Some`, the title takes
-    /// the appid (and merges into an existing title with that appid).
-    /// Returns the title id the copies ended up in (a match can merge the
-    /// title into one that already has the appid).
+    /// Record a Steam store match for a title.
     pub fn put_steam_match(&self, title_id: i64, m: Option<(u32, &str, f64)>) -> Result<i64> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -177,7 +174,6 @@ impl Db {
     }
 
     /// Whether Steam lists a Linux build for the app (None = no details yet).
-    /// The title a store copy belongs to now (titles can merge mid-enrich).
     pub fn title_of_copy(&self, game_id: i64) -> Result<Option<i64>> {
         self.with(|c| Ok(c.query_row("SELECT title_id FROM games WHERE id=?1", params![game_id], |r| r.get(0)).optional()?))
     }
@@ -449,8 +445,7 @@ impl Db {
     }
 
     /// Store a title's review summary, vibes and tags, replacing the old ones
-    /// in the same write, so a title never goes without a summary. Empty
-    /// vibes are stored as none.
+    /// in the same write, so a title never goes without a summary.
     pub fn put_digest(&self, title_id: i64, digest: &str, vibes: &str, tags: &ReviewTags, model: &str, version: i64) -> Result<()> {
         let vibes = Some(vibes.trim()).filter(|v| !v.is_empty());
         self.with(|c| {
@@ -522,8 +517,7 @@ impl Db {
         })
     }
 
-    /// Record why a game was put down. `codes` are checked ones
-    /// (`lifecycle::check_reasons`); `source` is where they were given.
+    /// Record why a game was put down.
     pub fn add_stop_reasons(&self, p: PlayerId, title_id: i64, codes: &[String], note: Option<&str>, source: &str) -> Result<()> {
         debug_assert!(crate::lifecycle::REASON_SOURCES.contains(&source));
         self.with(|c| {
@@ -535,10 +529,8 @@ impl Db {
         })
     }
 
-    /// Every time player `p` said a game was put down, newest first, back to the
-    /// latest time every reason was cleared (the Second Chance page's "none
-    /// of these"), which ends what still stands. A backlog verdict's draft
-    /// reads its game reasons from these.
+    /// Every time player `p` said a game was put down, newest first, back to
+    /// the latest time every reason was cleared, which ends what still stands.
     pub fn stop_reason_history(&self, p: PlayerId, title_id: i64) -> Result<Vec<crate::lifecycle::StopReasons>> {
         self.with(|c| {
             let mut st =

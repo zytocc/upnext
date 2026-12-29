@@ -6,9 +6,7 @@ import { ACTION_KEYS, ACTION_KEYS_SAID, ToastContext, type ToastApi, type ToastI
 
 let nextId = 1
 
-/** How long a toast shows. One with a button (an Undo, say) gets as long as
- *  an error, so a keyboard or screen-reader user can reach it, and none
- *  closes while the pointer or the focus is on it. */
+/** How long a toast shows. */
 const SHORT_MS = 4500
 const LONG_MS = 8000
 /** The least a toast shows once the pointer or the focus has left it. */
@@ -93,8 +91,7 @@ function ToastCard({ t, dismiss }: { t: Shown; dismiss: (id: number) => void }) 
   }, [hovered, focused, dismiss, t.id])
 
   // Closed with the focus on it, the toast gives the focus back to where it
-  // was when the toast came, or else to where it came from into the toast,
-  // rather than leaving it on the page's body.
+  // was.
   const entered = useRef<HTMLElement | null>(null)
   const close = () => {
     const back = [t.from, entered.current].find((el) => el?.isConnected && !card.current?.contains(el))
@@ -127,9 +124,8 @@ function ToastCard({ t, dismiss }: { t: Shown; dismiss: (id: number) => void }) 
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium">{t.title}</div>
         {t.detail && <div className="mt-0.5 text-xs text-muted break-words">{t.detail}</div>}
-        {/* Said with the message when the toast comes: the action and its
-            keys, which a screen reader skipped when only the button named it
-            (Orca in Brave read the message alone). */}
+        {/* Said with the message when the toast comes: the action and its keys,
+            which a screen reader skipped when only the button named it. */}
         {t.action && (
           <span className="sr-only">
             {' '}

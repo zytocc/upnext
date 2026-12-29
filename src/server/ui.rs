@@ -1,13 +1,7 @@
-//! The web UI: built into the binary from `web/dist` (rust-embed), or read
-//! from the folder `UPNEXT_STATIC_DIR` names. A path that isn't a file gets
-//! `index.html`, so the UI's own routes (`/settings`, `/later`) load it,
-//! except under `assets/`: a page from before an upgrade asks for scripts
-//! the new build doesn't have, and a 404 tells it so, where `index.html`
-//! would fail as a script of the wrong type.
-//!
-//! Debug builds read `web/dist` from disk on each request, so a fresh
-//! `npm run build` shows up without restarting the server. Release builds
-//! carry it inside, and don't compile without it.
+//! The web UI: built into the binary from `web/dist`, or read from
+//! `UPNEXT_STATIC_DIR`. A path that isn't a file gets `index.html`, except
+//! under `assets/`: a page from before an upgrade asks for old scripts, and
+//! needs the 404. Debug builds read `web/dist` from disk on each request.
 
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
@@ -58,8 +52,7 @@ pub fn missing_asset() -> Response {
 }
 
 /// The licenses and notices of everything built into UpNext, made by
-/// contrib/notices/generate.mjs. Every build carries them, with or without
-/// the web UI, and Settings › About links to them.
+/// contrib/notices/generate.mjs.
 const NOTICES: &str = include_str!("../../THIRD_PARTY_NOTICES.txt");
 
 /// `/third-party-notices.txt`, open to anyone like the UI's own files.
@@ -84,7 +77,6 @@ pub async fn missing_ui() -> Response {
 mod tests {
     use super::*;
 
-    /// Only when `web/dist` is built: the CI job for Rust doesn't build the UI.
     #[tokio::test]
     async fn the_built_in_ui_answers_every_page() {
         if !embedded() {
@@ -114,8 +106,6 @@ mod tests {
         assert_eq!(gone.status(), StatusCode::NOT_FOUND);
     }
 
-    /// The notices name the crates and npm packages built in, and give
-    /// their license texts.
     #[tokio::test]
     async fn the_notices_cover_the_crates_and_the_ui() {
         let page = notices().await;

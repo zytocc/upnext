@@ -28,9 +28,7 @@ export const KIND_LABEL: Record<AiKind, string> = {
   test: 'Tests',
 }
 
-/** The key each API-key backend needs. Such a backend can't run only when
- *  its key is missing, so the UI says so in its own words rather than
- *  showing the server's message, which is written for the command line. */
+/** The key each API-key backend needs. */
 export const BACKEND_KEY: Record<string, { setting: string; env: string }> = {
   'api-key': { setting: 'anthropic_api_key', env: 'ANTHROPIC_API_KEY' },
   'openai-key': { setting: 'openai_key', env: 'OPENAI_API_KEY' },

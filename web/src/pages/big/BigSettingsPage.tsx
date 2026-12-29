@@ -28,10 +28,7 @@ function Row({ name, desc, children }: { name: string; desc?: ReactNode; childre
   )
 }
 
-/** Big screen's Settings, the short list a pad needs: sync, the AI's test,
- *  big screen's own options, Add to Steam on the computer UpNext runs on,
- *  the way back to the full Settings, and in the app window, closing it
- *  (a full-screen window has no title bar to close it from). */
+/** Big screen's Settings, the short list a pad needs. */
 export function BigSettingsPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -109,9 +106,8 @@ export function BigSettingsPage() {
   )
 }
 
-/** Which computer's library the window shows: on
- *  another computer's, the way back to this one's; on this one's, the
- *  computers on the network. Only the app window can switch. */
+/** Which computer's library the window shows: on another computer's, the way
+ * back to this one's; on this one's, the computers on the network. */
 function OtherComputer() {
   const navigate = useNavigate()
   if (!canSwitch()) return null

@@ -502,7 +502,7 @@ fn main() -> Result<()> {
     // would stop every HTTPS client; this starts UpNext again without it.
     upnext::restart_without_unreadable_cert_env();
     // The GOG login window owns the main thread (GUI event loop), so it is
-    // dispatched before the async runtime starts. Spawned by the server.
+    // dispatched before the async runtime starts.
     #[cfg(feature = "desktop")]
     if std::env::args().nth(1).as_deref() == Some("gog-window") {
         return upnext::run_gog_window();

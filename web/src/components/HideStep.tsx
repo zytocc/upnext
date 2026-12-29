@@ -4,9 +4,8 @@ import { HIDDEN_ONLY_HERE, HIDE_CHOICES, hiddenText, usePlayers } from '../lib/p
 import { cx } from '../lib/format'
 import { useHideGame, type Hideable } from './useHideGame'
 
-/** The Mark as… menu's "Hide this game" step: just from me, from
- *  everyone else or from everyone, and Unhide. With one player, hiding is
- *  only from yourself. Hiding isn't Not for me: it teaches nothing. */
+/** The Mark as… menu's "Hide this game" step: just from me, from everyone else
+ * or from everyone, and Unhide. */
 export function HideStep({
   game,
   className,

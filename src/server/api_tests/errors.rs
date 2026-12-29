@@ -1,10 +1,7 @@
-//! Every API error is `{"error": …}`, axum's own refusals included
-//! (B-CORE-3).
+//! Every API error is `{"error": …}`, axum's own refusals included.
 
 use super::*;
 
-/// A path, query or body the route can't read and a method it doesn't take
-/// keep their status and headers and say why as JSON.
 #[tokio::test]
 async fn refusals_before_the_handler_are_json_too() {
     let app = test_app().await;
@@ -43,14 +40,10 @@ async fn refusals_before_the_handler_are_json_too() {
     assert_eq!((resp.status(), resp.headers()[header::CONTENT_TYPE].to_str().unwrap()), (StatusCode::OK, "text/plain; charset=utf-8"));
 }
 
-/// A title's id from the test library.
 async fn title_id(app: &TestApp, name: &str) -> i64 {
     app.get(&format!("/api/games?q={name}")).await["items"][0]["id"].as_i64().unwrap()
 }
 
-/// An internal error's own text (here SQLite's, naming a table) is shown on
-/// this computer, which has the log anyway; another device gets a plain
-/// sentence, and the status stays a 500 (R-CORE-2).
 #[tokio::test]
 async fn an_internal_error_keeps_its_details_on_this_computer() {
     use crate::server::listen::Peer;

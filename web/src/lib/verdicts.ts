@@ -16,9 +16,7 @@ export const SOURCE_WORDS: Record<VerdictSource, string> = {
   no_ending: 'it has no ending',
 }
 
-/** Whether a field shows for these answers: factors only with an answer
- *  on limited time, the stopping note with a stopping point, and what
- *  stopped you only for shelved, stopped and bounced. */
+/** Whether a field shows for these answers. */
 export function fieldShows(f: VerdictField, a: VerdictAnswers): boolean {
   if (f.with && !a[f.with as keyof VerdictAnswers]) return false
   if (f.only_for && !f.only_for.includes(a.outcome ?? '')) return false
@@ -39,9 +37,7 @@ export function shownAnswers(fields: VerdictField[], a: VerdictAnswers): Verdict
   return out
 }
 
-/** Why typed text would be refused, in the form's words, or null: the
- *  contract's own checks (the service runs the same), after the invisible
- *  characters it ignores are taken out. */
+/** Why typed text would be refused, in the form's words, or null. */
 export function textRefusal(contract: VerdictContract, text: string, max: number): string | null {
   if (!text.trim()) return null
   const n = [...text].length

@@ -1,8 +1,6 @@
-// The daily run, the Worker's scheduled handler: release held verdicts
-// nobody reported, delete withdrawn and removed verdicts' answers and text,
-// write the day's snapshot to R2 with its manifest last, delete dated files
-// older than `KEEP_DAYS`, and drop the rate limiter's counters and salts
-// from before today.
+// The daily run: release held verdicts, delete withdrawn ones' answers, write
+// the snapshot with its manifest last, delete files older than `KEEP_DAYS` and
+// drop old counters and salts.
 
 import { LIMITS } from "./contract";
 import type { Env } from "./env";
@@ -47,10 +45,8 @@ function published(r: Row): Published {
   for (const k of ["hours", "clicked", "sessions", "limited_time", "stop_point"] as const) {
     if (r[k] !== null) v[k] = r[k] as string;
   }
-  // A text held or hidden by moderation is left out; the answers stay. So
-  // is one that fails today's text checks, which can be stricter than the
-  // ones it passed when it was sent: UpNext refuses a whole snapshot with
-  // such a text, so one would stop every install's updates.
+  // Leaves out a text that moderation held or that fails today's checks. UpNext
+  // refuses a whole snapshot with such a text.
   if (shown && r.stop_note !== null && checkTyped(r.stop_note, LIMITS.stop_note_chars) === undefined) v.stop_note = r.stop_note;
   if (shown && r.text !== null && checkTyped(r.text, LIMITS.text_chars) === undefined) v.text = r.text;
   return v;

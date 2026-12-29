@@ -1,30 +1,19 @@
-//! Approving a device with one tap on the computer, in
-//! place of typing the six-digit pairing code, which stays as the fallback.
+//! Approving a device with one tap on the computer, in place of typing the
+//! six-digit pairing code.
 //!
-//! 1. The device asks: `POST /api/pair/request` with its name and kind. The
-//!    server keeps the request for two minutes and answers with an id, a
-//!    secret for collecting the answer, and a four-digit match number the
-//!    device shows. Only from a private address: the home network, or a
-//!    client on one that a proxy listed in `trusted_proxies` names (a
-//!    tailnet's, through `tailscale serve`). Through a proxy that isn't
-//!    listed nobody may ask, since anyone could be behind it (Tailscale
-//!    Funnel, a proxy facing the internet). One waiting request per address,
-//!    two per IPv6 /64 and three at most.
-//! 2. The computer shows it: every UpNext window or browser on the computer
-//!    itself asks "A phone called "Pixel 9" wants to use UpNext. It shows
-//!    4821." with Allow and Deny (`GET` and `POST /api/pairing/requests`,
-//!    local-only like making codes). Without a screen, `upnext pair
-//!    requests` and `upnext pair approve 4821`, and a line in the log.
-//! 3. The device collects the answer: `GET /api/pair/request/{id}` with the
-//!    secret in `UpNext-Pair-Secret`, so no other device can collect a
-//!    token meant for it. Allowed, a browser or WebView gets the same
-//!    paired-browser cookie as pairing with a code, and the app window or
-//!    the Android app a token it keeps. Three denials from one address
-//!    make it wait ten minutes.
+//! 1. The device asks: `POST /api/pair/request`. The server keeps the request
+//!    for two minutes and answers with an id, a secret and a four-digit match
+//!    number. Only a private address may ask, or a client on one that a
+//!    listed proxy names: anyone could be behind an unlisted proxy. At most
+//!    one waiting request per address, two per IPv6 /64 and three in all.
+//! 2. The computer shows it with Allow and Deny (`/api/pairing/requests`,
+//!    local-only). Without a screen: `upnext pair requests` and `upnext pair
+//!    approve 4821`.
+//! 3. The device collects the answer with its secret (`GET
+//!    /api/pair/request/{id}`): a cookie for a browser, a token for an app.
+//!    Three denials from one address make it wait ten minutes.
 //!
-//! Nothing is allowed without a person at the computer, and the match
-//! number keeps them from allowing a neighbor's request by mistake. The
-//! request and its answer need no token, like `POST /api/pair`.
+//! The match number keeps people from allowing a neighbor's request.
 
 use super::access::{self, Edge, Https};
 use super::pairing;
@@ -53,9 +42,9 @@ pub const MAX_PER_NETWORK: usize = 2;
 pub const MAX_DENIALS: u8 = 3;
 /// How long it waits then, in seconds.
 pub const DENIED_WAIT: i64 = 600;
-/// Seconds before an address may ask again: a device that asks over and
-/// over (a loop, or someone at a keyboard) can't keep replacing its
-/// request, and the window is asked for attention at most this often.
+/// Seconds before an address may ask again: a device that asks over and over
+/// can't keep replacing its request, and the window is asked for attention at
+/// most this often.
 pub const ASK_EVERY: i64 = 10;
 /// The header a device collects its answer with.
 pub const SECRET_HEADER: &str = "upnext-pair-secret";
@@ -245,13 +234,9 @@ pub struct Asked {
     pub computer_id: String,
 }
 
-/// Where a request came from, as the flood limits count it: an IPv4
-/// address as it is, an IPv6 address by its /64. A device picks new
-/// addresses in its /64 as it likes (privacy addresses), so counted one by
-/// one it could fill every waiting place and ask again and again. Every
-/// device on a home network shares that /64 too, so the request itself,
-/// what replaces it and the denials stay with the full address: two phones
-/// never replace each other's request or inherit each other's denials.
+/// Where a request came from, as the flood limits count it: an IPv6 address by
+/// its /64. Every device at home shares that /64, so replacing a request and
+/// denials go by the full address.
 pub(super) fn network(ip: IpAddr) -> IpAddr {
     match ip {
         IpAddr::V4(_) => ip,
@@ -259,11 +244,8 @@ pub(super) fn network(ip: IpAddr) -> IpAddr {
     }
 }
 
-/// Who is asking, when that's someone on the home network (B-AUTH-2): the
-/// client a listed proxy names, else the peer (this computer in a router
-/// test with none), and the listed proxy it came through. Through a proxy
-/// that isn't listed, the peer is the proxy's address, often loopback, and
-/// the asker could be anyone the proxy lets in, so nobody may ask that way.
+/// Who is asking, when that's someone on the home network: the client a listed
+/// proxy names, else the peer, and the listed proxy it came through.
 fn asker(edge: Option<Extension<Edge>>) -> Result<(IpAddr, Option<IpAddr>), ApiError> {
     let Some(Extension(edge)) = edge else { return Ok((IpAddr::V4(Ipv4Addr::LOCALHOST), None)) };
     if edge.proxied.is_some() && edge.listed.is_none() {
@@ -317,9 +299,8 @@ async fn ask(State(state): State<AppState>, edge: Option<Extension<Edge>>, heade
         if let Some(at) = inner.asked.get(&net) {
             return too_many("a device here asked a moment ago: wait a few seconds before asking again".into(), ASK_EVERY - (t - at));
         }
-        // A device asking again (its app restarted) replaces its request,
-        // which the window already asked about. The total stays at
-        // `MAX_WAITING` whatever the addresses.
+        // A device asking again (its app restarted) replaces its request, which
+        // the window already asked about.
         let replacing = inner.requests.iter().any(|r| r.from == from && r.answer == Answer::Waiting);
         inner.requests.retain(|r| r.from != from);
         if inner.requests.iter().filter(|r| r.network == net).count() >= MAX_PER_NETWORK {
@@ -443,7 +424,6 @@ impl Collected {
     }
 }
 
-/// The device collects the answer.
 #[utoipa::path(get, path = "/pair/request/{id}", tag = "devices", security(()),
     description = "The computer's answer to a request, collected with its secret in the UpNext-Pair-Secret header. \
         Allowed, a request that wanted a cookie gets the paired-browser cookie (as POST /pair does), and one that \
@@ -493,10 +473,6 @@ async fn collect(
     Ok(res)
 }
 
-/// Open the UI with a token: the app window on another computer loads this
-/// first, with its token in `Authorization`, and from then on the page's
-/// own requests carry it as the paired-browser cookie. A webview takes a
-/// header only for the first page it loads.
 #[utoipa::path(get, path = "/pair/open", tag = "devices",
     description = "Set the paired-browser cookie from the token in the Authorization header, then go to the UI (303 to /). \
         What the app window on another computer opens first, since a webview sends a header only with the first page. \
@@ -589,7 +565,6 @@ pub struct AnswerBody {
     pin: Option<String>,
 }
 
-/// Allow or deny a request.
 #[utoipa::path(post, path = "/pairing/requests/{id}", tag = "devices", operation_id = "pairing_request_answer",
     description = "Allow or deny a waiting device. Allowed, it gets a device token of full scope when it collects the \
         answer, bound to `player_id` when one is given (with `pin` when that player has one). Three denials from one address make it wait ten minutes. Only on \

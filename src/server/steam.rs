@@ -64,10 +64,8 @@ pub(super) fn urlenc(s: &str) -> String {
 }
 
 /// Where Steam sends the browser back to: `public_url` when the request was
-/// addressed to it (with its scheme, so a proxy's HTTPS is kept), else the
-/// host the request named, over HTTPS when the request came over the
-/// built-in HTTPS: the sign-in's cookie is `Secure` then, and a browser
-/// sent back over plain HTTP wouldn't send it.
+/// addressed to it, else the host the request named. HTTPS stays HTTPS, since
+/// the sign-in's cookie is `Secure`.
 fn origin_from(headers: &axum::http::HeaderMap, state: &AppState, https: bool) -> String {
     let host = headers
         .get(axum::http::header::HOST)
@@ -80,11 +78,8 @@ fn origin_from(headers: &axum::http::HeaderMap, state: &AppState, https: bool) -
     }
 }
 
-/// A Steam sign-in started here: when, the browser that started it, and
-/// the page it goes back to. The callback only accepts a token it has one
-/// of, once, within ten minutes, from the browser it was given to, so
-/// another page can't hand us a Steam assertion of its own and a state seen
-/// elsewhere is no use there.
+/// A Steam sign-in started here: when, the browser that started it, and the
+/// page it goes back to.
 #[derive(Clone)]
 pub struct SteamSignIn {
     started: std::time::Instant,
@@ -119,16 +114,10 @@ const STEAM_STATE_TTL: std::time::Duration = std::time::Duration::from_secs(600)
 /// The most Steam sign-ins waiting at once, as for GOG's; the oldest goes
 /// first, so whoever may start one can't fill memory with them.
 const STEAM_SIGN_INS_MAX: usize = 16;
-/// Ties a sign-in to the browser that started it. The callback can't ask
-/// for the caller's token: Steam sends the browser back from its own site,
-/// so a paired browser's `SameSite=Strict` cookie stays behind and nothing
-/// else names the caller. This cookie is `SameSite=Lax`, which a top-level
-/// navigation back from Steam carries, and it is no credential: it only
-/// says which browser a state was given to.
+/// Ties a sign-in to the browser that started it.
 const STEAM_BROWSER_COOKIE: &str = "upnext_steam_signin";
 /// Where the browser signs in, and what a genuine assertion names as its
-/// `op_endpoint`. The check_authentication call goes through
-/// `SteamClient::openid_is_valid`, whose host tests can replace.
+/// `op_endpoint`.
 pub(super) const STEAM_OP_ENDPOINT: &str = "https://steamcommunity.com/openid/login";
 
 /// Redirect the browser to Steam's OpenID login.
@@ -248,8 +237,7 @@ async fn steam_sign_in_back(
         return fail("Steam rejected the sign-in assertion");
     }
     // Signing in proves the browser can sign in to that Steam account, not
-    // whose it is here: on a shared computer that may be another player's
-    // login, and an account is whoever linked it first.
+    // whose it is here.
     if let Err(ApiError(_, why)) = accounts::steam_id_free(state, issued.player, &id) {
         return fail(&why);
     }

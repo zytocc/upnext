@@ -27,7 +27,7 @@ function setup(last: PickBatch | null, opts: Parameters<typeof useCurate>[0] = {
   return { ...hook, invalidate }
 }
 
-describe('useCurate (R-WEB-3)', () => {
+describe('useCurate', () => {
   it('forgets a failure that came with a lineup on screen once that lineup is cleared', async () => {
     vi.spyOn(api, 'pick').mockRejectedValue(new ApiError(502, 'the AI took too long'))
     const { result, rerender } = setup(lineup('b1'))

@@ -1,8 +1,6 @@
-//! Review digests: per title, "People say" (a critical look at what the
-//! reviews say: what sets the game apart, what it does well, where it falls
-//! short), "Vibes" (what playing it feels like, in the reviewers' images),
-//! and review tags from the fixed vocabulary in `review_tags`. One model call
-//! writes all three from the same reviews, so they can't disagree.
+//! Review digests: per title, "People say" (a critical look at what the reviews
+//! say: what sets the game apart, what it does well, where it falls short),
+//! "Vibes", and review tags from the fixed vocabulary in `review_tags`.
 
 use crate::ai_usage::{self, Purpose};
 use crate::db::{AiKind, Db, GameView, ReviewText, Status};
@@ -16,10 +14,7 @@ use serde_json::{Value, json};
 pub const BATCH: usize = 8;
 const BATCH_CHARS: usize = 48_000;
 
-/// The version of the prompt and vocabulary. `enrich --with digests` rewrites
-/// every summary written with an older one; summaries from before versions
-/// were recorded count as 1. Bump it whenever the prompt or the vocabulary
-/// changes.
+/// The version of the prompt and vocabulary.
 pub const DIGEST_VERSION: i64 = 4;
 
 /// Reviews per side, how many of the most helpful go in whole, and the
@@ -28,9 +23,7 @@ const POSITIVE: usize = 6;
 const NEGATIVE: usize = 4;
 const WHOLE: usize = 2;
 const REVIEW_CHARS: usize = 600;
-/// A review shorter than this is usually "great game"; when a title has
-/// nothing longer, its reviews down to `MIN_CHARS_THIN` are all there is
-/// ("Very boring game :( pacing is glacial.").
+/// A review shorter than this is usually "great game".
 const MIN_CHARS: usize = 40;
 const MIN_CHARS_THIN: usize = 12;
 /// Caps on what is stored, in case a reply runs away: the digest goes into
@@ -106,12 +99,8 @@ Return JSON only.",
     )
 }
 
-/// Firmer rules for models on the OpenAI-compatible backend (local models
-/// such as Qwen). On a 200-title test for the shared data, Qwen with thinking off kept
-/// the tags close to Sonnet's but ran Vibes long (three in four past 70
-/// words), talked about players and reviewers, and set more scales, more of
-/// them middle values. Sonnet follows the base prompt, so this is added only
-/// there: the base prompt and `DIGEST_VERSION` stay as they are.
+/// Firmer rules for models on the OpenAI-compatible backend (local models such
+/// as Qwen).
 const FIRM: &str = "Firm rules, which come before everything above:
 - The digests list has as many entries as there are games below, each under its game's id. Leave none out, even \
 when its reviews are thin.
@@ -158,10 +147,7 @@ pub fn wanted(g: &GameView) -> bool {
     g.status != Status::NotGame && has_usable_reviews(g)
 }
 
-/// No summary yet, or one from an older prompt. A summary from UpNext's
-/// shared data stays until newer data arrives, whatever its
-/// version, rather than every install writing its own when the prompt
-/// changes.
+/// No summary yet, or one from an older prompt.
 pub fn outdated(g: &GameView) -> bool {
     if g.seed_date.is_some() && g.has_digest {
         return false;
@@ -184,10 +170,8 @@ pub(crate) fn year(posted: i64) -> Option<i32> {
     chrono::DateTime::from_timestamp(posted, 0).map(|d| d.year())
 }
 
-/// The reviews a summary is written from: the most helpful ones with real
-/// text, a few of each side so complaints aren't drowned out. The `WHOLE`
-/// most voted go in whole; the rest are cut at a sentence end near
-/// `REVIEW_CHARS`.
+/// The reviews a summary is written from: the most helpful ones with real text,
+/// a few of each side so complaints aren't drowned out.
 pub fn review_block(g: &GameView) -> String {
     let useful = usable(g);
     let (mut up, mut down): (Vec<_>, Vec<_>) =
@@ -220,8 +204,6 @@ pub fn review_block(g: &GameView) -> String {
 }
 
 /// The request for one batch of titles; `firm` adds the rules in `FIRM`.
-/// At low effort: Haiku 5.5 thinks at medium by default, and on a batch of
-/// 8 that could spend all of `max_tokens` thinking and write nothing.
 pub fn request(chunk: &[GameView], model: Option<String>, firm: bool) -> LlmRequest {
     let mut user = String::from("Write the vibes, digest and tags for each game below.\n\n");
     for g in chunk {
@@ -263,10 +245,8 @@ pub fn batch_sizes(lengths: impl IntoIterator<Item = usize>) -> Vec<usize> {
     out
 }
 
-/// Whether a summary's text holds nothing: empty, too short to say
-/// anything, or a word a model wrote where the text belongs. With the
-/// schema's keys out of order, models wrote "placeholder" and "x" and the
-/// app saved them.
+/// Whether a summary's text holds nothing: empty, too short to say anything, or
+/// a word a model wrote where the text belongs.
 pub(crate) fn stand_in(text: &str) -> bool {
     let word = text.trim().trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
     word.chars().count() < 3 || matches!(word.as_str(), "placeholder" | "tbd" | "todo" | "n/a" | "none" | "null" | "empty" | "lorem ipsum")
@@ -282,15 +262,13 @@ pub struct Written {
     pub missing: Vec<i64>,
 }
 
-/// Generate digests, vibes and review tags for `titles` (each must have
-/// review texts). A reply item that is unusable is skipped; the rest are
-/// stored, and the titles without one are listed as missing.
+/// Generate digests, vibes and review tags for `titles` (each must have review
+/// texts).
 pub async fn generate(db: &Db, llm: &dyn LlmBackend, model: Option<String>, titles: &[GameView]) -> Result<Written> {
     generate_with(db, llm, model, titles, None).await
 }
 
-/// [`generate`], with `note` after the instructions. The shared data's build
-/// uses it to ask again for summaries that copied a review.
+/// [`generate`], with `note` after the instructions.
 pub async fn generate_with(
     db: &Db,
     llm: &dyn LlmBackend,
@@ -479,7 +457,6 @@ mod tests {
         assert_eq!(firm.schema, base.schema);
     }
 
-    /// One call per batch, each recorded with the titles it covered.
     #[tokio::test]
     async fn each_batch_is_recorded() {
         let (_dir, db) = db_with_two_games();
@@ -559,9 +536,6 @@ mod tests {
         assert!(written.missing.is_empty());
     }
 
-    /// With the schema's keys out of order, models wrote "placeholder" or
-    /// "x" where the summary belongs: such a digest isn't stored, the
-    /// title is missing, and placeholder vibes are left out.
     #[tokio::test]
     async fn a_placeholder_is_not_a_summary() {
         let (_dir, db) = db_with_two_games();
@@ -599,8 +573,6 @@ mod tests {
         }
     }
 
-    /// Summaries saved as placeholders before the fix are taken out, so the
-    /// summaries job writes them again; real ones stay.
     #[test]
     fn saved_placeholders_are_written_again() {
         let (_dir, db) = db_with_two_games();
@@ -614,14 +586,11 @@ mod tests {
         assert_eq!(db.remove_digests_where(stand_in).unwrap(), 0);
     }
 
-    /// Review summaries ask for low effort.
     #[test]
     fn summaries_ask_for_low_effort() {
         assert_eq!(request(&games(), None, false).effort, Some("low"));
     }
 
-    /// A current summary with more scales than the cap was written before
-    /// it, and is rewritten.
     #[test]
     fn a_summary_over_the_scale_cap_is_outdated() {
         let (_dir, db) = db_with_two_games();
@@ -639,8 +608,6 @@ mod tests {
         assert!(outdated(titles[1].id));
     }
 
-    /// Seen with GPT-6-Luna on 2026-10-01: one title of eight had no
-    /// summary in the reply. It's listed, so the job can count it failed.
     #[tokio::test]
     async fn a_title_left_out_of_the_reply_is_missing() {
         let (_dir, db) = db_with_two_games();

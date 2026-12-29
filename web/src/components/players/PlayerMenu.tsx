@@ -6,9 +6,7 @@ import type { Player } from '../../types'
 import { useMenu } from '../useMenu'
 import { PlayerDisc } from './PlayerDisc'
 
-/** The top bar's player, with two or more players: their color
- *  and name, opening a small menu with their profile, the other players and
- *  Settings › Players. A device bound to one player can't switch. */
+/** The top bar's player, with two or more players. */
 export function PlayerMenu({ className }: { className?: string }) {
   const navigate = useNavigate()
   const { current, others, bound } = usePlayers()

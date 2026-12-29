@@ -1,18 +1,11 @@
-//! Roll the dice: one game off your radar, drawn at random, with no
-//! AI call. It answers "what have I forgotten I own?", where Curate answers
-//! "what fits tonight?".
+//! Roll the dice: one game off your radar, drawn at random with no AI call.
 //!
-//! **Off your radar** is a game picks may offer that you haven't started,
-//! or that you last played (or marked) over a year ago: tried and left,
-//! shelved, or abandoned and still owed its second chance. Endless games
-//! and staples you play now and then are on your radar by definition, so
-//! they never come up; neither does anything picks leave out (Playing, Beat
-//! it, Not for me, your hard nos).
+//! **Off your radar** is a game picks may offer that you haven't started, or
+//! last played over a year ago. Endless games and staples never come up.
 //!
-//! **The draw** leaves out the games turned down in this lineup, the last
-//! few lineups' picks (unless nothing else is left), and, on Linux, games
-//! ProtonDB says don't run. It keeps the lineup's rules: one game per
-//! series and one second chance. Every eligible game has the same chance.
+//! **The draw** leaves out the games turned down in this lineup, the last few
+//! lineups' picks (unless nothing else is left) and, on Linux, games ProtonDB
+//! says don't run. Every eligible game has the same chance.
 
 use super::Member;
 use crate::db::{GameView, Pick, Status};
@@ -80,9 +73,8 @@ fn shuffled(mut games: Vec<&GameView>, seed: u64) -> Vec<&GameView> {
     games
 }
 
-/// Draws `input.count` picks, then `input.spares` spares, from the games
-/// the mode's lens allows (`input.pool()`), in a random order from
-/// `input.seed`. `screen` is what the lineup already holds.
+/// Draws `input.count` picks, then `input.spares` spares, from the games the
+/// mode's lens allows (`input.pool()`), in a random order from `input.seed`.
 pub fn draw(input: &PromptInput, mut screen: Screen) -> Drawn {
     let runs = |g: &GameView| !(input.linux && g.linux.as_deref() == Some("borked"));
     let pool: Vec<&GameView> = input.pool().into_iter().filter(|g| !input.off_limits(g) && runs(g)).collect();

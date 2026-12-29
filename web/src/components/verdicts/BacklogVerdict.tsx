@@ -9,11 +9,8 @@ import { CommunityVerdicts } from './CommunityVerdicts'
 import { keys, useSettings } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
-/** The game page's "Backlog verdicts": what other players say
- *  (`CommunityVerdicts`), then your own verdict about the game, with Write,
- *  Edit, Update or Take down, and after a mark that ends something, one
- *  line offering it. Never a pop-up: the form and the
- *  consent screen open in place. */
+/** The game page's "Backlog verdicts". Never a pop-up: the form and the consent
+ * screen open in place. */
 export function BacklogVerdict({ game, offer, onOfferDone }: { game: GameView; offer?: boolean; onOfferDone?: () => void }) {
   const qc = useQueryClient()
   const form = useQuery({ queryKey: ['verdict', game.id], queryFn: () => api.verdictForm(game.id), staleTime: 30_000 })
@@ -312,7 +309,7 @@ export function VerdictEditor({ form, onClose }: { form: VerdictForm; onClose: (
 }
 
 /** "Your verdict will be public.": shown before the first verdict leaves the
- *  computer, and again when its words change. Only Publish sends anything. */
+ * computer, and again when its words change. */
 export function ConsentScreen({
   consent,
   busy,

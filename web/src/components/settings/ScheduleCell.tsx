@@ -8,8 +8,8 @@ const KEEP = [1, 2, 3, 4, 5, 6, 8, 10, 12, 26, 52]
 /** Titles an AI job's run takes at most: a big first run in parts. */
 const LIMITS = [0, 100, 200, 300, 500, 1000]
 
-/** A task's schedule as a sentence of menus: when it runs, backups kept,
- *  and how many titles an AI job's run takes. The setup wizard uses it too. */
+/** A task's schedule as a sentence of menus: when it runs, backups kept, and
+ * how many titles an AI job's run takes. */
 export function ScheduleCell({
   row,
   rows,

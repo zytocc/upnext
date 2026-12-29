@@ -98,7 +98,6 @@ export const CHIP_OFF = 'border-line-strong text-ink hover:bg-raised'
 export const DIARY_SENTENCE =
   'Once an hour UpNext asks Steam what you’ve played, and learns when you play, for how long and with whom.'
 
-/** The diary's state in words. */
 export function diaryText(d: DiaryState): string {
   if (!d.on) {
     return d.rows + d.launches

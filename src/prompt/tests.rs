@@ -225,9 +225,9 @@ fn wished(id: i64, name: &str, tags: &[&str], pct: i64) -> crate::db::WishGame {
     }
 }
 
-/// With the wishlist on: its games after the request, best fits first
-/// (none turned down), the rules for a wishlisted pick and a suggestion,
-/// and both in the schema. The prefix, which the cache keeps, is the same.
+/// With the wishlist on: its games after the request, best fits first (none
+/// turned down), the rules for a wishlisted pick and a suggestion, and both in
+/// the schema.
 #[test]
 fn wishlist_snapshot() {
     let (_dir, games) = library();
@@ -361,10 +361,6 @@ fn budgets_and_words_are_read_as_people_write_them() {
     assert!(starts_a_word("online co-op", "co-op"));
 }
 
-/// The words asking for something familiar or for second chances are
-/// matched as words, not inside others: "something unusual" isn't a wish
-/// for something familiar, so on the mock library the played staples and
-/// endless games stay held back for it, as for any other request.
 #[test]
 fn familiar_and_second_chance_words_are_whole_words() {
     for (request, asks) in [
@@ -453,9 +449,6 @@ fn rerolls_keep_the_cacheable_prefix() {
     assert!(third.user.contains(&format!("## What I said about some of these in earlier lineups\n- #{celeste} Celeste: too hard\n")));
 }
 
-/// A reason for turning games down, and a word kept from before words
-/// were made one line, stay on their own line: neither adds a section
-/// to the prompt (B-AI-8).
 #[test]
 fn what_was_typed_stays_on_its_line() {
     let (_dir, mut games) = library();
@@ -503,9 +496,7 @@ const SATURDAY: i64 = 1_791_028_800;
 /// Wednesday 2026-09-30, noon UTC: a weeknight in every time zone.
 const WEDNESDAY: i64 = SATURDAY - 3 * 86_400;
 
-/// A profile on the test library: Hollow Knight a favorite for its
-/// exploration, cozy games liked, hard games disliked, action games and
-/// jump scares hard nos, a drift pattern, and the weekend's habits.
+/// A profile on the test library.
 fn profile(games: &[GameView]) -> crate::taste::Profile {
     let id = |name: &str| games.iter().find(|g| g.name == name).unwrap().id;
     let rows = vec![
@@ -577,10 +568,6 @@ fn likes_dislikes_patterns_and_favourites_move_the_ranking() {
     assert!(!with.explain(game("Hollow Knight")).counted(Factor::Favourites), "not like itself");
 }
 
-/// Your ratings of games as picks read them: About me lists
-/// the high and low ones, a rated candidate says so on its line, and
-/// they move the ranking. A game you rated highly counts like a
-/// favorite, one you rated low softly against games like it.
 #[test]
 fn game_ratings_reach_about_me_the_lines_and_the_ranking() {
     let (_dir, mut games) = library();
@@ -628,9 +615,6 @@ fn game_ratings_reach_about_me_the_lines_and_the_ranking() {
     assert_eq!((low.points(Factor::RatedLow), low.counted(Factor::RatedHigh)), (-6.0, false));
 }
 
-/// A pick's rating goes with the request for 90 days: "How
-/// recent picks landed" lists them, newest first, and a game rated not
-/// a fit lately is held back in the ranking.
 #[test]
 fn pick_ratings_go_with_the_request() {
     let (_dir, mut games) = library();
@@ -684,9 +668,6 @@ fn the_usual_session_stands_in_for_a_budget() {
     assert!(built.prefix.contains("Now it's a weeknight, when my sessions usually run 45 minutes"), "{}", built.prefix);
 }
 
-/// A routine: its length is the budget ahead of the habits', who
-/// it's with and what it's on move games by what their tags and store
-/// categories say, and the prompt says it in "This session".
 #[test]
 fn a_routine_steers_the_budget_the_ranking_and_the_prompt() {
     use crate::taste::routine::{Input, Place, Routine, Who};
@@ -756,10 +737,6 @@ fn a_routine_steers_the_budget_the_ranking_and_the_prompt() {
     assert!(!without.user.contains("This session") && !without.system.contains("This session"));
 }
 
-/// A request from big screen is on a controller: it counts
-/// how well each game plays on one, as a routine on a controller does,
-/// and the request says so once. A routine that names its own input
-/// outweighs it.
 #[test]
 fn a_request_on_a_controller_counts_like_a_routine_on_one() {
     use crate::taste::routine::{Input, Routine};
@@ -801,8 +778,6 @@ fn a_request_on_a_controller_counts_like_a_routine_on_one() {
     assert!(!build(&input(&games, "")).user.contains(LINE));
 }
 
-/// The play diary fills in what you haven't said, and says it's from the
-/// diary; what you said wins.
 #[test]
 fn the_play_diary_fills_in_unstated_habits() {
     use crate::taste::diary::{Habits, Multiplayer, Sessions};

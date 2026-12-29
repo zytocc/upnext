@@ -1,16 +1,8 @@
-//! The AI providers' list prices, read from their own pricing pages, with
-//! the date they were read. A call's tokens times its model's price is what
-//! it costs at list prices: money spent with an API key or a hosted
-//! provider, and on a subscription what the same call would cost on the
-//! API. Anthropic's prices fall back to a list built in here when the page
-//! can't be read; the others have no fallback, so their calls show no money.
-//!
-//! Anthropic and OpenAI publish their pricing pages as markdown (the page's
-//! address with `.md`), with a table per kind of price. OpenRouter lists
-//! every model's price in its models API. OpenRouter also lists other
-//! providers' models, but its prices for them can differ from the
-//! provider's own page (on 2026-09-30 it listed `openai/gpt-5.6-sol` at
-//! half OpenAI's price), so it is used only for calls made through it.
+//! The AI providers' list prices, read from their own pricing pages, with the
+//! date they were read. Anthropic's fall back to a list built in here; the
+//! others have no fallback, so their calls show no money. OpenRouter's prices
+//! can differ from the provider's own, so they're used only for calls made
+//! through it.
 
 use crate::db::Db;
 use crate::llm::Usage;
@@ -119,12 +111,11 @@ impl Price {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PriceList {
     pub provider: Provider,
-    /// When they were read from the provider's page. None for the list
-    /// built in here, which was checked on `BUILT_IN_CHECKED`.
+    /// When they were read from the provider's page.
     pub fetched_at: Option<i64>,
     pub models: BTreeMap<String, Price>,
-    /// OpenAI's Flex prices, for calls that ran at Flex (half the standard
-    /// ones for the GPT-6 models). Empty for the other providers.
+    /// OpenAI's Flex prices, for calls that ran at Flex (half the standard ones
+    /// for the GPT-6 models).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub flex: BTreeMap<String, Price>,
 }
@@ -143,7 +134,6 @@ fn lookup(prices: &BTreeMap<String, Price>, model: &str) -> Option<Price> {
 }
 
 impl PriceList {
-    /// A model's standard price.
     pub fn get(&self, model: &str) -> Option<Price> {
         lookup(&self.models, model)
     }
@@ -167,9 +157,8 @@ impl PriceList {
 /// When the built-in list was checked against Anthropic's page.
 pub const BUILT_IN_CHECKED: &str = "2026-10-09";
 
-/// Anthropic's list prices on `BUILT_IN_CHECKED`, for when the page can't
-/// be read: (id, input, output, cache read). Cache writes follow the rule.
-/// Claude Haiku 5.5 at its price for prompts up to 100,000 tokens.
+/// Anthropic's list prices on `BUILT_IN_CHECKED`, for when the page can't be
+/// read: (id, input, output, cache read).
 const BUILT_IN: [(&str, f64, f64, f64); 16] = [
     ("claude-fable-5-1", 10.0, 50.0, 0.25),
     ("claude-mythos-5-1", 10.0, 50.0, 0.25),
@@ -242,11 +231,9 @@ fn model_name(cell: &str) -> &str {
     cell.split(" (").next().unwrap_or(cell).trim()
 }
 
-/// Anthropic's page: the first table under "Model pricing", one row per
-/// model by its name ("Claude Sonnet 5.5"), which becomes its id
-/// ("claude-sonnet-5-5"). A model priced by prompt length has a row per
-/// length, the shortest first (Claude Haiku 5.5: up to 100,000 tokens, then
-/// over); the first is kept, since UpNext's prompts are far shorter.
+/// Anthropic's page: the first table under "Model pricing", one row per model
+/// by its name ("Claude Sonnet 5.5"), which becomes its id
+/// ("claude-sonnet-5-5").
 fn parse_anthropic(md: &str) -> Result<BTreeMap<String, Price>> {
     let mut lines = md.lines().skip_while(|l| l.trim() != "## Model pricing");
     lines.next().context("no \"Model pricing\" section")?;
@@ -272,8 +259,7 @@ fn parse_openai(md: &str) -> Result<BTreeMap<String, Price>> {
     openai_table(md, "Standard")
 }
 
-/// The Flex prices, from the table under "Flex pricing data". A page
-/// without one leaves Flex calls at the standard prices.
+/// The Flex prices, from the table under "Flex pricing data".
 fn parse_openai_flex(md: &str) -> BTreeMap<String, Price> {
     openai_table(md, "Flex").unwrap_or_else(|e| {
         tracing::warn!("OpenAI's Flex prices: {e:#}");
@@ -364,10 +350,7 @@ pub fn current(db: &Db, provider: Provider) -> PriceList {
         .unwrap_or_else(|| built_in(provider))
 }
 
-/// Read a provider's prices from its page and keep them. When that fails,
-/// the prices in use stay as they were and the error is kept to show.
-/// `base` stands in for the providers' hosts (`Clients::base_url`): the
-/// page is then `{base}/prices/{provider}`.
+/// Read a provider's prices from its page and keep them.
 pub async fn refresh(db: &Db, http: &reqwest::Client, provider: Provider, base: Option<&str>) -> Result<PriceList> {
     let url = match base {
         Some(b) => format!("{}/prices/{}", b.trim_end_matches('/'), provider.as_str()),
@@ -402,8 +385,8 @@ async fn fetch(http: &reqwest::Client, provider: Provider, url: &str) -> Result<
     Ok((models, flex))
 }
 
-/// Read the prices again when they are a week old, or were never read,
-/// unless a try failed in the last day. Errors are kept, not returned.
+/// Read the prices again when they are a week old, or were never read, unless a
+/// try failed in the last day.
 pub async fn refresh_if_stale(db: &Db, http: &reqwest::Client, provider: Provider, base: Option<&str>) {
     let now = crate::db::now();
     let fetched = current(db, provider).fetched_at;
@@ -467,9 +450,8 @@ mod tests {
         }
     }
 
-    /// A trimmed capture of the page on 2026-09-30 (with 2026-10-09's
-    /// Haiku 5.5 and Sonnet 5.5 rows), with the batch table after it, which
-    /// must not be read.
+    /// A trimmed capture of the page on 2026-09-30, with the batch table after
+    /// it, which must not be read.
     #[test]
     fn anthropics_page() {
         let models = parse_anthropic(&fixture("prices/anthropic_pricing.md")).unwrap();
@@ -537,8 +519,6 @@ mod tests {
         assert!(parse_openrouter("<html>").is_err());
     }
 
-    /// The Claude CLI's own figure for a real call agrees with this one: the
-    /// call wrote its 884 cached tokens for an hour.
     #[test]
     fn a_call_costs_what_the_cli_says() {
         let envelope = crate::testutil::fixture_json("llm/claude_cli_success.json");
@@ -573,8 +553,6 @@ mod tests {
         assert_eq!(Provider::for_base_url("https://api.groq.com/openai/v1"), None, "no prices UpNext can read");
     }
 
-    /// Prices read from a mock page are kept with their date; a page that
-    /// changed leaves them as they were and keeps the error.
     #[tokio::test]
     async fn read_kept_and_kept_on_failure() {
         let dir = tempfile::tempdir().unwrap();

@@ -8,9 +8,8 @@ import { useToast } from '../useToast'
 import { Row } from './parts'
 import { errorText } from '../../lib/errors'
 
-/** UpNext's shared game data: People say, Vibes and tags for popular
- *  games, applied without fetching reviews or asking the AI. Apply it from the
- *  data server, another address or a file; see what's applied; stop using it. */
+/** UpNext's shared game data: People say, Vibes and tags for popular games,
+ * applied without fetching reviews or asking the AI. */
 export function SharedDataRow() {
   const qc = useQueryClient()
   const toast = useToast()

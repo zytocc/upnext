@@ -1,5 +1,5 @@
 //! Title grouping, merge, split and Steam-match behavior, against a real
-//! (temporary) database. Several cases are regressions found while grouping was built.
+//! (temporary) database.
 
 use super::*;
 use crate::db::PlayerId;
@@ -79,9 +79,6 @@ fn copies_group_by_appid_exact_name_and_edition() {
     assert_eq!(edition.as_deref(), Some("Ultimate Edition"));
 }
 
-/// A remaster is an edition of the same title: its copy groups with the
-/// original's, the title takes the plain name whichever copy came first, and
-/// the title lists the edition.
 #[test]
 fn a_remaster_is_an_edition_of_the_original_title() {
     let (_d, db) = open();
@@ -267,9 +264,6 @@ fn prune_drops_lax_matches_only() {
     assert_eq!(view_of(&db, "epic:e2").appid, Some(870780), "an edition of the same game keeps its match");
 }
 
-/// The code-health review's B-STORES-3, the prune part: a Steam match kept from before
-/// is judged with the score the store lookup uses, so "Hades" matched to
-/// "Hades 2" (0.87) or "Final Fantasy VII" to VIII (0.94) is dropped.
 #[test]
 fn prune_judges_known_pairs_as_the_lookup_does() {
     for (query, listed, same) in crate::names::KNOWN_PAIRS {
@@ -281,9 +275,6 @@ fn prune_judges_known_pairs_as_the_lookup_does() {
     }
 }
 
-/// The first title named in a merge survives with
-/// its own name, appid, status, note, ending switch and Play later, even
-/// when the other title has more copies, and a split afterwards leaves it so.
 #[test]
 fn the_first_title_wins_a_merge() {
     let (_d, db) = open();
@@ -336,8 +327,6 @@ fn the_first_title_wins_a_merge() {
     assert_eq!(rest.id, mhw, "the title stays with the copies still merged");
 }
 
-/// A split Steam copy takes back the play diary's readings of its own
-/// account and appid; launches name only the title, so they stay.
 #[test]
 fn a_split_steam_copy_takes_its_own_diary_readings() {
     let (_d, db) = open();
@@ -434,10 +423,6 @@ fn a_split_steam_copy_leaves_another_accounts_readings_of_the_same_appid() {
     assert_eq!(diary(&db, alpha), [sams], "and leaves the other account's, of the same appid");
 }
 
-/// Schema v36: splitting a merged-in copy back out gives its new title what
-/// its first title had before the merge (each player's status and note,
-/// rating, Play later and hide, and the ending switch), while the survivor
-/// keeps its own. Merging and splitting again works the same way.
 #[test]
 fn a_split_gives_back_what_a_merge_folded_away() {
     let (_d, db) = open();

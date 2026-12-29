@@ -1,6 +1,5 @@
-//! The GOG account: whether it's connected, signing in with the code from
-//! GOG's redirect or in the native window, and disconnecting. A browser on
-//! another device signs in through `gog_link` instead.
+//! The GOG account: whether it's connected, signing in with the code from GOG's
+//! redirect or in the native window, and disconnecting.
 
 use super::players::Me;
 use super::{ApiError, ApiResult, AppState};

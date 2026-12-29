@@ -1,9 +1,8 @@
 import type { components, operations } from './generated/api'
 
 // API types come from the generated file (docs/openapi.json, `npm run gen:api`)
-// where it says exactly what these said. The rest stay hand-written because
-// the document is looser than the UI needs: an `Option` field is optional
-// there (`x?: T | null`), and a store or launcher is a plain string.
+// where it says exactly what these said. The rest stay hand-written because the
+// document is looser than the UI needs.
 
 /** In the order the library sorts by status (schema v18). */
 export type Status = components['schemas']['Status']
@@ -108,7 +107,7 @@ export interface WishlistEntry {
   appid: number
   name: string
   source: WishSource
-  /** Why it's suggested: your history with its series. Null for Steam's and ones you added. */
+  /** Why it's suggested: your history with its series. */
   reason: string | null
   state: WishState
   /** On your Steam wishlist now. */
@@ -136,7 +135,7 @@ export interface WishlistEntry {
   tags: string[]
 }
 
-/** GET /api/wishlist. With the wishlist off, `enabled` is false and everything else is empty. */
+/** GET /api/wishlist. */
 export interface WishlistResponse {
   enabled: boolean
   suggested: WishlistEntry[]
@@ -261,7 +260,7 @@ export interface ReviewVocabulary {
 }
 
 export interface GameView {
-  /** Title id (stable across stores). Per-store rows live in `copies[].game_id`. */
+  /** Title id (stable across stores). */
   id: number
   /** Preferred copy's source/launcher (installed first, then Steam, GOG, Epic, Amazon). */
   source: Source
@@ -349,10 +348,9 @@ export interface GameView {
   gog_rating_count: number | null
   igdb_rating: number | null
   igdb_rating_count: number | null
-  /** RAWG user rating 0..5. */
   rawg_rating: number | null
   rawg_ratings_count: number | null
-  /** Source pages. RAWG's free tier requires a visible backlink wherever its data is shown. */
+  /** Source pages. */
   rawg_url: string | null
   pcgw_url: string | null
   wikidata_url: string | null
@@ -541,8 +539,7 @@ export interface GamesResponse {
   items: GameView[]
 }
 
-/** What was done with a pick on its card. `same_problem`: taken off by the
- *  same "It's too ___" call as another pick. */
+/** What was done with a pick on its card. */
 export type FeedbackAction = components['schemas']['FeedbackAction']
 
 export interface PickFeedback {
@@ -609,8 +606,7 @@ export interface WishGame {
   hltb_main: number | null
 }
 
-/** A wishlisted game you don't own standing in for a pick: `id` is
- *  minus its wishlist entry's id, and "Switch with owned game" puts `alternate` in its slot. */
+/** A wishlisted game you don't own standing in for a pick. */
 export interface WishlistedPick extends PickBase {
   owned: false
   game: null
@@ -636,11 +632,9 @@ interface Lineup {
   removed: Pick[]
   /** Picked without AI, from UpNext's own ranking: what it was ranked by, in plain words. Null when the AI picked. */
   ranked_by: string[] | null
-  /** The discovery mode it was picked in, or null. */
   mode?: PickMode | null
   /** A game you don't own, right down your alley, or null. */
   suggestion?: Suggestion | null
-  /** The routine it was picked for, as it was then, or null. */
   routine?: Routine | null
 }
 
@@ -722,11 +716,8 @@ export type TaskId =
   | 'backup'
   | 'verdicts'
 
-/**
- * What a sync reads: each library on or off by id (the ids come from
- * `GET /api/sync/sources`; a missing id is on), plus the Galaxy database to
- * read and whether to force the local Steam client.
- */
+/** What a sync reads: each library on or off by id, plus the Galaxy database to
+ * read and whether to force the local Steam client. */
 export interface SyncOptions {
   [library: string]: boolean | string | null | undefined
   steam_local?: boolean
@@ -786,7 +777,7 @@ export interface LaneProgress {
   retry_at: number | null
 }
 
-/** Tokens of one AI call or of several added up. `input_tokens` is all of the input. */
+/** Tokens of one AI call or of several added up. */
 export interface Usage {
   input_tokens: number
   output_tokens: number
@@ -804,7 +795,7 @@ export interface JobAiUsage extends Usage {
   cost_usd: number | null
   /** At list prices, charged or not. */
   api_usd: number | null
-  /** What the Claude CLI said its calls would cost on the API. Kept, not shown. */
+  /** What the Claude CLI said its calls would cost on the API. */
   would_cost_usd: number | null
   items: number
   duration_ms: number
@@ -914,7 +905,7 @@ export interface ScheduleChange {
 export type SetupInfo = components['schemas']['Setup']
 /** A GOG sign-in started for the "Send to UpNext" bookmark. */
 export type GogBrowserLogin = components['schemas']['GogBrowserLogin']
-/** This install's key for the "Send to UpNext" bookmark (security review L10). */
+/** This install's key for the "Send to UpNext" bookmark. */
 export type GogBookmarkKey = components['schemas']['GogBookmark']
 export type SetupState = components['schemas']['SetupState']
 /** What "Restart setup" clears first. */
@@ -1086,11 +1077,7 @@ export interface Settings {
   /** The address other devices use, normalized: "http://den.lan:8787". */
   public_url: string | null
   public_url_source: SettingSource
-  /** What the server listens on now; other_devices when it's beyond
-   *  loopback, https when a certificate is loaded, error when the last
-   *  change didn't take, forced when UPNEXT_HOST (a container) decides;
-   *  this_computer when the asker is the computer UpNext runs on;
-   *  container in UpNext's container image, where nobody is. */
+  /** What the server listens on now. */
   listen: {
     host: string
     port: number
@@ -1111,10 +1098,8 @@ export interface Settings {
   /** HTTPS on the same port: a certificate (PEM) and its key, files on the server. */
   tls_cert: string | null
   tls_key: string | null
-  /** Signing in with an identity provider: set only on
-   *  the computer UpNext runs on, or in its environment. The secret is
-   *  write-only; `oidc_redirect_uri` is the address to register at the
-   *  provider, null without `public_url`. */
+  /** Signing in with an identity provider: set only on the computer UpNext runs
+   * on, or in its environment. */
   oidc_issuer: string | null
   oidc_issuer_source: SettingSource
   oidc_client_id: string | null
@@ -1173,7 +1158,7 @@ export interface ApiToken {
   hint: string
   created_at: number
   last_used_at: number | null
-  /** The player it is bound to: it acts for them alone. Null for one that isn't. */
+  /** The player it is bound to: it acts for them alone. */
   player_id?: number | null
 }
 
@@ -1224,7 +1209,7 @@ export interface AiTotals extends Usage {
   cost_usd: number | null
   /** All of them at list prices, charged or not; what wasn't charged is this less `cost_usd`. */
   api_usd: number | null
-  /** What the Claude CLI said its calls would cost on the API. Kept, not shown. */
+  /** What the Claude CLI said its calls would cost on the API. */
   would_cost_usd: number | null
   /** Titles or series the calls that worked covered. */
   items: number
@@ -1268,7 +1253,6 @@ export interface AiUsageSummary {
   by_account?: AccountUsage[]
 }
 
-/** One AI account's calls in AI usage. */
 export interface AccountUsage extends AiTotals {
   /** Null only for calls from before there was any AI account. */
   ai_account_id: number | null
@@ -1281,7 +1265,6 @@ export interface AccountUsage extends AiTotals {
   this_computer: boolean
 }
 
-/** One player's calls in AI usage. */
 export interface PlayerUsage extends AiTotals {
   player_id: number | null
   /** Their name, or "The library" for the library's jobs. */
@@ -1549,7 +1532,7 @@ export interface CopilotModel {
   description: string
 }
 
-/** GET /api/llm/copilot: the Copilot CLI and the models Settings offers. Its sign-in shows only on Test. */
+/** GET /api/llm/copilot: the Copilot CLI and the models Settings offers. */
 export interface CopilotStatus {
   installed: boolean
   version: string | null
@@ -1570,11 +1553,7 @@ export interface OpenAiKeyStatus {
   models_error: string | null
 }
 
-/**
- * Why a backup was made, from its name: the backup job's rotating copies,
- * one made by hand (kept until deleted), or one UpNext made before an
- * upgrade, a restore or an import.
- */
+/** Why a backup was made, from its name. */
 export type BackupKind = 'scheduled' | 'manual' | 'upgrade' | 'restore' | 'import'
 
 /** One backup in the backups folder, from `GET /api/backups`. */

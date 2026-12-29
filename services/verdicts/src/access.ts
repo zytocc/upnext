@@ -1,8 +1,5 @@
-// Cloudflare Access in front of `/admin`. Access signs in moderators (with
-// GitHub or a one-time email code) and adds a signed token to every request
-// it lets through; the Worker checks that token itself, so a missing or
-// misconfigured Access application leaves the admin pages closed rather
-// than open. Cloudflare's guide: "Validate JWTs" in the Cloudflare One docs.
+// Cloudflare Access in front of `/admin`. Access signs in moderators and adds a
+// signed token to every request it lets through.
 
 import type { Env } from "./env";
 

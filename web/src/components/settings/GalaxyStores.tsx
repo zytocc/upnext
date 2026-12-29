@@ -4,9 +4,7 @@ import type { SaveFn } from './useSettingsSave'
 import { plural } from '../../lib/format'
 
 /** The stores a Galaxy sync has brought games from, each one kept unless
- *  unticked here (`galaxy_skip`). Galaxy reaches the other stores through
- *  plugins that can disconnect or disappear, and it calls unlinked ones
- *  connected too, so when Galaxy last added a game is shown instead. */
+ * unticked here (`galaxy_skip`). */
 export function GalaxyStoresRow({ s, save }: { s: Settings; save: SaveFn }) {
   const seen = s.galaxy_integrations ?? []
   const others = seen.filter((i) => i.platform !== 'gog')

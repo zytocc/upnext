@@ -1,6 +1,4 @@
-//! `sync`, `enrich` and `backup`, with a progress bar. They run as jobs the
-//! UI can see and cancel, like the ones it starts itself, and count as the
-//! scheduled task whose work they do.
+//! `sync`, `enrich` and `backup`, with a progress bar.
 
 use super::format::{green, red, trunc};
 use super::open_library_db;
@@ -69,8 +67,7 @@ impl ProgressSink for BarSink {
     }
 }
 
-/// Claim the job slot for this terminal, with a progress bar. Refused, with
-/// what's running, when the server or another terminal runs a job.
+/// Claim the job slot for this terminal, with a progress bar.
 pub(super) fn begin(db: &Arc<Db>, cfg: &Config, kind: &JobKind) -> Result<(Arc<LiveJob>, ProgressBar)> {
     match try_begin(db, cfg, kind)? {
         Ok(started) => Ok(started),
@@ -98,10 +95,8 @@ fn try_begin(db: &Arc<Db>, cfg: &Config, kind: &JobKind) -> Result<std::result::
 /// How often a sync that waits looks again.
 const WAIT_POLL: std::time::Duration = std::time::Duration::from_secs(2);
 
-/// Claim the job slot for a sync, waiting for a job that holds it rather
-/// than giving up. A details run (or another enrich) its schedule
-/// started is asked to stop: it starts again after this sync, from where it
-/// got to. Anything else is waited for, saying what it is.
+/// Claim the job slot for a sync, waiting for a job that holds it rather than
+/// giving up.
 async fn begin_sync(db: &Arc<Db>, cfg: &Config, kind: &JobKind) -> Result<(Arc<LiveJob>, ProgressBar)> {
     let mut asked: Option<i64> = None;
     let mut said: Option<i64> = None;
@@ -149,9 +144,8 @@ async fn begin_sync(db: &Arc<Db>, cfg: &Config, kind: &JobKind) -> Result<(Arc<L
     }
 }
 
-/// Whether a running job gives way to a sync from a terminal: an enrich
-/// that its schedule started. Its schedule runs it again after the sync,
-/// and what it fetched so far is kept.
+/// Whether a running job gives way to a sync from a terminal: an enrich that
+/// its schedule started.
 fn yields_to_sync(job: &crate::db::Job) -> bool {
     job.source == JobSource::Schedule && job.kind == "enrich"
 }
@@ -239,9 +233,7 @@ pub async fn enrich(cfg: &Config, opts: EnrichOptions) -> Result<()> {
     Ok(())
 }
 
-/// Back up the database, as the backup job does. `keep` defaults to the
-/// job's own setting. With a note, the backup is one kept until it's
-/// deleted instead, as Settings › Backups, "Back up now" makes.
+/// Back up the database, as the backup job does.
 pub async fn backup(cfg: &Config, keep: Option<usize>, note: Option<String>) -> Result<()> {
     let (db, cfg) = open_library_db(cfg)?;
     if let Some(note) = note {
@@ -266,9 +258,9 @@ pub async fn backup(cfg: &Config, keep: Option<usize>, note: Option<String>) -> 
     Ok(())
 }
 
-/// `upnext export`: a copy of the database (or of `from`) without keys and
-/// sign-ins, at `out`. The source is only read, never opened as UpNext's
-/// database, so a running server or an older schema is left as it is.
+/// `upnext export`: a copy of the database without keys and sign-ins, at `out`.
+/// The source is only read, so a running server or an older schema is left as
+/// it is.
 pub fn export(cfg: &Config, out: &Path, from: Option<&Path>, force: bool) -> Result<()> {
     let source = from.unwrap_or(&cfg.db_path);
     if !source.is_file() {
@@ -339,8 +331,6 @@ mod tests {
     use super::*;
     use crate::db::PlayerId;
 
-    /// A sync from a terminal waits for the job slot instead of failing,
-    /// and a details run its schedule started stops to let it in.
     #[tokio::test]
     async fn a_sync_stops_a_scheduled_enrich_and_waits_for_others() {
         let dir = tempfile::tempdir().unwrap();

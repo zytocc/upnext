@@ -26,7 +26,7 @@ export function BackendStatus({
   )
 }
 
-/** A model menu. A saved model that isn't in the list stays selectable. */
+/** A model menu. */
 export function ModelSelect({
   label,
   value,

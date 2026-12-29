@@ -9,11 +9,9 @@ import { TOUR_STOPS } from './stops'
 import { titleBarHeight } from '../../lib/frame'
 import { keys, useConfig, useSetupState } from '../../lib/queries'
 
-/** The tour: about ten stops, each a card next to a
- *  highlighted part of the real UI with the rest dimmed. `?tour=1` on any
- *  page starts it (Settings › Accounts and the wizard's last step link
- *  there); an install that has never taken or turned it down gets a
- *  one-time line offering it. Lives in the shell, so it follows the tabs. */
+/** The tour: about ten stops, each a card next to a highlighted part of the
+ * real UI. `?tour=1` on any page starts it, and an install that has never
+ * taken or turned it down gets a one-time offer. */
 export function Tour() {
   const qc = useQueryClient()
   const [params] = useSearchParams()
@@ -131,8 +129,8 @@ function spotAround(r: DOMRect): Box {
   return { top, left, width: right - left, height: bottom - top }
 }
 
-/** The card beside the highlight: below it, above, right or left, wherever
- *  it fits, else in the corner over it. Below 640 px it sits at the bottom. */
+/** The card beside the highlight: below it, above, right or left, wherever it
+ * fits, else in the corner over it. */
 function place(spot: Box | null, w: number, h: number): Layout['card'] {
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -162,7 +160,7 @@ function pinned(el: HTMLElement): boolean {
 }
 
 /** Scroll the part into view: centered when it fits, else from its top, under
- *  the top bar. On a phone it goes to the top, clear of the card below. */
+ * the top bar. */
 function bringIntoView(el: HTMLElement, smooth: boolean) {
   if (pinned(el)) return
   const r = el.getBoundingClientRect()
@@ -228,8 +226,8 @@ function Running({ at, go, end }: { at: number; go: (i: number) => void; end: (f
       const whole = anchor(target)
       if (stop.example) setLineup(whole?.dataset.state ?? null)
       const card = cardRef.current
-      // A part too big for the card to sit beside (the lineup in a laptop's
-      // window) gives way to its first item; a phone's card sits below anyway.
+      // A part too big for the card to sit beside gives way to its first item;
+      // a phone's card sits below anyway.
       const first = stop.firstOf ? anchor(stop.firstOf)?.firstElementChild : null
       const wholeRect = whole?.getBoundingClientRect()
       const cramped =
@@ -257,9 +255,8 @@ function Running({ at, go, end }: { at: number; go: (i: number) => void; end: (f
     return () => cancelAnimationFrame(raf)
   }, [stop, target, smooth])
 
-  // The lineup stop with no lineup yet: an example from UpNext's own
-  // ranking, with no AI call, so the stop has something to point at.
-  // It's a lineup like any other, so it's in History too.
+  // The lineup stop with no lineup yet: an example from UpNext's own ranking,
+  // with no AI call, so the stop has something to point at.
   const asked = useRef(false)
   const [example, setExample] = useState(false)
   useEffect(() => {

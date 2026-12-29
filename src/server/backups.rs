@@ -1,11 +1,5 @@
-//! Settings › Backups: the list, back up now, downloads with and without
-//! keys, restore, import and delete (docs/api/backups.md and restore.md). Download,
-//! restore, import and delete answer only on this computer
-//! (`this_computer_only`), whatever token another device has.
-//! A backup with keys holds every secret and the token list, and a restore
-//! or an import replaces the library. `/export`, a copy of the database
-//! as it is without keys and sign-ins, is here too, and isn't kept to this
-//! computer.
+//! Settings › Backups: the list, back up now, downloads with and without keys,
+//! restore, import and delete (docs/api/backups.md and restore.md).
 
 use super::access::Caller;
 use super::errors::blocking;
@@ -25,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
 
-/// The biggest upload an import takes. A real library's database is about 40 MB.
+/// The biggest upload an import takes.
 const MAX_UPLOAD: u64 = 2 << 30;
 
 pub fn routes() -> Router<AppState> {
@@ -39,11 +33,8 @@ pub fn routes() -> Router<AppState> {
     Router::new().route("/backups", get(list).post(create)).route("/export", get(export_db)).merge(local)
 }
 
-/// Refuse every caller but this computer, as the access guard decided it
-/// (it's the outermost layer, so it has always run). The connection's peer
-/// isn't enough: behind a proxy on this computer, such as `tailscale serve`
-/// or Caddy, every request comes from loopback, a phone's token included.
-/// Tokens are also refused by `access::refused_for`.
+/// Refuse every caller but this computer, as the access guard decided it (it's
+/// the outermost layer, so it has always run).
 async fn this_computer_only(req: Request, next: Next) -> Response {
     if !req.extensions().get::<Caller>().is_some_and(Caller::is_local) {
         let error = "backups are downloaded, restored, imported and deleted only on the computer UpNext runs on";

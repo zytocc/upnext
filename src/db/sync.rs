@@ -7,10 +7,7 @@ use anyhow::{Context, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
-/// A connection a sync reads: a Steam account, a GOG or Epic
-/// sign-in, a Heroic folder, a Galaxy database, this computer's EA app or
-/// Ubisoft Connect, or a player's games added by hand. It belongs to one
-/// player, and what it reads goes into that player's store accounts.
+/// A connection a sync reads.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SyncConnection {
     /// `store_connections.id`; None until the first sync that writes for
@@ -20,10 +17,9 @@ pub struct SyncConnection {
     /// galaxy, epic, origin, uplay or manual.
     pub kind: String,
     pub owner: PlayerId,
-    /// Player 1's first connection of its kind. Only it falls back to
-    /// this computer's own defaults (the environment's folders, the Steam
-    /// client's signed-in user, the Epic Games Launcher's installs), so a
-    /// second player's connection never reads the first player's files.
+    /// Player 1's first connection of its kind. Only it falls back to this
+    /// computer's own defaults, so a second player's connection never reads the
+    /// first player's files.
     pub first: bool,
     settings: serde_json::Map<String, Value>,
 }
@@ -53,14 +49,7 @@ fn connection_id(c: &Connection, conn: &SyncConnection) -> Result<i64> {
     Ok(c.last_insert_rowid())
 }
 
-/// The store account a connection's copies of `store` go into. A store's
-/// own connection (a Steam account for Steam, a GOG sign-in for GOG) has an
-/// account of its own, so a player with two Steam accounts has two
-/// libraries; it takes over the account another of its owner's readers made
-/// for that store before it was added. Every other reader (Heroic, Galaxy's
-/// integrations, games added by hand) adds to its owner's account for the
-/// store, the store's own connection's first, so a game Heroic and the GOG
-/// sign-in both report is one copy.
+/// The store account a connection's copies of `store` go into.
 pub(super) fn account_for(c: &Connection, connection: i64, store: &str) -> Result<i64> {
     let (kind, owner, settings): (String, i64, String) = c
         .query_row("SELECT kind, owner_id, settings FROM store_connections WHERE id=?1", params![connection], |r| {
@@ -77,9 +66,8 @@ pub(super) fn account_for(c: &Connection, connection: i64, store: &str) -> Resul
     if let Some(id) = found {
         return Ok(id);
     }
-    // The owner's account for the store under another of their connections:
-    // for the store's own connection, one under another kind (to take over);
-    // for any other reader, any, the store's own connection's first.
+    // The owner's account for the store under another of their connections: for
+    // the store's own connection, one under another kind (to take over).
     let other: Option<i64> = c
         .query_row(
             "SELECT a.id FROM store_accounts a JOIN store_connections k ON k.id = a.connection_id
@@ -119,8 +107,7 @@ impl Db {
     // -- sync ---------------------------------------------------------------
 
     /// Every connection of `kind`, player 1's first one ahead of the rest
-    /// (oldest first). When player 1 has none, one for them that the first
-    /// write makes still leads, since this computer's defaults are theirs.
+    /// (oldest first).
     pub fn sync_connections(&self, kind: &str) -> Result<Vec<SyncConnection>> {
         self.with(|c| {
             let mut st = c.prepare("SELECT id, owner_id, settings FROM store_connections WHERE kind=?1 ORDER BY id")?;
@@ -207,19 +194,14 @@ impl Db {
     }
 
     /// Upsert what connection `conn` reports of one source into the store
-    /// account it keeps that store in ([`account_for`]); a connection not
-    /// made yet is made, and `conn.id` set. Rows of the same (launcher,
-    /// account) missing from `games` are marked removed. A row owned by
-    /// another launcher is only enriched (playtime, installed) when the
-    /// incoming launcher is not native; a native launcher takes ownership back.
+    /// account it keeps that store in ([`account_for`]).
     pub fn sync_into(&self, conn: &mut SyncConnection, source: &str, games: &[ImportedGame]) -> Result<SyncSummary> {
         self.sync_rows(conn, source, games, true)
     }
 
     /// [`Db::sync_into`] for a read that sees only part of the account's
-    /// library, as a Steam account other than the one signed in to the
-    /// client does: what it sees is added or updated, and nothing is marked
-    /// removed for being missing.
+    /// library, as a Steam account other than the one signed in to the client
+    /// does.
     pub fn sync_seen_into(&self, conn: &mut SyncConnection, source: &str, games: &[ImportedGame]) -> Result<SyncSummary> {
         self.sync_rows(conn, source, games, false)
     }
@@ -391,9 +373,7 @@ impl Db {
     }
 
     /// The copies of `source` that `owner`'s connections of kind `launcher`
-    /// brought in and that aren't removed, as a sync would write them again:
-    /// name, links and art, by name. Playtime is left unknown and
-    /// `installed` false, so writing one back changes neither.
+    /// brought in and that aren't removed, as a sync would write them again.
     pub fn launcher_copies(&self, owner: PlayerId, launcher: &str, source: &str) -> Result<Vec<ImportedGame>> {
         self.with(|c| {
             let mut stmt = c.prepare(
@@ -419,8 +399,7 @@ impl Db {
     }
 
     /// Mark every copy of `source` that `owner`'s connections of kind
-    /// `launcher` brought in removed, as a sync that no longer sees them
-    /// would; how many there were. The store's own launcher's copies stay.
+    /// `launcher` brought in removed, as a sync that no longer sees them would.
     pub fn remove_launcher_source(&self, owner: PlayerId, launcher: &str, source: &str) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;

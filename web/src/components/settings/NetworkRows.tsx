@@ -5,7 +5,7 @@ import type { SaveFn } from './useSettingsSave'
 import { canSwitch, openComputer, remoteName } from '../../lib/connect'
 
 /** Add a device: a six-digit code for five minutes, with a QR code of the
- *  address the phone opens. It notices when the code has been used. */
+ * address the phone opens. */
 /** Found on the network: whether UpNext announces
  *  itself, so a phone or another computer finds it without an address, and
  *  the name it goes by there. */

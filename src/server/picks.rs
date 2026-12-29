@@ -33,7 +33,6 @@ pub struct DecideBody {
     prompt: Option<String>,
 }
 
-/// Versus "Help me decide": the AI picks one of two games for this person.
 #[utoipa::path(post, path = "/versus/decide", tag = "picks",
     description = "Versus' \"Help me decide\": the AI picks one of two games and says why.",
     request_body = DecideBody,

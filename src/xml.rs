@@ -3,7 +3,7 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-/// XML's escapes as text. A numeric one that is no character becomes what `invalid` gives for it.
+/// XML's escapes as text.
 pub fn unescape(s: &str, invalid: fn(&str) -> String) -> String {
     static NUMERIC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"&#(x[0-9A-Fa-f]+|[0-9]+);").expect("valid regex"));
     let s = NUMERIC.replace_all(s, |c: &regex::Captures| {

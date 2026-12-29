@@ -1,7 +1,4 @@
-//! A prompt's lines about one game: a candidate's line with its history,
-//! a wishlisted game's line, and the small formats they share (hours,
-//! counts, how long ago). Help me decide and a lineup's new spares list
-//! games with the same lines.
+//! A prompt's lines about one game.
 
 use crate::db::{GameView, Status};
 use crate::lifecycle::{Kind, Offer};
@@ -41,12 +38,7 @@ pub(crate) fn stopped_text(r: &crate::lifecycle::StopReasons) -> String {
     words.join(", ")
 }
 
-/// The person's history with a game, for its candidate line:
-/// "shelved 8 months ago after 14h; stopped: got busy, the grind",
-/// "second chance: abandoned 2022 after 6h", "staple, 140h; endless".
-/// None for a game with no history to tell. What was said in a lineup
-/// ("too long") changes during a day, so it goes with the request instead,
-/// where it leaves the cached candidate list alone.
+/// The person's history with a game, for its candidate line.
 pub fn history_segment(g: &GameView, now: i64) -> Option<String> {
     let mut parts: Vec<String> = vec![];
     let played = (g.playtime_known && g.playtime_minutes > 0).then(|| hours(g.playtime_minutes));
@@ -125,11 +117,7 @@ when it clicks, session length, whether it respects limited time, when it's fine
 pub const BV_RULE: &str = "\"bv\" lines are other backlog players' answers about how a game fits limited time. Use them for fit \
 with the request, and say so when they decide a pick (\"other players say it's easy to pick back up\"), but never above what About me says.";
 
-/// One compact candidate line. The format is explained once in the prompt:
-/// `#id name [stores] | genres & tags | series | main story | played | history | reviews | year | linux | installed | feel | aspects | players say`.
-/// `feel` adds the review tags: the feel and the aspects players judged.
-/// `series` is named only when another candidate shares it.
-/// `bv` adds other backlog players' verdicts, from 5 of them.
+/// One compact candidate line.
 pub fn candidate_line(g: &GameView, sampled_minutes: i64, linux: bool, feel: bool, bv: bool, series: Option<&str>, now: i64) -> String {
     let mut name = format!("#{} {}", g.id, crate::llm::name_line(&g.name));
     if g.owned_on.len() > 1 || g.owned_on.first().is_some_and(|s| s != "steam") {
@@ -151,8 +139,7 @@ pub fn candidate_line(g: &GameView, sampled_minutes: i64, linux: bool, feel: boo
         name.push_str(&format!(" [{}]", stores.join(",")));
     }
     let mut parts = vec![name];
-    // Genres, tags and themes overlap a lot: one de-duplicated list. With the
-    // feel shown, the review tags' labels are left to it rather than said twice.
+    // Genres, tags and themes overlap a lot: one de-duplicated list.
     let review_tags = g.review_tags.as_ref().filter(|_| feel);
     let feel_labels = review_tags.map(|t| t.labels()).unwrap_or_default();
     let tags = g.tags.iter().filter(|t| !feel_labels.iter().any(|l| l.eq_ignore_ascii_case(t))).take(8);
@@ -204,15 +191,15 @@ pub fn candidate_line(g: &GameView, sampled_minutes: i64, linux: bool, feel: boo
         parts.push(line);
     }
     // The whole digest: it is praise first, then complaints, so any cut drops
-    // the complaints. Length is bounded where digests are written (digest.rs).
+    // the complaints.
     if let Some(d) = &g.digest {
         parts.push(format!("says: {}", crate::llm::one_line(d, usize::MAX)));
     }
     parts.join(" | ")
 }
 
-/// One wishlisted game's line, in the candidates' format as far as the
-/// store data goes: `w12 Hades II | Action, Roguelike | 25h | 96%/120k | 2025 | says: …`.
+/// One wishlisted game's line, in the candidates' format as far as the store
+/// data goes.
 pub fn wish_line(w: &crate::db::WishGame) -> String {
     let mut parts = vec![format!("w{} {}", w.id, crate::llm::name_line(&w.name))];
     let mut labels: Vec<&str> = vec![];

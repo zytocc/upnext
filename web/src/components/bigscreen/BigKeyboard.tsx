@@ -8,10 +8,7 @@ import { useActions } from './pad'
 
 const ROWS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm,.-']
 
-/** Big screen's own keyboard, for typing with a pad: letters, digits, space,
- *  delete and Done. X deletes and Y types a space from anywhere on it, and
- *  Back or Menu is Done. A touch or a real keyboard uses the system's own
- *  keyboard instead (see BigTextField). */
+/** Big screen's own keyboard, for typing with a pad: letters, digits, space, delete and Done. */
 export function BigKeyboard({
   label,
   value,
@@ -88,10 +85,7 @@ export function BigKeyboard({
   )
 }
 
-/** A text field in big screen. Chosen with a pad (A), it opens BigKeyboard;
- *  touched or typed into, it is a plain field with the system's keyboard.
- *  Enter calls `onSubmit`; Done on the big keyboard only closes it, so the
- *  person sees what they typed before acting on it. */
+/** A text field in big screen. */
 export function BigTextField({
   id,
   label,
@@ -116,7 +110,7 @@ export function BigTextField({
   const [typing, setTyping] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   // A pad's A on the field arrives as a click (BigShell clicks the focused
-  // element); a mouse or a finger clicks it too, but then lastInput() says so.
+  // element).
   useEffect(() => {
     const el = input.current
     if (!el) return

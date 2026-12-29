@@ -1,6 +1,5 @@
 //! Box art from libretro's thumbnail server for games added by hand from an
-//! emulator or a console (`crate::libretro`). Each system's list of names is
-//! read once a month at most; a game is matched by its whole name.
+//! emulator or a console (`crate::libretro`).
 
 use super::{Opt, Pass};
 use crate::enrich::{Progress, Run};

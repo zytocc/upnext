@@ -3,10 +3,7 @@ import { OFFERED_KEY, setBigScreen } from '../../lib/bigscreen'
 import { whenFocused } from '../../lib/gamepad/focus'
 import { useToast } from '../useToast'
 
-/** In the normal layout, the first gamepad press offers big screen, once per
- *  browser. A browser only tells a page about a pad once a button on it is
- *  pressed, so "connected" here means someone is holding one. The first-run
- *  wizard switches by itself instead (`SetupPage`). */
+/** In the normal layout, the first gamepad press offers big screen, once per browser. */
 export function BigScreenOffer() {
   const toast = useToast()
   useEffect(() => {

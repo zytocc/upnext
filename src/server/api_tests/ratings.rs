@@ -3,9 +3,6 @@
 
 use super::*;
 
-/// A rating stays with its pick, which stays in the lineup; it can be
-/// changed, given a reason with Not a fit, and taken back. Play still
-/// works on a rated pick.
 #[tokio::test]
 async fn a_pick_is_rated_on_its_card_and_stays_in_the_lineup() {
     let app = test_app().await;
@@ -78,9 +75,6 @@ async fn a_game_is_rated_one_to_five_and_cleared() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-/// The Profile reads both ratings: pick ratings with
-/// your reactions, counted by verdict for the hit rate, and game ratings as
-/// a source of their own, listed, exported and deleted on their own.
 #[tokio::test]
 async fn the_profile_lists_counts_exports_and_deletes_ratings() {
     let app = test_app().await;
@@ -114,8 +108,6 @@ async fn the_profile_lists_counts_exports_and_deletes_ratings() {
     assert_eq!(app.get(&format!("/api/v1/games/{first}")).await["my_rating"], Value::Null);
 }
 
-/// The Library sorts and filters by your rating, and
-/// its counts say how many games you rated.
 #[tokio::test]
 async fn the_library_sorts_and_filters_by_your_rating() {
     let app = test_app().await;

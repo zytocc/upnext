@@ -1,5 +1,4 @@
 //! RAWG tags, genres and rating: by the slug Wikidata gives, else by name.
-//! Needs a (free, per-user) RAWG key.
 
 use super::{Fetched, Opt, TitleSource};
 use crate::db::{GameView, Status};

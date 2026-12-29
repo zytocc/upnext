@@ -44,15 +44,10 @@ const STARTED: Record<GameKind, { value: OverrideStatus; label: string }[]> = {
 const ACTION =
   "btn-quiet -my-2 py-2 underline decoration-underline underline-offset-4 hover:text-ink disabled:opacity-50";
 
-/** One pick in the lineup: number, compare tick, art, why, and what to do
- *  next. Its actions say what you decided: Not tonight, "It's too ___",
- *  Never recommend this, and, when UpNext doesn't know you've played it,
- *  "I've started it…". Its thumbs say how well it fit.
- *
- *  A game drawn with the dice is one card on its own, so it has no
- *  number or compare tick, and no thumbs, since chance didn't try to fit
- *  anything. Another and "Curate around this" take Not tonight's and
- *  "It's too ___"'s place. */
+/** One pick in the lineup: number, compare tick, art, why, and what to do next.
+ * A game drawn with the dice is one card on its own, so it has no number, tick
+ * or thumbs, and "Another" and "Curate around this" take the place of "Not
+ * tonight" and "It's too ___". */
 export function LineupColumn({
   pick,
   number,

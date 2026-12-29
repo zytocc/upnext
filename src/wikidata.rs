@@ -1,7 +1,5 @@
-//! Wikidata cross-references: for a Steam appid or an exact English title,
-//! the PCGamingWiki page, RAWG slug, HowLongToBeat id, IGDB slug and Epic
-//! slug. Lets the other sources match by id instead of by fuzzy name.
-//! No key; batched SPARQL queries against query.wikidata.org.
+//! Wikidata cross-references: for a Steam appid or an exact English title, the
+//! PCGamingWiki page, RAWG slug, HowLongToBeat id, IGDB slug and Epic slug.
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result};
@@ -77,7 +75,7 @@ impl WikidataClient {
         v.pointer("/results/bindings").and_then(Value::as_array).cloned().context("Wikidata's answer has no results")
     }
 
-    /// Cross-references keyed by Steam appid. Call with at most ~200 ids.
+    /// Cross-references keyed by Steam appid.
     pub async fn by_steam_appids(&self, appids: &[u32]) -> Result<HashMap<u32, Xref>> {
         if appids.is_empty() {
             return Ok(HashMap::new());
@@ -90,13 +88,8 @@ impl WikidataClient {
         Ok(xrefs_by_appid(&self.query(&q).await?))
     }
 
-    /// GOG product ids keyed by Steam appid, for UpNext's shared data, so
-    /// GOG copies match it too. The numeric product id GOG copies carry is
-    /// "GOG product ID" (P12727); "GOG application ID" (P2725) is the store
-    /// page's slug ("game/portal_2"), asked for only to count the games on GOG
-    /// that Wikidata gives no product id and to look those up in GOG's own
-    /// catalog. An appid with two product ids or two store pages (editions)
-    /// is left out rather than guessed. Call with at most ~200 ids.
+    /// GOG product ids keyed by Steam appid, for UpNext's shared data, so GOG
+    /// copies match it too.
     pub async fn gog_ids_by_steam_appids(&self, appids: &[u32]) -> Result<GogIds> {
         if appids.is_empty() {
             return Ok(GogIds::default());
@@ -111,8 +104,7 @@ impl WikidataClient {
     }
 
     /// Cross-references keyed by the exact English label or alias of a video
-    /// game. Names shared by several games (remakes, unrelated games with the
-    /// same title) are dropped rather than guessed. Call with at most ~50 names.
+    /// game.
     pub async fn by_names(&self, names: &[String]) -> Result<HashMap<String, Xref>> {
         if names.is_empty() {
             return Ok(HashMap::new());
@@ -151,9 +143,7 @@ pub struct GogIds {
     pub ambiguous: usize,
 }
 
-/// Steam appid to GOG product id, from rows of `?steam ?gog ?page`. Only
-/// numeric ids count (what GOG copies carry), and an appid with two is
-/// dropped; the rest are counted, so a run that finds none says why.
+/// Steam appid to GOG product id, from rows of `?steam ?gog ?page`.
 fn gog_ids_by_appid(rows: &[Value]) -> GogIds {
     let mut ids: HashMap<u32, std::collections::BTreeSet<String>> = HashMap::new();
     // A page that isn't a game's (None here) still says the game is on GOG.
@@ -205,7 +195,7 @@ fn valid_qid(q: &str) -> bool {
 }
 
 /// Series (P179, English label and QID) and the earliest publication year
-/// (P577) for Wikidata items, keyed by QID. Call with at most ~200 QIDs.
+/// (P577) for Wikidata items, keyed by QID.
 pub async fn series_for(client: &WikidataClient, qids: &[String]) -> Result<HashMap<String, SeriesInfo>> {
     let values: Vec<String> = qids.iter().filter(|q| valid_qid(q)).map(|q| format!("wd:{q}")).collect();
     if values.is_empty() {
@@ -228,7 +218,7 @@ pub struct Facts {
     pub year: Option<i32>,
 }
 
-/// Facts for Wikidata items, keyed by QID. Call with at most ~200 QIDs.
+/// Facts for Wikidata items, keyed by QID.
 pub async fn facts_for(client: &WikidataClient, qids: &[String]) -> Result<HashMap<String, Facts>> {
     let values: Vec<String> = qids.iter().filter(|q| valid_qid(q)).map(|q| format!("wd:{q}")).collect();
     if values.is_empty() {
@@ -306,17 +296,14 @@ pub struct SeriesEntry {
 }
 
 /// Every game (not DLC or expansion) in each series, keyed by series QID.
-/// Call with at most ~25 series QIDs.
 pub async fn series_members(client: &WikidataClient, series: &[String]) -> Result<HashMap<String, Vec<SeriesEntry>>> {
     let values: Vec<String> = series.iter().filter(|q| valid_qid(q)).map(|q| format!("wd:{q}")).collect();
     if values.is_empty() {
         return Ok(HashMap::new());
     }
     // Q7889 video game; Q209163 expansion pack; Q1066707 downloadable content.
-    // Only games you could get on PC: Windows (Q1406), or on Steam, GOG or Epic.
-    // The GOG id is the numeric product id (P12727) GOG's store image is
-    // found by. Next to no item has one, so P2725, the store page's slug, is
-    // asked for too, for GOG's catalog to give the id.
+    // Only games you could get on PC: Windows (Q1406), or on Steam, GOG or
+    // Epic.
     let q = format!(
         "SELECT ?s ?g ?gl (MIN(?y) AS ?year) (SAMPLE(?steam) AS ?appid) (SAMPLE(?igdb) AS ?igdbslug) (SAMPLE(?gog) AS ?gogid) \
          (SAMPLE(?gogpage) AS ?gogslug) WHERE {{ VALUES ?s {{ {} }} \
@@ -376,7 +363,6 @@ fn series_qids_by_label(rows: &[Value]) -> HashMap<String, String> {
     for b in rows {
         if let (Some(l), Some(s)) = (cell(b, "l"), cell(b, "s")) {
             // The same item can match under both "en" and "mul".
-            // Ambiguous labels (two series items) are dropped rather than guessed.
             let qid = qid_of(&s);
             match out.get(&l) {
                 Some(existing) if existing != &qid => {
@@ -514,9 +500,6 @@ mod client_tests {
         WikidataClient::new(Client::new(), Some(&s.uri()))
     }
 
-    /// Every caller shares `query`: an empty list of bindings is an answer
-    /// ("nothing on Wikidata"), while an answer without bindings is an error,
-    /// so the cross-references, series and GOG ids count it and ask again.
     #[tokio::test]
     async fn empty_bindings_are_none_and_missing_bindings_fail() {
         let s = MockServer::start().await;
@@ -542,9 +525,6 @@ mod client_tests {
         assert!(series_by_labels(&wd, &["Portal".into()]).await.is_err());
     }
 
-    /// A series entry's GOG id is the numeric product id (P12727), the one
-    /// GOG's store image is looked up by; P2725 holds only the store page's
-    /// slug, so asking for it left every entry without one.
     #[tokio::test]
     async fn series_members_ask_for_the_gog_product_id() {
         let s = MockServer::start().await;

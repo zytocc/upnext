@@ -37,10 +37,7 @@ function problem({ code, key, signIn }: Landed) {
   return null
 }
 
-/** Where the "Send to UpNext" bookmark lands, with GOG's
- *  code in the address's fragment: it sends the code with the state this
- *  browser was given when it started the sign-in, then goes back to the
- *  wizard or Settings. */
+/** Where the "Send to UpNext" bookmark lands, with GOG's code in the address's fragment. */
 export function GogCallbackPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()

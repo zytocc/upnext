@@ -1,8 +1,4 @@
-//! The Xbox app's installed games, read from its install folders. Its
-//! owned library, Game Pass included, has no sign-in UpNext may use: GOG
-//! Galaxy or the games added by hand cover the rest. What is installed on
-//! this computer goes to player 1's Xbox app connection, since this
-//! computer's installs are theirs as the other machine defaults are.
+//! The Xbox app's installed games, read from its install folders.
 
 use super::{Library, SyncRun, installs_ready, sync_installed};
 use crate::config::Config;

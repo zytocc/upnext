@@ -1,10 +1,6 @@
-//! A player's own backlog verdicts (`my_verdicts`), and what the
-//! player keeps for sending them: their key and the consent they gave.
-//!
-//! The key and the consent are rows of `player_settings` that aren't in
-//! `players::PLAYER_KEYS`, so the settings API never reads or writes them:
-//! only the functions here do, and the key never leaves the install except
-//! in the `Authorization` header to the verdicts service.
+//! A player's own backlog verdicts (`my_verdicts`), and their key and consent.
+//! The key and consent are rows of `player_settings` outside
+//! `players::PLAYER_KEYS`, so the settings API never reads or writes them.
 
 use super::{Db, PlayerId, now};
 use crate::verdicts::verdict::Verdict;
@@ -13,7 +9,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
 /// The player's key for the verdicts service (`upnext_v_…`), made the first
-/// time they send or report. In backups; left out of a copy without keys.
+/// time they send or report.
 pub const KEY_SETTING: &str = "verdicts_key";
 /// The consent text's version the player accepted.
 pub const CONSENT_SETTING: &str = "verdicts_consent";
@@ -65,7 +61,7 @@ impl VerdictState {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MyVerdict {
     pub title_id: i64,
-    /// The ids and answers as last saved or sent. `client` is this build's.
+    /// The ids and answers as last saved or sent.
     pub verdict: Verdict,
     /// The service's id for it, once sent: the id the snapshot publishes it under.
     pub remote_id: Option<String>,
@@ -213,7 +209,7 @@ impl Db {
         })
     }
 
-    /// Forget a player's verdict about a title. True when there was one.
+    /// Forget a player's verdict about a title.
     pub fn delete_my_verdict(&self, p: PlayerId, title_id: i64) -> Result<bool> {
         self.with(|c| Ok(c.execute("DELETE FROM my_verdicts WHERE player_id=?1 AND title_id=?2", params![p, title_id])? > 0))
     }
@@ -247,7 +243,6 @@ impl Db {
         })
     }
 
-    /// Record that the player accepted a consent version on a day.
     pub fn set_verdicts_consent(&self, p: PlayerId, version: i64, day: &str) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -288,8 +283,8 @@ impl Db {
     }
 }
 
-/// Keep `keys` in a database being restored, for each player it has who has
-/// no key of their own there. The players whose key was kept.
+/// Keep `keys` in a database being restored, for each player it has who has no
+/// key of their own there.
 pub(crate) fn keep_verdicts_keys(c: &Connection, keys: &[(PlayerId, String)]) -> Result<Vec<PlayerId>> {
     let mut kept = vec![];
     for (p, key) in keys {
@@ -400,8 +395,6 @@ mod tests {
 mod backup_tests {
     use super::*;
 
-    /// A copy without keys has no verdicts key; restoring one onto an
-    /// install keeps the install's key for a player the copy has with none.
     #[test]
     fn a_copy_without_keys_drops_the_key_and_a_restore_keeps_this_installs() {
         let dir = tempfile::tempdir().unwrap();

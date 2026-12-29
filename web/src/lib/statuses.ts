@@ -8,9 +8,7 @@ export interface StatusLines {
 
 export const DEFAULT_LINES: StatusLines = { abandon_after_days: 730, burnout_days: 90 }
 
-/** The statuses a person sets on a game, in menu order. Games with an ending
- *  get one menu and endless games another; the words are what the
- *  UI says everywhere. */
+/** The statuses a person sets on a game, in menu order. */
 export const OVERRIDES: {
   value: OverrideStatus
   label: string

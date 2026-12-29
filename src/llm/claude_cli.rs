@@ -1,6 +1,4 @@
-//! `claude -p` subprocess backend. Uses the user's Claude Code subscription
-//! through the official CLI; no tokens are read or reused here. An AI
-//! account's own token (`claude setup-token`) is passed to the CLI it starts.
+//! `claude -p` subprocess backend.
 
 use super::{LlmBackend, LlmError, LlmRequest, LlmResponse, Pricing, Usage, strip_fences, truncate};
 use crate::process::{Launch, RunError};
@@ -65,9 +63,8 @@ fn signed_in(launch: &Launch, workdir: Option<&Path>, token: Option<&str>) -> Co
 }
 
 /// [`command`], in `sandbox` when UpNext runs in a Flatpak: there Claude Code
-/// gets the app's own folder as its home, where `upnext install-claude` put
-/// it, so its sign-in, settings and updates are written there; the real home
-/// folder is out of the sandbox's reach.
+/// gets the app's own folder as its home, where `upnext install-claude` put it,
+/// so its sign-in, settings and updates are written there.
 fn command_in(launch: &Launch, workdir: Option<&Path>, sandbox: Option<&crate::flatpak::Flatpak>) -> Command {
     let mut cmd = launch.command();
     if let Some(f) = sandbox {
@@ -100,9 +97,7 @@ const BASE_ARGS: [&str; 9] = [
     r#"{"disableAllHooks":true}"#,
 ];
 
-/// The arguments for one call. The system prompt goes on the command line,
-/// or in `system_file` when the CLI is a batch file, which can't be given an
-/// argument with a line break (`process::Launch::batch`).
+/// The arguments for one call.
 fn cli_args(req: &LlmRequest, system_file: Option<&Path>) -> Vec<String> {
     let mut args: Vec<String> = BASE_ARGS.iter().map(|s| s.to_string()).collect();
     match system_file {
@@ -136,7 +131,7 @@ impl Drop for SystemFile {
     }
 }
 
-/// How long a `/usage` read may take. It answers locally in about a second.
+/// How long a `/usage` read may take.
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Why `claude` didn't start (`e`): Node.js missing for an npm install, or
@@ -162,10 +157,8 @@ async fn run(bin: &str, workdir: Option<&Path>, token: Option<&str>, args: &[&st
     Ok(stdout)
 }
 
-/// The envelope of `claude -p /usage`: the interactive `/usage` text,
-/// answered by the CLI itself without asking the model, so it spends
-/// nothing. `ai_plan` checks the envelope says so before trusting it. An
-/// AI account's own `token` reads that account's plan.
+/// The envelope of `claude -p /usage`: the interactive `/usage` text, answered
+/// by the CLI itself without asking the model, so it spends nothing.
 pub async fn usage_envelope(bin: &str, workdir: Option<&std::path::Path>, token: Option<&str>) -> Result<Value, String> {
     let mut args = vec!["-p", "/usage"];
     args.extend(&BASE_ARGS[1..]);
@@ -175,9 +168,9 @@ pub async fn usage_envelope(bin: &str, workdir: Option<&std::path::Path>, token:
         .map_err(|e| format!("`claude -p /usage` didn't print JSON ({e}): {}", truncate(&out, 300)))
 }
 
-/// The envelope of a `--output-format json` call. A CLI can print the whole
-/// message stream as an array, as it does in verbose mode, with the envelope
-/// last as its `result` entry; otherwise it prints the envelope alone.
+/// The envelope of a `--output-format json` call. In verbose mode the CLI
+/// prints the whole message stream as an array, with the envelope as its last
+/// `result` entry.
 fn result_envelope(printed: Value) -> Value {
     match printed {
         Value::Array(items) => {
@@ -187,8 +180,8 @@ fn result_envelope(printed: Value) -> Value {
     }
 }
 
-/// The kind of plan the CLI is signed in with ("max", "pro"), from `claude
-/// auth status`. It doesn't say the tier (Max 5x or 20x).
+/// The kind of plan the CLI is signed in with ("max", "pro"), from `claude auth
+/// status`.
 pub async fn auth_plan(bin: &str, workdir: Option<&std::path::Path>, token: Option<&str>) -> Option<String> {
     let out = run(bin, workdir, token, &["auth", "status"]).await.ok()?;
     let v: Value = serde_json::from_str(&out).ok()?;
@@ -226,9 +219,8 @@ impl LlmBackend for ClaudeCliBackend {
         if self.signed_out() {
             return Err(LlmError::NotAvailable(NEEDS_OWN_SIGN_IN.into()));
         }
-        // Every pick asks this first, so a CLI that hangs (an update or
-        // sign-in prompt waiting on a terminal) must not hold the pick: it
-        // gets no longer than a status read, nor than the call itself.
+        // Every pick asks this first, so a CLI that hangs must not hold the
+        // pick.
         let limit = READ_TIMEOUT.min(self.timeout);
         let mut cmd = self.command();
         cmd.arg("--version");
@@ -310,11 +302,9 @@ fn success(envelope: &Value, requested: Option<&str>) -> Result<LlmResponse, Llm
     Ok(LlmResponse { would_cost_usd, ..LlmResponse::new(json, model, usage) })
 }
 
-/// The model that answered, from the envelope's `modelUsage`. The CLI can
-/// make side calls on another model (a Haiku call sits beside the Sonnet one),
-/// and serde_json sorts the keys, so the first key isn't the answer. The
-/// requested model wins when it's a key; otherwise the one that wrote the most
-/// output tokens (the first of a tie).
+/// The model that answered, from the envelope's `modelUsage`. The requested
+/// model wins when it's a key; otherwise the one that wrote the most output
+/// tokens (the first of a tie).
 fn answered_by(usage: &serde_json::Map<String, Value>, requested: Option<&str>) -> Option<String> {
     if let Some(r) = requested
         && usage.contains_key(r)
@@ -331,10 +321,7 @@ fn answered_by(usage: &serde_json::Map<String, Value>, requested: Option<&str>) 
         .map(|(k, _)| k.clone())
 }
 
-/// What a failed call's envelope says. The CLI puts the reason in `result`
-/// ("You've hit your limit · resets 4pm"), with `terminal_reason` and, when
-/// the API turned the call down, `api_error_status`. The rest of the envelope
-/// (usage, session ids) says nothing about why.
+/// What a failed call's envelope says.
 fn envelope_error(envelope: &Value) -> LlmError {
     let text = |k: &str| envelope.get(k).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
     let result = text("result");
@@ -371,8 +358,6 @@ mod tests {
         assert_eq!(home(&command_in(&launch, None, Some(&sandbox))), Some(sandbox.home.clone()));
     }
 
-    /// A CLI can print the message stream as an array instead of the
-    /// envelope alone.
     #[test]
     fn the_envelope_is_the_last_result_of_a_message_stream() {
         let result = serde_json::json!({"type": "result", "subtype": "success", "structured_output": {"ok": true}});
@@ -383,8 +368,6 @@ mod tests {
         assert_eq!(resp.json, serde_json::json!({"ok": true}));
     }
 
-    /// A real envelope from a call that failed (`--model` set to a model
-    /// that doesn't exist), and one made from it for a spent usage limit.
     #[test]
     fn a_failed_call_says_why() {
         let bad_model = crate::testutil::fixture_json("llm/claude_cli_bad_model.json");
@@ -403,8 +386,6 @@ mod tests {
         assert_eq!(gave_up.as_deref(), Some(msg.as_str()), "found through the context a batch adds");
     }
 
-    /// A real success: nearly all of the input is under
-    /// `cache_creation_input_tokens`, and `total_cost_usd` is not a charge.
     #[test]
     fn a_success_reports_its_tokens() {
         let envelope = crate::testutil::fixture_json("llm/claude_cli_success.json");
@@ -425,8 +406,6 @@ mod tests {
         assert_eq!(err.usage().map(|u| u.input_tokens), Some(886), "an unusable reply's tokens still count");
     }
 
-    /// The CLI's side call on Haiku sorts before Sonnet in `modelUsage`; the
-    /// model that answered is still the one recorded.
     #[test]
     fn the_answering_model_is_recorded_beside_a_side_call() {
         let mut envelope = crate::testutil::fixture_json("llm/claude_cli_success.json");
@@ -471,9 +450,6 @@ mod tests {
         assert!(!args.iter().any(|a| a == "--system-prompt-file"));
     }
 
-    /// For a batch-file CLI the system prompt goes in a file, which is
-    /// removed after the call, and no argument has a line break, which
-    /// `cmd.exe` can't be given.
     #[test]
     fn a_batch_file_cli_reads_the_system_prompt_from_a_file() {
         let req = LlmRequest {
@@ -497,9 +473,9 @@ mod tests {
         assert!(!path.exists(), "the file goes with the call");
     }
 
-    /// A CLI that hangs without reading its input, given a prompt larger
-    /// than the pipe holds (a digest batch of non-Latin reviews can be):
-    /// the call fails at its timeout instead of holding the job for ever.
+    /// A CLI that hangs without reading its input, given a prompt larger than
+    /// the pipe holds: the call fails at its timeout instead of holding the job
+    /// for ever.
     #[cfg(unix)] // The stand-in CLI is a shell script.
     #[tokio::test]
     async fn a_cli_that_never_reads_the_prompt_times_out() {
@@ -532,10 +508,9 @@ mod tests {
         assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
     }
 
-    /// A CLI that hangs on `--version` (an update or sign-in prompt waiting
-    /// on a terminal): the probe every pick makes first gives up at the
-    /// backend's timeout, here half a second, and says why, instead of
-    /// holding the pick for ever (B-AI-3).
+    /// A CLI that hangs on `--version`: the probe every pick makes first gives
+    /// up at the backend's timeout, here half a second, and says why, instead
+    /// of holding the pick for ever.
     #[cfg(unix)] // The stand-in CLI is a shell script.
     #[tokio::test]
     async fn a_hung_cli_does_not_hold_the_availability_probe() {
@@ -589,9 +564,6 @@ mod tests {
         assert_eq!(std::fs::read_dir(&work).unwrap().count(), 0, "the system prompt's file is removed");
     }
 
-    /// `cmd.exe` takes at most 8,191 characters. With the system prompt in
-    /// a file, every request UpNext makes fits, with `"` doubled as Rust
-    /// escapes it for a batch file.
     #[test]
     fn batch_file_command_lines_stay_short() {
         let program = r"C:\Users\someone.with.a.long.name\AppData\Roaming\npm\claude.cmd";

@@ -30,7 +30,7 @@ describe('Settings, the Epic sign-in', () => {
 
   // A long display name is the row's status: it sits in the right side's own
   // box, which the row (flex-wrap) moves below the name when it doesn't fit,
-  // rather than beside the name and over it (Windows retest, Steam's row).
+  // rather than beside the name and over it.
   it('keeps a long display name out of the name side', async () => {
     const long = 'Sam the very patient backlogger'
     vi.spyOn(api, 'epic').mockResolvedValue(status({ connected: true, display_name: long }))

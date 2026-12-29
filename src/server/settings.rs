@@ -50,11 +50,9 @@ async fn config(State(state): State<AppState>, Me(me): Me) -> ApiResult<Value> {
     })))
 }
 
-/// The Claude model setting `key` as Settings shows it: "default" when
-/// unset, and with an Anthropic API key also when never chosen, since the
-/// key then uses its own default for the feature, not the CLI's "sonnet".
-/// `backend` is the one the setting is for: the picks' for `model`, the
-/// summaries' for `digest_model`.
+/// The Claude model setting `key` as Settings shows it: "default" when unset,
+/// and with an Anthropic API key also when never chosen, since the key then
+/// uses its own default for the feature, not the CLI's "sonnet".
 fn shown_model(cfg: &Config, backend: &str, key: &str, value: Option<String>) -> String {
     let value = if backend == "api-key" && cfg.source(key) == "default" { None } else { value };
     value.unwrap_or_else(|| "default".into())
@@ -76,7 +74,7 @@ fn settings_json(state: &AppState, me: PlayerId) -> Result<Value, ApiError> {
         let (Value::Object(all), Value::Object(part)) = (&mut v, part) else { unreachable!("each part is an object") };
         all.extend(part);
     }
-    // The player's own settings. The rest are everyone's.
+    // The player's own settings.
     let own: Vec<&str> =
         crate::config::SETTINGS.iter().filter(|s| s.in_app && !crate::db::household_setting(s.key)).map(|s| s.key).collect();
     v["player_keys"] = json!(own);
@@ -346,12 +344,9 @@ async fn settings_put(
     Ok(Json(with_caller(settings_json(&state, me)?, local)))
 }
 
-/// The OpenAI-compatible key goes to whatever address is set, so from
-/// another device a new address clears the saved key unless the same
-/// request sends one: a lost phone could otherwise point it at a server of
-/// its own and collect the key with the next model list or pick. A key from
-/// the environment can't be cleared here, so then the address is this
-/// computer's to change.
+/// The OpenAI-compatible key goes to whatever address is set, so from another
+/// device a new address clears the saved key. A lost phone could otherwise
+/// point it at its own server and collect the key.
 fn openai_key_follows_its_address(state: &AppState, me: PlayerId, writes: &mut Vec<(&str, Option<String>)>) -> Result<(), ApiError> {
     let Some((_, address)) = writes.iter().find(|(k, _)| *k == "openai_base_url") else {
         return Ok(());

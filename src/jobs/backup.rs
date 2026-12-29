@@ -1,13 +1,10 @@
 //! The jobs that use the backups folder (`crate::backups`):
-//! - the backup job, a consistent copy of the whole database, keys and
-//!   sign-ins included, keeping the newest few of its own files
-//!   (`upnext-scheduled-…`); backups made any other way are never removed
-//!   here;
-//! - restore, which puts a backup from the folder in place of the database;
-//! - import, which does the same with a database uploaded from elsewhere.
+//! - the backup job copies the whole database, keys included, and keeps the
+//!   newest few of its own files (`upnext-scheduled-…`);
+//! - restore puts a backup in place of the database;
+//! - import does the same with an uploaded one.
 //!
-//! Restore and import are jobs so they hold the one job slot while they
-//! work, and they back the database up before they replace it.
+//! Restore and import back the database up first.
 
 use super::{BackupOptions, ImportOptions, RestoreOptions};
 use crate::backups::{self, About, Kind, New, Staged, megabytes};

@@ -11,7 +11,7 @@ function pct(n: number | undefined, total: number) {
   return total > 0 ? `${Math.round(((n ?? 0) / total) * 100)}%` : '–'
 }
 
-/** What the library holds and how much of it has details. Syncing and fetching are in Jobs. */
+/** What the library holds and how much of it has details. */
 export function LibraryDataSection() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, staleTime: 30_000 })
   const profile = useProfile({ staleTime: 30_000 })

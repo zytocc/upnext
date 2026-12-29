@@ -15,9 +15,7 @@ pub enum LineupChange {
     Slot { title_id: i64, slot: Option<usize> },
 }
 
-/// A lineup change that no longer fits the lineup: another action changed
-/// it between reading it and writing, such as "It's too ___" waiting on
-/// the AI while Not tonight lands on the same pick.
+/// A lineup change that no longer fits the lineup.
 #[derive(Debug, thiserror::Error)]
 #[error("the lineup changed while this was being worked out; look at it again and retry")]
 pub struct LineupChanged;
@@ -120,10 +118,8 @@ impl Db {
         })
     }
 
-    /// Add games to a lineup after the ones it has: new picks for empty
-    /// slots (with their `slot`) and new spares. A game the lineup already
-    /// has is left out, and a pick whose slot was filled meanwhile becomes
-    /// a spare.
+    /// Add games to a lineup after the ones it has: new picks for empty slots
+    /// (with their `slot`) and new spares.
     pub fn add_to_batch(&self, batch_id: &str, picks: &[Pick]) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -152,10 +148,8 @@ impl Db {
     }
 
     /// Record what was done with picks and move games in and out of the
-    /// lineup's slots, all at once. Every change is planned from a lineup
-    /// read earlier, so each must still hold: a game comes off only from a
-    /// slot, and goes in only from off the screen into an empty slot. When one
-    /// doesn't, nothing is written and the error is [`LineupChanged`].
+    /// lineup's slots, all at once. Every change is planned from a lineup read
+    /// earlier, so each must still hold.
     pub fn change_lineup(&self, batch_id: &str, changes: &[LineupChange]) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -290,10 +284,9 @@ impl Db {
                     b.api_usd = t.api_usd;
                     b.cost_usd = t.cost_usd.or(b.cost_usd);
                 }
-                // A batch from before its calls were recorded (v15). The
-                // first builds kept the Claude CLI's API-price figure as its
-                // cost, which was never a charge, so all that can be said is
-                // what it cost at list prices.
+                // A batch from before its calls were recorded (v15). The first
+                // builds kept the Claude CLI's API-price figure as its cost,
+                // which was never a charge.
                 None => (b.api_usd, b.cost_usd) = (b.cost_usd.take(), None),
             }
         }
@@ -374,9 +367,8 @@ impl Db {
         })
     }
 
-    /// Title ids shown in player `p`'s most recent `batches` lineups, taken
-    /// off or not (steers variety). Spares never shown don't count. Lineups
-    /// made in the same second count newest first.
+    /// Title ids shown in player `p`'s most recent `batches` lineups, taken off
+    /// or not (steers variety). Spares never shown don't count.
     pub fn recent_pick_ids(&self, p: PlayerId, batches: usize) -> Result<Vec<i64>> {
         self.with(|c| {
             let mut stmt = c.prepare(
@@ -413,7 +405,6 @@ fn insert_picks<'a>(c: &Connection, batch_id: &str, first: i64, picks: impl Iter
     Ok(())
 }
 
-/// A row of `picks`.
 struct PickRow {
     id: i64,
     appid: Option<u32>,

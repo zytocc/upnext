@@ -1,11 +1,7 @@
-//! Players: the people who play on this computer, the store and
-//! AI accounts each one owns and offers to the others, the games they hide,
-//! and their own settings.
-//!
-//! Every per-player function in the data layer takes a [`PlayerId`], so the
-//! compiler finds each call that has to say whose it is. Until the server
-//! works out each request's player, everything outside
-//! the data layer acts for [`PlayerId::FIRST`].
+//! Players: the store and AI accounts each one owns and offers, the games they
+//! hide, and their own settings. Every per-player function in the data layer
+//! takes a [`PlayerId`], so the compiler finds each call that has to say whose
+//! it is.
 
 use super::{Db, now};
 use anyhow::{Result, bail};
@@ -14,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 
-/// A player's id (`players.id`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct PlayerId(pub i64);
@@ -37,8 +32,7 @@ impl std::fmt::Display for PlayerId {
     }
 }
 
-/// The colors new players are given, in order. The picker shows each
-/// player's card in theirs.
+/// The colors new players are given, in order.
 pub const COLOURS: [&str; 8] = ["#4f8cff", "#f2994a", "#27ae60", "#bb6bd9", "#eb5757", "#2bb3c0", "#e2b93b", "#9b8579"];
 
 /// Settings that are each player's own: how UpNext looks to them and how
@@ -234,10 +228,7 @@ pub struct StillSeen {
     pub own_copy: bool,
 }
 
-/// A name UpNext made up rather than one somebody chose: "Player 1" for
-/// the first player of a new database, "Player N" for one a copy without
-/// keys renamed or an identity provider gave no name, and "Player N 2" when
-/// that was taken. The wizard and Settings offer to change it.
+/// A name UpNext made up rather than one somebody chose.
 pub fn placeholder_name(name: &str) -> bool {
     let mut words = name.split(' ');
     let number = |w: Option<&str>| w.is_some_and(|w| !w.is_empty() && w.bytes().all(|b| b.is_ascii_digit()));
@@ -247,10 +238,9 @@ pub fn placeholder_name(name: &str) -> bool {
     }
 }
 
-/// Make player 1 in a new database, with an AI account of their own that
-/// they use and the library's AI runs on, as the upgrade to v32 does for an
-/// existing one. The account starts empty, so the environment's settings or
-/// the built-in ones apply until Settings changes them.
+/// Make player 1 in a new database, with an AI account of their own that they
+/// use and the library's AI runs on, as the upgrade to v32 does for an existing
+/// one.
 pub(super) fn make_first_player(c: &Connection) -> Result<()> {
     let at = now();
     c.execute("INSERT INTO players(id, name, colour, created_at) VALUES (1, 'Player 1', ?1, ?2)", params![COLOURS[0], at])?;
@@ -279,13 +269,11 @@ fn strings(m: Map<String, Value>) -> impl Iterator<Item = (String, String)> {
     })
 }
 
-/// The player's first connection of `kind`.
 pub(super) fn own_connection(c: &Connection, p: PlayerId, kind: &str) -> Result<Option<i64>> {
     Ok(c.query_row("SELECT id FROM store_connections WHERE owner_id=?1 AND kind=?2 ORDER BY id LIMIT 1", params![p, kind], |r| r.get(0))
         .optional()?)
 }
 
-/// Whether AI account `id` is the player's or offered to them.
 pub(super) fn ai_offered(c: &Connection, p: PlayerId, id: i64) -> Result<bool> {
     Ok(c.query_row(
         "SELECT 1 FROM ai_accounts a WHERE a.id=?2 AND (a.owner_id=?1 OR a.sharing='everyone'
@@ -310,9 +298,7 @@ pub(super) fn ai_account_in_use(c: &Connection, p: PlayerId) -> Result<Option<i6
     }
 }
 
-/// The AI account a setting the player changes is written to: the one they
-/// use when it is their own, else their first own one, else a new one,
-/// which they then use (and the library's AI, when it has none).
+/// The AI account a setting the player changes is written to.
 fn ai_account_to_write(c: &Connection, p: PlayerId) -> Result<i64> {
     if let Some(id) = ai_account_in_use(c, p)?
         && c.query_row("SELECT owner_id FROM ai_accounts WHERE id=?1", params![id], |r| r.get::<_, i64>(0))? == p.0
@@ -346,8 +332,8 @@ pub fn settings_in(c: &Connection, p: PlayerId) -> Result<HashMap<String, String
 }
 
 /// The AI account made first: the one the environment's AI settings
-/// (`ANTHROPIC_API_KEY` and the rest) and this computer's signed-in CLIs
-/// belong to. Every other account has only what is set on it.
+/// (`ANTHROPIC_API_KEY` and the rest) and this computer's signed-in CLIs belong
+/// to.
 pub(super) fn first_ai_account(c: &Connection) -> Result<Option<i64>> {
     Ok(c.query_row("SELECT MIN(id) FROM ai_accounts", [], |r| r.get(0))?)
 }
@@ -406,7 +392,6 @@ pub(super) fn settings_with_ai(c: &Connection, p: PlayerId, ai: Option<i64>) -> 
     Ok(out)
 }
 
-/// One setting as the player reads it.
 pub fn setting_get_in(c: &Connection, p: PlayerId, key: &str) -> Result<Option<String>> {
     let from_json = |text: Option<String>| strings(json_map(text)).find(|(k, _)| k == key).map(|(_, v)| v);
     Ok(match home(key) {
@@ -434,10 +419,8 @@ pub fn setting_get_in(c: &Connection, p: PlayerId, key: &str) -> Result<Option<S
     })
 }
 
-/// Change one setting for the player, where it is kept: `None` or empty
-/// clears it, so the environment's or the built-in value applies again. A
-/// connection or AI setting with nowhere to go yet makes the player's own
-/// connection or AI account for it.
+/// Change one setting for the player, where it is kept: `None` or empty clears
+/// it, so the environment's or the built-in value applies again.
 pub fn setting_set_in(c: &Connection, p: PlayerId, key: &str, value: Option<&str>) -> Result<()> {
     let value = value.map(str::trim).filter(|v| !v.is_empty());
     let set_json = |text: Option<String>, value: Option<&str>| -> Option<String> {
@@ -511,12 +494,7 @@ pub fn setting_set_in(c: &Connection, p: PlayerId, key: &str, value: Option<&str
 }
 
 /// Take the keys and sign-ins out of a database being copied without them
-/// (`backups::strip_keys`): the AI accounts' and connections' secrets, the
-/// SteamIDs, which name the accounts, the connections' files and folders,
-/// which name the computer's user, the AI accounts' own servers, the
-/// store accounts' own names, the players' names and PINs, and the
-/// identity provider accounts linked to them (an account id is often an
-/// email address).
+/// (`backups::strip_keys`).
 pub(crate) fn strip_account_keys(c: &Connection) -> Result<()> {
     c.execute("UPDATE ai_accounts SET secret=NULL", [])?;
     // An AI server of the household's own names one of its computers.
@@ -591,10 +569,8 @@ impl Db {
     }
 }
 
-/// Keep `sign_ins` in a database being restored or imported, for each
-/// player it has who isn't signed in to that store there (a copy without
-/// keys, or one from before they signed in). What was kept, as the restore
-/// names it.
+/// Keep `sign_ins` in a database being restored or imported, for each player it
+/// has who isn't signed in to that store there.
 pub(crate) fn keep_sign_ins(c: &Connection, sign_ins: &[SignIn]) -> Result<Vec<&'static str>> {
     let mut kept = vec![];
     for s in sign_ins {
@@ -630,9 +606,7 @@ pub(crate) fn keep_sign_ins(c: &Connection, sign_ins: &[SignIn]) -> Result<Vec<&
 // What a player sees
 // ---------------------------------------------------------------------------
 
-/// Which copies a player sees and whose hours count for them: the accounts
-/// they own, those offered to them that they use, those they play on, and
-/// what is hidden from them.
+/// Which copies a player sees and whose hours count for them.
 #[derive(Debug, Default)]
 pub(super) struct Sight {
     player: i64,
@@ -644,7 +618,6 @@ pub(super) struct Sight {
     owner: HashMap<i64, i64>,
     /// Titles they hid from themself.
     hidden_self: HashSet<i64>,
-    /// Every title they hid, with its scope.
     own_scopes: HashMap<i64, HideScope>,
     /// (player, title): a player's own copies another hid from everyone else.
     hidden_by: HashSet<(i64, i64)>,
@@ -724,7 +697,6 @@ impl Sight {
         self.plays.contains(&account)
     }
 
-    /// Whether the account is one of their own.
     pub(super) fn owns(&self, account: i64) -> bool {
         self.owner.get(&account) == Some(&self.player)
     }
@@ -758,10 +730,8 @@ impl Db {
         })
     }
 
-    /// A row of the player's own `player_settings` that the settings API
-    /// never reads or writes, since `PLAYER_KEYS` leaves it out: what a part
-    /// of UpNext keeps about the player for itself, such as where their own
-    /// setup got to.
+    /// A row of the player's own `player_settings` that the settings API never
+    /// reads or writes, since `PLAYER_KEYS` leaves it out.
     pub fn private_setting(&self, p: PlayerId, key: &str) -> Result<Option<String>> {
         debug_assert!(!PLAYER_KEYS.contains(&key));
         self.with(|c| {
@@ -785,8 +755,7 @@ impl Db {
         })
     }
 
-    /// Add a player with the next color. Their library starts as whatever
-    /// is shared with everyone.
+    /// Add a player with the next color.
     pub fn add_player(&self, name: &str) -> Result<PlayerId> {
         let name = name.trim();
         if name.is_empty() {
@@ -853,8 +822,7 @@ impl Db {
 
     // -- hiding ---------------------------------------------------------------
 
-    /// "Hide this game" for the player, or unhide it (`None`). Hiding it from
-    /// the others needs a copy in an account the player owns.
+    /// "Hide this game" for the player, or unhide it (`None`).
     pub fn set_hidden(&self, p: PlayerId, title_id: i64, scope: Option<HideScope>) -> Result<()> {
         self.with(|c| {
             match scope {
@@ -888,10 +856,8 @@ impl Db {
         })
     }
 
-    /// Who still sees a game `p` hid from the others: the players it is
-    /// still in a library of, each with whether that's their own copy or
-    /// another player's shared account. Nobody for a game hidden only from
-    /// `p`, which never hid it from anyone else.
+    /// Who still sees a game `p` hid from the others. Nobody for a game hidden
+    /// only from `p`, which never hid it from anyone else.
     pub fn still_seen_by(&self, p: PlayerId, title_id: i64, scope: HideScope) -> Result<Vec<StillSeen>> {
         if !scope.hides_from_others() {
             return Ok(vec![]);

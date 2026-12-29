@@ -29,11 +29,8 @@ import io.github.zytocc.upnext.core.listComputers
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/**
- * The first screen: the computers found on the network and those allowed
- * before, "Scan the QR code" and "Add by address". Opening the app goes
- * straight to the computer opened last when it still answers.
- */
+/** The first screen: the computers found on the network and those allowed
+ * before, "Scan the QR code" and "Add by address". */
 class ComputersActivity : ComponentActivity() {
     private lateinit var store: Store
     private lateinit var discovery: Discovery
@@ -47,12 +44,8 @@ class ComputersActivity : ComponentActivity() {
         result.contents?.let(::scanned)
     }
 
-    /**
-     * The address (and the code, if any) to ask at once the person has
-     * answered the Nearby devices prompt. Plain values kept in the saved
-     * state, not a closure: turning the phone while the prompt shows makes
-     * this screen anew, and the answer comes back to the new one.
-     */
+    /** The address (and the code, if any) to ask at once the person has
+     * answered the Nearby devices prompt. */
     private var askAfterPrompt: String? = null
     private var codeAfterPrompt: String? = null
 
@@ -215,12 +208,7 @@ class ComputersActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * The saved address doesn't answer, but the computer's id answers from
-     * [address]. Anyone on the network can announce an id, so the token goes
-     * there only after the person says so, and the address is kept only once
-     * the token works there.
-     */
+    /** The saved address doesn't answer, but the computer's id answers from [address]. */
     private fun confirmMove(saved: Saved, token: String, address: String) {
         status.text = getString(R.string.found_elsewhere_short, saved.name)
         AlertDialog.Builder(this)
@@ -253,13 +241,7 @@ class ComputersActivity : ComponentActivity() {
         startActivity(AskActivity.intent(this, address, code, id))
     }
 
-    /**
-     * Ask at an address typed or scanned. On Android 17 and later, one that
-     * may be on this network needs the Nearby devices permission, unless the
-     * picker found it, so the system's prompt comes first. The asking goes
-     * ahead whatever the answer: an address through a VPN such as Tailscale
-     * needs no permission, and a refused one says why it can't be reached.
-     */
+    /** Ask at an address typed or scanned. */
     private fun askTyped(address: String, code: String?) {
         if (LocalNetwork.held(this) && Addresses.mayBeOnThisNetwork(address)) {
             askAfterPrompt = address
@@ -319,11 +301,8 @@ class ComputersActivity : ComponentActivity() {
         dialog.show()
     }
 
-    /**
-     * The app's own libraries and their license, from the asset
-     * contrib/notices/generate.mjs writes. The computer's UpNext lists what
-     * it is built with in Settings › About.
-     */
+    /** The app's own libraries and their license, from the asset
+     * contrib/notices/generate.mjs writes. */
     private fun showLicences() {
         val text = assets.open("third_party_notices.txt").bufferedReader().use { it.readText() }
         AlertDialog.Builder(this)

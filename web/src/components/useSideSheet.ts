@@ -3,9 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 const CONTROLS =
   'a, button, input, select, textarea, label, summary, [data-opens-game], [role="button"], [role="dialog"], [role="menu"], [role="status"], [role="alert"]'
 
-/** Focus and closing for a sheet beside a page that stays usable. Focus
- *  starts on Close and goes back after. Esc or a click on empty page closes.
- *  The sheet `onTop` takes Esc before one under it. */
+/** Focus and closing for a sheet beside a page that stays usable. */
 export function useSideSheet({
   panelRef,
   closeRef,

@@ -13,7 +13,7 @@ const pick = { id: 4, slot: 0, game: { id: 4, name: 'Hollow Knight' } } as unkno
 const batch = { batch_id: 'b1', prompt: '', picks: [pick], shown: 1 } as unknown as PickBatch
 
 describe('useLineup', () => {
-  it('Never recommend this says where the game can be brought back, beside its Undo (B-WEB-8)', async () => {
+  it('Never recommend this says where the game can be brought back, beside its Undo', async () => {
     vi.spyOn(api, 'pickFeedback').mockResolvedValue(batch)
     const success = vi.fn()
     const toast = { push: vi.fn(), success, error: vi.fn(), info: vi.fn() } as unknown as ToastApi

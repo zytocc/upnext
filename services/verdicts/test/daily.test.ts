@@ -1,6 +1,4 @@
-// The daily run in Miniflare: what the snapshot holds and leaves out, the
-// files in R2 and how they're served, and the fixture UpNext's Rust reader
-// checks in `cargo test` (tests/fixtures/verdicts/service/).
+// The daily run in Miniflare.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

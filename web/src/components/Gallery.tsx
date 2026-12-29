@@ -3,9 +3,7 @@ import { createPortal } from 'react-dom'
 import type { Screenshot } from '../types'
 import { cx } from '../lib/format'
 
-/** Four gameplay thumbnails under the hero. Clicking one shows it in the hero;
- *  the last says "+N" when there are more and opens the full-screen viewer.
- *  The four slide along so the one in the hero is always among them. */
+/** Four gameplay thumbnails under the hero. */
 export function ScreenshotStrip({
   shots,
   name,

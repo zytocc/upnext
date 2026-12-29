@@ -1,9 +1,6 @@
-//! Update the wishlist: what a sync bought leaves it, the Steam
-//! wishlist is read, the series you've played suggest their missing
-//! entries, and games you don't own get their store data (`crate::wishlist`
-//! has the rules). No AI. It runs as its own task, after Fetch details
-//! (whose series lists it reads); other enrich runs leave it out unless
-//! asked for, and it does nothing at all while the `wishlist` setting is off.
+//! Update the wishlist: what a sync bought leaves it, the Steam wishlist is
+//! read, the series you've played suggest their missing entries, and games you
+//! don't own get their store data (`crate::wishlist` has the rules).
 
 use super::{Opt, Pass};
 use crate::db::PlayerId;
@@ -75,9 +72,7 @@ impl Pass for Wishlist {
             libraries.insert(*p, games);
         }
 
-        // Each Steam account's wishlist, read-only, into its owner's
-        //. Player 1's first falls back to the SteamID this
-        // computer's Steam client is signed in with.
+        // Each Steam account's wishlist, read-only, into its owner's .
         let mut any = false;
         for conn in db.sync_connections("steam")? {
             let sid = conn.setting("steam_id").map(str::to_string).or_else(|| if conn.first { run.cfg.steam_id.clone() } else { None });
@@ -232,8 +227,7 @@ impl Pass for Wishlist {
         }
         let shown = shown_all;
         // HowLongToBeat, by name: its table is per library title, so the time
-        // is kept on the wishlist row. Only when HowLongToBeat is turned on
-        // (its job has a schedule) or this run asks for it: it's scraped.
+        // is kept on the wishlist row.
         let hltb_on = run.on("hltb") || crate::jobs::tasks::hltb_scheduled(db)?;
         let no_time: Vec<_> = if hltb_on { shown.iter().filter(|r| r.hltb_at.is_none() || run.refresh).collect() } else { vec![] };
         let mut timed = 0;

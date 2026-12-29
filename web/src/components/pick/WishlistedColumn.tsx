@@ -4,9 +4,7 @@ import { cx } from '../../lib/format'
 import { wishCover, wishMeta } from './text'
 import { Cover } from '../Cover'
 
-/** A wishlisted game you don't own in the lineup: marked Not
- *  owned, with the one thing to do about it, "Switch to owned",
- *  which puts the owned game the pick chose with it in its place. */
+/** A wishlisted game you don't own in the lineup. */
 export function WishlistedColumn({
   pick,
   number,

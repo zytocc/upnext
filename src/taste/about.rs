@@ -1,7 +1,4 @@
-//! The profile as picks read it: the About me block the
-//! AI gets in place of the most-played list, and what the ranking needs to
-//! leave hard nos out, raise likes, lower dislikes and the patterns you
-//! drift away from, and find games like your favorites.
+//! The profile as picks read it.
 
 use super::{Sense, Subject, features, why_label};
 use crate::db::PlayerId;
@@ -130,7 +127,6 @@ pub struct Profile {
     pub patterns: Vec<Noticed>,
     pub habits: Habits,
     /// What the play diary shows, when it holds enough to say anything.
-    /// What you stated wins over it.
     pub diary: Option<super::diary::Habits>,
     /// Games you rated, newest rating first. Like everything you
     /// state, ratings never fade.
@@ -169,7 +165,6 @@ fn hours_text(minutes: i64) -> String {
 }
 
 impl Profile {
-    /// From the profile's rows and the library.
     pub fn from_rows(rows: &[StatementRow], games: &[GameView]) -> Profile {
         let mut p = Profile::default();
         let stated = |r: &StatementRow| -> Option<Stated> {
@@ -279,9 +274,7 @@ impl Profile {
         Some(Usual { minutes: s.minutes, when, from_diary: true })
     }
 
-    /// The About me block for the prompt: favorites with why, likes,
-    /// dislikes and hard nos, the patterns, your most-played games while
-    /// you have few favorites, and the habits that fit now.
+    /// The About me block for the prompt.
     pub fn about_me(&self, games: &[GameView], now: i64) -> String {
         let mut out = String::from("## About me\n");
         let mut said_any = false;
@@ -393,8 +386,7 @@ impl Profile {
     }
 
     /// "Now it's the weekend; my weekend sessions usually run 3h, so with no
-    /// time in my request, plan for that. Mostly evenings, with a partner,
-    /// on the couch." Personal, so only what you stated.
+    /// time in my request, plan for that.
     fn habits_now(&self, now: i64) -> Option<String> {
         let h = &self.habits;
         let mut parts: Vec<String> = vec![];
@@ -468,9 +460,8 @@ impl Profile {
         (!parts.is_empty()).then(|| format!("Habits: {}\n", parts.join(" ")))
     }
 
-    /// The favorite a game is most like, by what they share (review-tag
-    /// values, genre and theme tags, length), with how many things they
-    /// share; None for a favorite itself.
+    /// The favorite a game is most like, by what they share, with how many
+    /// things they share; None for a favorite itself.
     pub fn likeness(&self, g: &GameView, f: &[Subject]) -> Option<(&Favourite, usize)> {
         if self.is_favourite(g.id) {
             return None;
@@ -504,9 +495,8 @@ impl Profile {
             .max_by_key(|(r, n)| (*n, std::cmp::Reverse(r.id)))
     }
 
-    /// Whether a game is in your lane: a favorite, or about something you
-    /// like or a pattern you stick with. A change of pace is a game that's
-    /// none of these.
+    /// Whether a game is in your lane: a favorite, or about something you like
+    /// or a pattern you stick with.
     pub fn in_your_lane(&self, g: &GameView) -> bool {
         if self.is_favourite(g.id) {
             return true;
@@ -517,8 +507,7 @@ impl Profile {
     }
 
     /// Whether a lineup for this request gets a change of pace: a vague
-    /// request (decided 2026-10-02, after the live A/B showed every pick in
-    /// one lane), with something on the profile to step out of.
+    /// request, with something on the profile to step out of.
     pub fn wants_change_of_pace(&self, request: &str, count: usize) -> bool {
         count >= CHANGE_OF_PACE_FROM && vague(request) && (!self.likes.is_empty() || self.patterns.iter().any(|p| p.sense == Sense::Stick))
     }

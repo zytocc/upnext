@@ -14,9 +14,7 @@ const MAX_PROMPT = 2000
 
 const QUICK = ['A quiet hour', 'A weekend story', 'Something I can actually finish', 'Co-op night', 'New to me', 'A hidden gem', 'Surprise me']
 
-/** The top of the Pick page: what you're in the mood for, Curate, the dice
- *  (one game off your radar, at random), the "Or try" suggestions, how
- *  many picks from which stores, and a note when no AI is set up. */
+/** The top of the Pick page. */
 export function AskForm({
   prompt,
   onDraft,

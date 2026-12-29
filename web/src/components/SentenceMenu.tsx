@@ -9,8 +9,7 @@ export interface MenuOption {
   onSelect: () => void
 }
 
-/** An underlined word in a sentence that opens a small list of choices.
- *  `multi` keeps the list open after each choice (checkbox behavior). */
+/** An underlined word in a sentence that opens a small list of choices. */
 export function SentenceMenu({
   label,
   title,

@@ -17,13 +17,8 @@ import { ChipQuestion } from './ChipQuestion'
 
 type Step = 'favourites' | 'why' | 'quick' | 'done'
 
-/** The first-run questions: favorites from your most played, why
- *  you love them, then quick questions, every one skippable. Each answer is
- *  saved as it's given, as the same statements the profile page writes, so
- *  leaving halfway keeps what was said. "Tune your profile" shows it on a
- *  page of its own, where `onFinish` is where it goes at the end; the setup
- *  wizard shows it as a step and passes `onEnd`, which takes the
- *  last question's Next instead of the summary. */
+/** The first-run questions: favorites from your most played, why you love them,
+ * then quick questions, every one skippable. */
 export function TasteQuestions({
   onFinish,
   onEnd,

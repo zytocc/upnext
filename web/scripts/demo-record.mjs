@@ -36,9 +36,7 @@ const SHOWN_AI = 'http://den.lan:8080/v1'
 const SHOWN_MODEL = 'demo'
 const SHOWN_VERDICTS = 'https://verdicts.upnext.games'
 
-// The lineups the demo can show: one for each routine (by its name), the
-// typed requests with the words the demo matches a visitor's request on,
-// and their picks and spares by name, best first.
+// The lineups the demo can show.
 const LINEUPS = [
   { routine: 'Weeknight wind-down', games: ['Citizen Sleeper', 'Dorfromantik', 'Baba Is You', 'Mini Metro', 'ISLANDERS', 'A Short Hike'] },
   { routine: 'Saturday co-op', games: ['Valheim', 'Terraria', 'Divinity: Original Sin 2', 'Satisfactory', 'Cuphead', 'Northgard'] },
@@ -64,8 +62,7 @@ const LINEUPS = [
     words: ['co-op', 'coop', 'friends', 'friend', 'together', 'multiplayer', 'online', 'party'],
     games: ['Valheim', 'Terraria', 'Satisfactory', 'Divinity: Original Sin 2', 'Cuphead', 'Northgard'],
   },
-  // These two are pick modes, from candidates the server chooses. The mock
-  // library has two ways into a new genre, so New to me shows two.
+  // These two are pick modes, from candidates the server chooses.
   { prompt: 'New to me', words: ['new', 'different', 'genre'], count: 2, games: ['Dorfromantik', 'Brotato'] },
   { prompt: 'A hidden gem', words: ['gem', 'gems', 'hidden', 'underrated'], games: [] },
   {
@@ -237,8 +234,7 @@ async function call(method, path, body) {
   return res.status === 204 ? null : res.json()
 }
 
-// The reads the pages make that take no id. The library itself and each
-// game are recorded apart (`games`).
+// The reads the pages make that take no id.
 const READS = [
   '/api/v1/profile',
   '/api/v1/config',
@@ -366,9 +362,8 @@ async function record() {
   )
 }
 
-/** A value's keys, all the way down: an array's items are merged, so a
- *  key that only some items have counts. Values themselves don't count:
- *  they change with the date and the dice. */
+/** A value's keys, all the way down: an array's items are merged, so a key that
+ * only some items have counts. */
 function keys(v) {
   if (Array.isArray(v)) return v.map(keys).reduce(merge, null)
   if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).map((k) => [k, keys(v[k])]))
@@ -382,9 +377,7 @@ function merge(a, b) {
   return out
 }
 
-/** Every key path that one of `a` and `b` has and the other doesn't. A
- *  value that is an object in one and empty or null in the other doesn't
- *  count: a game with no series, say. */
+/** Every key path that one of `a` and `b` has and the other doesn't. */
 function differences(a, b, path) {
   if (!a || !b) return []
   const out = []

@@ -1,17 +1,9 @@
-//! The vocabulary of a backlog verdict (`docs/verdicts/verdict.md`): every
-//! question, its fixed answers and their words, in one place. The form, the
-//! checks on both sides, the published counts, the game page's lines and the
-//! prompt's `bv` line are all built from these tables, so they can't drift.
-//!
-//! Where an answer means what an existing scale means, it says so: `clicked`
-//! maps onto review tags' `hook` and `sessions` is review tags' `sessions`,
-//! value for value (`review_tags::SCALES`), and `stopped_for` is the
-//! game reasons for stopping (`lifecycle::REASONS`). A verdict, a review tag and a stop
-//! reason about the same game can then be compared directly.
-//!
-//! Adding a value or a field is a new vocabulary: bump [`VOCAB`]. Readers keep
-//! older verdicts readable and drop values from a newer vocabulary they don't
-//! know, as `seed::checked_tags` does for review tags.
+//! The vocabulary of a backlog verdict (`docs/verdicts/verdict.md`). The form,
+//! the checks, the published counts and the prompt's `bv` line are all built
+//! from these tables. `clicked` and `sessions` match review tags value for
+//! value (`review_tags::SCALES`), and `stopped_for` is `lifecycle::REASONS`.
+//! Adding a value or a field means bumping [`VOCAB`]; readers drop values they
+//! don't know.
 
 use crate::lifecycle::{REASONS, ReasonGroup};
 use serde_json::{Value, json};
@@ -19,9 +11,8 @@ use serde_json::{Value, json};
 /// The vocabulary's version, sent with every verdict and in every snapshot.
 pub const VOCAB: i64 = 1;
 
-/// One answer: its code, its words in the form, and (for the fields the game
-/// page sums up) the "most players" line it reads as when it has a clear
-/// majority.
+/// One answer: its code, its words in the form, and the "most players" line it
+/// reads as when it has a clear majority.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Choice {
     pub code: &'static str,
@@ -163,7 +154,7 @@ pub const LIMITED_TIME: Field = Field {
 };
 
 /// What helps or hurts with limited time: up to three with a `limited_time`
-/// answer. Not a [`Field`], since a verdict can have several.
+/// answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Factor {
     pub code: &'static str,
@@ -204,9 +195,8 @@ pub const STOP_POINT: Field = Field {
     ],
 };
 
-/// What stopped a player: the game reasons for stopping, never the life reasons
-/// (got busy, something else came along, not in the mood, played it
-/// elsewhere), which are about the person, not the game.
+/// What stopped a player: the game reasons for stopping, never the life
+/// reasons, which are about the person, not the game.
 pub fn stop_reasons() -> impl Iterator<Item = &'static crate::lifecycle::Reason> {
     REASONS.iter().filter(|r| r.group == ReasonGroup::Game)
 }

@@ -1,12 +1,10 @@
 // The online demo's start: the web UI's API calls go to the stand-in in
-// server.ts, in this tab, and nothing goes to a server. Only a build made
-// with `npm run build:demo` loads this file.
+// server.ts, in this tab, and nothing goes to a server.
 import { createDemo, type Recorded } from './server'
 // The recording loads as a file of its own, about a megabyte before compression.
 import recordedUrl from './recorded.json?url'
 
-/** How long an answer takes, so loading states show as they would. A
- *  lineup takes longer, as the real one asks an AI. */
+/** How long an answer takes, so loading states show as they would. */
 const wait = (method: string, path: string) => (method === 'POST' && path.endsWith('/api/v1/picks') ? 900 : 40)
 
 export async function install() {

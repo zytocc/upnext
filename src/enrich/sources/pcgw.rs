@@ -1,5 +1,4 @@
-//! PCGamingWiki taxonomy (genres, themes, perspectives, pacing, series). The
-//! page comes from Wikidata, the appid redirect, or the exact title.
+//! PCGamingWiki taxonomy (genres, themes, perspectives, pacing, series).
 
 use super::{Fetched, Opt, TitleSource};
 use crate::db::{GameView, Status};

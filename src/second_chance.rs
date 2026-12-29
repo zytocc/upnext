@@ -1,10 +1,5 @@
-//! Second Chance: the abandoned games whose reasons might no
-//! longer hold, on a page of the Lists tab. "Then" is why you stopped, as
-//! you said it; "Now" is what player reviews written since say about it,
-//! written by the AI a few games per call in the Second chances job
-//! (`enrich::sources::second_chances`). The page's answers are Willing to
-//! try again (back to Shelved, and one rejection in picks ends it), Still
-//! no (out of picks for good) and Not for me.
+//! Second Chance: the abandoned games whose reasons might no longer hold, on a
+//! page of the Lists tab.
 
 use crate::ai_usage::{self, Purpose};
 use crate::db::PlayerId;
@@ -15,7 +10,7 @@ use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-/// The prompt's version. Bump it to write every "Now" again.
+/// The prompt's version.
 pub const PROMPT_VERSION: u32 = 3;
 
 /// At most this many games per call, and about `BATCH_CHARS` of reviews.
@@ -29,9 +24,8 @@ const BEFORE: usize = 3;
 const BEFORE_CHARS: usize = 500;
 /// Shorter reviews are mostly "great game".
 const MIN_CHARS: usize = 40;
-/// Stored reviews older than this are fetched again before "Now" is
-/// written; newer ones are read as they are. These games are years past
-/// launch, so their reviews move slowly (2026-10-02: a week was too often).
+/// Stored reviews older than this are fetched again before "Now" is written;
+/// newer ones are read as they are.
 pub const REVIEWS_FRESH_DAYS: i64 = 90;
 /// Caps on what is stored, in case a reply runs away.
 const NOW_MAX_CHARS: usize = 700;
@@ -46,7 +40,7 @@ pub enum Verdict {
     Better,
     /// Some of it.
     Partly,
-    /// Still there. Picks don't offer it as a second chance.
+    /// Still there.
     Same,
     /// The reviews since don't settle it.
     Unclear,
@@ -113,10 +107,8 @@ pub fn answered(g: &GameView) -> bool {
     g.second_chance.as_ref().is_some_and(|n| n.answer.is_some() && n.answered_at.is_some_and(|t| t > g.last_played))
 }
 
-/// On the page: abandoned, and not answered since it was last played. A
-/// game you said Still no or Willing to try again to stays off it until you
-/// play it again, so one turned down after its second try never comes back
-/// for a third.
+/// On the page: abandoned, and not answered since it was last played. One
+/// turned down after its second try never comes back for a third.
 pub fn listed(g: &GameView) -> bool {
     g.status == Status::Abandoned && !answered(g)
 }
@@ -136,15 +128,13 @@ fn reviews(g: &GameView) -> (Vec<&ReviewText>, Vec<&ReviewText>) {
     (since, before)
 }
 
-/// How many reviews were written since it was put down. With none, there's
-/// nothing to check against, and no call is made.
+/// How many reviews were written since it was put down.
 pub fn reviews_since(g: &GameView) -> usize {
     reviews(g).0.len()
 }
 
-/// What a "Now" is written from, as a short fingerprint: the prompt's
-/// version, when it was put down, the reasons and the reviews. When it
-/// changes, the "Now" is out of date.
+/// What a "Now" is written from, as a short fingerprint: the prompt's version,
+/// when it was put down, the reasons and the reviews.
 pub fn inputs(g: &GameView) -> String {
     // FNV-1a: stable across Rust versions, unlike the standard hasher.
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -166,8 +156,8 @@ pub fn inputs(g: &GameView) -> String {
         feed(&r.text);
     }
     // Other backlog players' line isn't fed: it's in the prompt only while
-    // `verdicts_prompt` is on, which this can't see, and a new snapshot
-    // isn't a reason to write a "Now" again; only the reviews say what changed.
+    // `verdicts_prompt` is on, which this can't see, and a new snapshot isn't a
+    // reason to write a "Now" again.
     format!("v{PROMPT_VERSION}:{h:016x}")
 }
 
@@ -196,9 +186,8 @@ fn month_year(t: i64) -> String {
     chrono::DateTime::from_timestamp(t, 0).map(|d| d.format("%B %Y").to_string()).unwrap_or_default()
 }
 
-/// What other backlog players who stopped the game stopped for, when many
-/// gave the same game reason: "Of the 12 backlog players who
-/// stopped, 9 stopped for the grind, as they did."
+/// What other backlog players who stopped the game stopped for, when many gave
+/// the same game reason.
 fn backlog_line(g: &GameView) -> Option<String> {
     let own = g.stop_reasons.as_ref().map(|r| r.codes.clone()).unwrap_or_default();
     g.backlog.as_ref()?.second_chance_line(&own)
@@ -317,7 +306,6 @@ playtime, 2016 the year it was written. Return JSON only.";
 const BACKLOG_RULE: &str = "\n\nA line \"Other backlog players\" counts what other UpNext players who stopped the game \
 stopped for; you may say it in a sentence, but only the reviews say what has changed since.";
 
-/// The request for one batch of games.
 pub fn request(chunk: &[GameView], model: Option<String>) -> LlmRequest {
     let mut user = String::from("Write now, verdict and line for each game below.\n\n");
     for g in chunk {
@@ -417,8 +405,7 @@ pub struct Entry {
 }
 
 /// The page: the games it lists, the ones whose reviews say things changed
-/// first, then the ones not checked or unclear, then the ones still the
-/// same; most recently put down first within each.
+/// first, then the ones not checked or unclear, then the ones still the same.
 pub fn page(all: &[GameView]) -> Vec<Entry> {
     let rank = |g: &GameView| match g.second_chance.as_ref().filter(|n| !n.outdated).and_then(|n| n.verdict) {
         Some(Verdict::Better) => 0,

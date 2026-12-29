@@ -1,8 +1,4 @@
-//! Background jobs (sync, enrich, backup, restore, import, the taste profile). One runs at a
-//! time across processes: the server's runner and `upnext sync`/`enrich`/
-//! `backup` in a terminal all claim the slot in the `jobs` table and record
-//! their progress there (`LiveJob`). The scheduled tasks and their schedules
-//! are in `tasks`.
+//! Background jobs (sync, enrich, backup, restore, import, the taste profile).
 
 pub mod backup;
 mod context;
@@ -85,9 +81,7 @@ impl JobKind {
         }
     }
 
-    /// Every option spelled out, as the job records them. A source these
-    /// settings block (ProtonDB with Linux off) is recorded off, since the
-    /// run leaves it out.
+    /// Every option spelled out, as the job records them.
     pub fn options(&self, cfg: &Config) -> Value {
         match self {
             Self::Sync(o) => serde_json::to_value(o.resolved()),
@@ -113,11 +107,7 @@ impl JobKind {
     }
 }
 
-/// "2,000 games, 3 new": what a sync did. A sync where an account, or every
-/// account of a store, failed while the rest synced says it's partial and
-/// which failed: "Partial: 2,000 games, 3 new; Steam (Sam) failed".
-/// One that read no library at all says so, since "0 games" alone reads as
-/// libraries found empty.
+/// "2,000 games, 3 new": what a sync did.
 pub fn sync_summary(report: &enrich::SyncReport) -> String {
     if report.summaries.is_empty() && report.failed.is_empty() {
         return "No library to read yet: no launcher or store account was found".into();
@@ -142,8 +132,6 @@ pub fn busy_text(job: &Job) -> String {
 
 /// The enrich options that run a finished job's failures again: the sources
 /// that failed, for the titles they failed on, refreshing if the job did.
-/// None when nothing can be run again (no titles, or only failures of
-/// passes that can't be narrowed to titles).
 pub fn retry_options(job: &Job, failures: &[Failure]) -> Option<EnrichOptions> {
     let mut titles: Vec<i64> = failures.iter().filter_map(|f| f.title_id).collect();
     titles.sort_unstable();
@@ -161,8 +149,7 @@ pub fn retry_options(job: &Job, failures: &[Failure]) -> Option<EnrichOptions> {
     Some(EnrichOptions { sources, refresh, limit: None, titles })
 }
 
-/// The server's side: starts jobs in the background and cancels them. What's
-/// running, here or in a terminal, is read from the database.
+/// The server's side: starts jobs in the background and cancels them.
 #[derive(Default)]
 pub struct JobRunner {
     /// The job this process is running, to cancel it at once.
@@ -176,7 +163,7 @@ impl JobRunner {
         Self::default()
     }
 
-    /// Ask the running job to stop, wherever it runs. None when none is.
+    /// Ask the running job to stop, wherever it runs.
     pub fn cancel(&self, db: &Db) -> Result<Option<Job>> {
         let job = db.job_request_cancel()?;
         if let Some(j) = &job
@@ -188,9 +175,8 @@ impl JobRunner {
         Ok(job)
     }
 
-    /// For a shutdown: start no more jobs, ask this process's job to stop,
-    /// and wait up to `grace` for it to stop and record how far it got (the
-    /// next run starts from there). Whether it stopped in time.
+    /// For a shutdown: start no more jobs, ask this process's job to stop, and
+    /// wait up to `grace` for it to stop and record how far it got.
     pub async fn shut_down(&self, grace: Duration) -> bool {
         self.closing.store(true, Ordering::SeqCst);
         let own = self.own.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -211,9 +197,8 @@ impl JobRunner {
         self.closing.load(Ordering::SeqCst)
     }
 
-    /// Start a job in the background, as `task` or as the task it does the
-    /// work of. `Ok(Err(running))` when one is already running, here or in a
-    /// terminal; an error when the server is shutting down.
+    /// Start a job in the background, as `task` or as the task it does the work
+    /// of.
     #[allow(clippy::too_many_arguments)]
     pub fn start(
         self: &Arc<Self>,
@@ -233,10 +218,9 @@ impl JobRunner {
             Ok(live) => live,
             Err(running) => return Ok(Err(running)),
         };
-        // Read back before it counts as this process's job: if that fails,
-        // the job ends failed here, or its heartbeat would keep the row
-        // running and every later job would wait on it until a restart
-        // (B-CORE-6).
+        // Read back before it counts as this process's job: if that fails, the
+        // job ends failed here, or its heartbeat would keep the row running and
+        // every later job would wait on it until a restart.
         let started = match db.job(live.id).and_then(|j| j.ok_or_else(|| anyhow::anyhow!("job {} vanished", live.id))) {
             Ok(j) => j,
             Err(e) => {
@@ -288,7 +272,6 @@ impl JobRunner {
 mod tests {
     use super::*;
 
-    /// A sync with an account that failed is partial, and says which.
     #[test]
     fn a_partial_sync_says_so() {
         let summary = |total, added| crate::db::SyncSummary { source: "steam".into(), total, added, ..Default::default() };
@@ -298,8 +281,6 @@ mod tests {
         assert_eq!(sync_summary(&report), "Partial: 2,000 games, 3 new; Steam (Sam), Heroic (Alex) failed");
     }
 
-    /// A sync that found nothing to read says that, not "0 games, 0 new";
-    /// one that read an empty library still counts it.
     #[test]
     fn a_sync_with_nothing_to_read_says_so() {
         let mut report = enrich::SyncReport { summaries: vec![], failed: vec![] };
@@ -308,9 +289,6 @@ mod tests {
         assert_eq!(sync_summary(&report), "0 games, 0 new");
     }
 
-    /// `NAMES` is every kind's `name()`, once each: a kind added to one and
-    /// not the other fails here (a new variant also stops the match below
-    /// from compiling until it's listed).
     #[test]
     fn names_lists_every_kind() {
         let kinds = [
@@ -342,9 +320,6 @@ mod tests {
         assert_eq!(names.len(), JobKind::NAMES.len(), "each once");
     }
 
-    /// A job whose row can't be read back right after it's written ends
-    /// failed, so the next job starts; before, its heartbeat kept the row
-    /// running and every later job was refused until a restart (B-CORE-6).
     #[tokio::test]
     async fn a_job_that_fails_to_start_frees_the_slot() {
         let dir = tempfile::tempdir().unwrap();
@@ -367,8 +342,6 @@ mod tests {
         assert_ne!(next.id, first.id);
     }
 
-    /// A source these settings block is recorded off, as the run leaves it
-    /// out (ProtonDB with Linux off).
     #[test]
     fn recorded_options_leave_out_blocked_sources() {
         let mut cfg = Config::built_in();

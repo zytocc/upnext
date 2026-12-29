@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-// The desktop app's title bar. A browser never shows it; the
-// app's frameless window says so with `window.upnextFrame`, which these tests
-// inject as the window does, with a stand-in for wry's `window.ipc`.
+// The desktop app's title bar. A browser never shows it.
 
 test('a browser shows no title bar, and the page starts at the top', async ({ page }) => {
   await page.goto('/library')
@@ -16,9 +14,8 @@ test('a browser shows no title bar, and the page starts at the top', async ({ pa
 
 test('in the frameless window the top bar is the title bar, with the window buttons after Settings', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  // Windows: the page's own scrollbar gives way to the floating one, so the
-  // top bar spans the whole window (Chromium here, like WebView2, keeps a
-  // strip for the page's scrollbar).
+  // Windows: the page's own scrollbar gives way to the floating one, so the top
+  // bar spans the whole window.
   await page.addInitScript(`
     window.sent = []
     window.upnextApp = true
@@ -129,8 +126,6 @@ test('the top bar fits with the window buttons from the smallest window up', asy
   }
 })
 
-// A page with no top bar (the first run's setup) gets a slim bar with the
-// window's buttons, and nothing else.
 test('setup in the frameless window has a slim bar with the window buttons', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.addInitScript(`
@@ -149,8 +144,6 @@ test('setup in the frameless window has a slim bar with the window buttons', asy
   await expect(page.getByRole('button', { name: 'Close' })).toHaveCount(1)
 })
 
-// The window's buttons stay above every panel, dialog and the tour, as the
-// title bar did, so the window can always be closed or moved off.
 test('the window buttons stay reachable over the tour and Activity', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(`

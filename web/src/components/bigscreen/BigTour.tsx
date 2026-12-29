@@ -3,9 +3,7 @@ import type { PadAction } from '../../lib/gamepad/pad'
 import { BigSheet } from './BigMenu'
 import { Glyph } from './Glyph'
 
-/** One stop of the big-screen tour. Its words name the buttons with
- *  glyphs, so they follow the pad in hand (Xbox letters, PlayStation shapes,
- *  or the keys before a pad is used). */
+/** One stop of the big-screen tour. */
 interface BigTourStop {
   title: string
   body: ReactNode
@@ -13,9 +11,7 @@ interface BigTourStop {
 
 const G = ({ a }: { a: PadAction }) => <Glyph action={a} className="mx-[0.15em] align-[0.1em]" />
 
-/** The tour for a controller. The normal tour points at
- *  parts of the page a mouse reaches; this one is about the buttons, since
- *  they're what someone new to big screen has to find. */
+/** The tour for a controller. */
 const BIG_TOUR: BigTourStop[] = [
   {
     title: 'Say what you’re up for',
@@ -55,7 +51,7 @@ const BIG_TOUR: BigTourStop[] = [
   },
 ]
 
-/** The big-screen tour, a stop at a time in a sheet. Back closes it. */
+/** The big-screen tour, a stop at a time in a sheet. */
 export function BigTour({ onClose }: { onClose: () => void }) {
   const [at, setAt] = useState(0)
   const stop = BIG_TOUR[at]

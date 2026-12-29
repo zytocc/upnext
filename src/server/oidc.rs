@@ -1,26 +1,17 @@
-//! Signing in through an identity provider: a way to
-//! pair a browser and find or make its player, beside the six-digit code
-//! and the tap on the computer. Players stay in the local database; the
-//! provider's account (`iss` and `sub`) only says which one.
+//! Signing in through an identity provider: a way to pair a browser and find
+//! or make its player. The provider's account (`iss` and `sub`) only says
+//! which player.
 //!
-//! - `GET /oidc/login` sends the browser to the provider with a state, a
-//!   nonce and a PKCE verifier kept here for ten minutes, tied to the
-//!   browser by a cookie as Steam's sign-in is.
-//! - `GET /oidc/callback` is where the provider sends it back: the code is
-//!   traded for the ID token, which is checked (`crate::oidc`). A linked
-//!   account is its player. While "Link next sign-in" waits for a
-//!   player, a new account waits too, to be confirmed on this computer as
-//!   that player (`POST /players/{id}/oidc/confirm`, with their PIN), and
-//!   signs in again once it is. Otherwise a new account makes a new player
-//!   when auto-provisioning is on. The browser gets a device token bound to
-//!   its player, of full scope, in the cookie pairing sets.
-//! - `POST /oidc/logout` revokes that browser's token; it doesn't sign out
-//!   of the provider.
+//! - `GET /oidc/login` sends the browser to the provider with a state, a nonce
+//!   and a PKCE verifier kept for ten minutes, tied to the browser by a cookie.
+//! - `GET /oidc/callback` trades the code for the ID token and checks it
+//!   (`crate::oidc`). While "Link next sign-in" waits for a player, a new
+//!   account waits to be confirmed on this computer. Otherwise it makes a new
+//!   player when auto-provisioning is on.
+//! - `POST /oidc/logout` revokes that browser's token.
 //!
-//! The redirect address is `public_url` plus `/api/v1/oidc/callback`, so
-//! `public_url` must be set; the rule for other devices holds, HTTPS unless the browser
-//! is on a private address (`access`). Everything here is off while
-//! `oidc_issuer` or `oidc_client_id` is unset.
+//! `public_url` must be set. Everything here is off while `oidc_issuer` or
+//! `oidc_client_id` is unset.
 
 use super::access::{Caller, Edge, Https};
 use super::players::{PlayerView, views};
@@ -42,8 +33,7 @@ use std::time::{Duration, Instant};
 pub const CALLBACK: &str = "/api/v1/oidc/callback";
 /// How long a sign-in, and an armed link, wait.
 const TTL: Duration = Duration::from_secs(600);
-/// The most sign-ins waiting at once. When that many wait, a new one is
-/// refused rather than pushing out someone else's.
+/// The most sign-ins waiting at once.
 const MAX_WAITING: usize = 32;
 /// The most sign-ins waiting from one address (an IPv6 /64): a new one
 /// pushes out that address's oldest, never another device's.
@@ -51,7 +41,7 @@ const MAX_PER_NETWORK: usize = 3;
 /// How long discovery's answer is used before asking again.
 const DISCOVERY_FOR: Duration = Duration::from_secs(300);
 /// Ties a sign-in to the browser that started it: `SameSite=Lax`, which the
-/// navigation back from the provider carries. It is no credential.
+/// navigation back from the provider carries.
 const BROWSER_COOKIE: &str = "upnext_oidc_signin";
 
 pub fn routes() -> Router<AppState> {
@@ -74,10 +64,8 @@ pub struct SignIns {
     link: Mutex<Option<Armed>>,
 }
 
-/// "Link next sign-in": the player, since when, and the new account
-/// that signed in since, waiting to be confirmed as them on this computer.
-/// It is never linked without that: whoever signs in first might not be
-/// the person meant.
+/// "Link next sign-in": the player, since when, and the new account waiting to
+/// be confirmed as them. Whoever signs in first might not be the person meant.
 struct Armed {
     player: PlayerId,
     at: Instant,

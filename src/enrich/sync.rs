@@ -1,7 +1,4 @@
-//! Sync: pull each launcher's library into the database. The libraries are
-//! listed in `libraries()`, one file each under `sync/`; the CLI's
-//! `--only`/`--skip`, the jobs API's options and the Settings page
-//! (`GET /api/sync/sources`) all read that list.
+//! Sync: pull each launcher's library into the database.
 
 mod ea;
 mod epic;
@@ -22,12 +19,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-/// What a sync reads. In JSON each library is a key of its own next to
-/// `steam_local` and `galaxy_db`: `{"heroic": false, "galaxy_db": null}`.
+/// What a sync reads.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SyncOptions {
-    /// Libraries on or off by id (`libraries()`); all are on unless turned
-    /// off. An unknown id is ignored.
+    /// Libraries on or off by id (`libraries()`); all are on unless turned off.
     #[serde(flatten)]
     pub libraries: BTreeMap<String, bool>,
     /// Force the local Steam client path even when an API key is configured.
@@ -64,9 +59,7 @@ pub struct SyncRun<'a> {
     /// Each player's name, once there are two or more, for the log.
     pub names: BTreeMap<PlayerId, String>,
     /// The connections that failed, "Steam (Sam)", each with why, and any
-    /// library that failed before reaching one. The sync goes on past them
-    /// and is reported as partial; only when no library was read at all
-    /// does the sync fail, naming them all.
+    /// library that failed before reaching one.
     failed: Mutex<Vec<(String, String)>>,
 }
 
@@ -81,9 +74,8 @@ pub struct SyncReport {
 }
 
 impl SyncRun<'_> {
-    /// " (Sam)", after a library's name in the log, when there are two or
-    /// more players; nothing for one, so a single player's log reads as it
-    /// always has.
+    /// " (Sam)", after a library's name in the log, when there are two or more
+    /// players.
     pub fn whose(&self, conn: &SyncConnection) -> String {
         self.names.get(&conn.owner).map(|n| format!(" ({n})")).unwrap_or_default()
     }
@@ -115,12 +107,7 @@ impl SyncRun<'_> {
     }
 }
 
-/// One library's connections as a sync goes through them: a
-/// connection that fails (a folder that can't be read, an account Steam
-/// turns down) is recorded as the job's failure and the next goes on, which
-/// makes the sync partial. The library fails only when none of its
-/// connections brought anything in, as it did with one; the sync then goes
-/// on to the next library. A canceled sync stops at once.
+/// One library's connections as a sync goes through them.
 #[derive(Default)]
 pub struct Outcomes {
     summaries: Vec<SyncSummary>,
@@ -168,8 +155,7 @@ pub trait Library: Send + Sync {
     fn ready(&self, _run: &SyncRun<'_>) -> bool {
         true
     }
-    /// Read its games and write them, logging what it did. `progress` is the
-    /// sync's; set its message and update the sink as work goes.
+    /// Read its games and write them, logging what it did.
     async fn sync(&self, run: &SyncRun<'_>, progress: &mut Progress) -> Result<Vec<SyncSummary>>;
 }
 
@@ -187,11 +173,8 @@ pub fn libraries() -> Vec<Box<dyn Library>> {
     ]
 }
 
-/// For a launcher whose files list installed games only (the Epic Games
-/// Launcher without a sign-in, the EA app, Ubisoft Connect, the Xbox app):
-/// `installed`, with the games it brought in before and doesn't list now
-/// added back as not installed. Uninstalling a game doesn't give it back to the store, so
-/// it stays in the library; hiding it is the way to take it out.
+/// For a launcher whose files list installed games only: `installed`, with the
+/// games it brought in before and doesn't list now added back as not installed.
 pub(crate) fn with_uninstalled(
     db: &Db,
     owner: PlayerId,
@@ -245,9 +228,8 @@ pub async fn run_sync(db: &Db, cfg: &Config, clients: &Clients, opts: &SyncOptio
     sink.update(&progress);
     let mut summaries = vec![];
     for library in &active {
-        // A cancel ends the sync before the next library, which would read
-        // and write its games all the same: only some of them stop on their
-        // own, at their next request.
+        // A cancel ends the sync before the next library, which would read and
+        // write its games all the same.
         if sink.cancelled() {
             bail!("cancelled");
         }
@@ -256,12 +238,9 @@ pub async fn run_sync(db: &Db, cfg: &Config, clients: &Clients, opts: &SyncOptio
         match library.sync(&run, &mut progress).await {
             Ok(synced) => summaries.extend(synced),
             Err(e) if sink.cancelled() => return Err(e),
-            // Every connection of this library failed, or the library
-            // itself did before reaching one: the sync goes on with the
-            // next library and ends partial, as when one of several
-            // accounts fails, so one store that's down costs only its own.
-            // Each connection's failure is recorded already; a library's
-            // own is recorded here.
+            // Every connection of this library failed, or the library itself
+            // did before reaching one. Each connection's failure is recorded
+            // already; a library's own is recorded here.
             Err(e) => {
                 let recorded = run.failed.lock().unwrap_or_else(|e| e.into_inner()).len() > failed_before;
                 if !recorded {
@@ -272,11 +251,9 @@ pub async fn run_sync(db: &Db, cfg: &Config, clients: &Clients, opts: &SyncOptio
         progress.done += 1;
         sink.update(&progress);
     }
-    // Partial needs some library that was read, even if it had no games
-    // (a summary). One that read nothing, such as Heroic with no folder or
-    // a store with no sign-in, was skipped, not synced, so a failure with
-    // nothing else read is the sync's failure: its error names each
-    // account that failed and why.
+    // Partial needs some library that was read, even one with no games. A
+    // library with no folder or sign-in was skipped, so a failure with nothing
+    // else read fails the sync.
     if sink.cancelled() {
         bail!("cancelled");
     }
@@ -329,8 +306,6 @@ fn failed_text(failed: &[(String, String)]) -> String {
 mod tests {
     use super::*;
 
-    /// A failed sync no longer stops partway, so there is no "synced before
-    /// it stopped" or "not synced" to say: just each failure and why.
     #[test]
     fn a_failed_sync_names_each_failure_and_why() {
         let failed = [("Steam (Sam)", "HTTP 500"), ("Steam (Alex)", "the profile is private"), ("Heroic", "no folder")];

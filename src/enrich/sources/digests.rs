@@ -1,8 +1,6 @@
 //! AI review summaries, vibes and review tags for titles that have player
 //! reviews but no summary, or one written with an older prompt
-//! (`DIGEST_VERSION`), or every such title with `--refresh`; a few batches at
-//! a time. Off unless asked for: it uses the LLM. Titles with summaries
-//! from UpNext's shared data are skipped unless the run names them.
+//! (`DIGEST_VERSION`), or every such title with `--refresh`.
 
 use super::{Opt, Pass};
 use crate::db::{AiKind, Failure, GameView};

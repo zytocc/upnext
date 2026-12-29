@@ -9,9 +9,7 @@ use std::collections::HashMap;
 // ---------------------------------------------------------------------------
 
 /// Search: every whitespace-separated term must appear in the name, an edition,
-/// or the genres, tags, themes, categories or developers. Returns whether the
-/// title matched and a name rank (lower sorts first): 0 exact name, 1 name
-/// starts with the query, 2 name contains it, 3 metadata only.
+/// or the genres, tags, themes, categories or developers.
 fn search_match(g: &GameView, q: &str, terms: &[&str]) -> (bool, u8) {
     let name = g.name.to_lowercase();
     let loose = crate::names::normalize_name(&g.name).to_lowercase();

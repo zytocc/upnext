@@ -89,9 +89,8 @@ impl Pass for Crossref {
     }
 }
 
-/// Genres and the first year for games added by hand that Crossref linked to
-/// an item, which no store describes. After the lanes, so a game the Steam
-/// store matched meanwhile takes the store's instead.
+/// Genres and the first year for games added by hand that Crossref linked to an
+/// item, which no store describes.
 pub struct Facts;
 
 #[async_trait]

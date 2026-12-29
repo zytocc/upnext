@@ -8,9 +8,8 @@ use wiremock::matchers::path_regex;
 
 const STEAM_ID: &str = "76561197960287930";
 
-/// Steam's store, as far as the wishlist reads it: the Steam wishlist,
-/// names, review summaries, store details and SteamSpy's tags. Portal:
-/// Revolution is rated well and Bridge Constructor Portal isn't.
+/// Steam's store, as far as the wishlist reads it: the Steam wishlist, names,
+/// review summaries, store details and SteamSpy's tags.
 async fn store() -> MockServer {
     let s = MockServer::start().await;
     Mock::given(path("/IWishlistService/GetWishlist/v1/"))
@@ -160,8 +159,6 @@ async fn the_wishlist_reads_steam_suggests_from_collections_and_takes_answers() 
     assert_eq!(sources["wishlist"], json!({ "on": true, "steam": 3, "added": 0, "suggested": 0, "answered": 0, "bought": 0 }));
 }
 
-/// HowLongToBeat is scraped, so the wishlist job asks it for times only
-/// once its job has a schedule: off by default, like `--with hltb`.
 #[tokio::test]
 async fn the_wishlist_asks_howlongtobeat_only_once_it_is_turned_on() {
     let s = store().await;
@@ -188,7 +185,6 @@ async fn the_wishlist_asks_howlongtobeat_only_once_it_is_turned_on() {
     assert!(hltb(s.received_requests().await.unwrap()) > 0, "turned on, the wishlist asks it");
 }
 
-/// A game added by name is found on Steam's store first, and one you own is turned away.
 #[tokio::test]
 async fn a_game_is_added_by_name_unless_you_own_it() {
     let s = store().await;
@@ -216,9 +212,6 @@ async fn a_game_is_added_by_name_unless_you_own_it() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{v}");
 }
 
-/// The plan's tests: a synced purchase leaves the wishlist and its page
-/// says so; with the switch off nothing calls Steam's wishlist, the page
-/// shows nothing, and what's stored stays until it's deleted.
 #[tokio::test]
 async fn a_purchase_leaves_it_and_the_switch_turns_it_all_off() {
     let s = store().await;
@@ -270,8 +263,6 @@ async fn a_purchase_leaves_it_and_the_switch_turns_it_all_off() {
     assert!(app.db.wishlist_rows(PlayerId::FIRST).unwrap().is_empty());
 }
 
-/// Adding by name tries Steam's store once: when it doesn't answer, the
-/// person hears so at once (a 502 saying why), not after the job's backoff.
 #[tokio::test]
 async fn adding_by_name_fails_fast_when_steam_is_down() {
     let s = MockServer::start().await;
@@ -289,8 +280,6 @@ async fn adding_by_name_fails_fast_when_steam_is_down() {
     assert!(app.db.wishlist_rows(PlayerId::FIRST).unwrap().is_empty());
 }
 
-/// At most 3 suggestions wait from one series and 30 in all: eleven series
-/// you've played, each with four entries you don't own, all rated well.
 #[tokio::test]
 async fn suggestions_wait_three_per_series_and_thirty_in_all() {
     let s = store().await;
@@ -338,10 +327,8 @@ async fn suggestions_wait_three_per_series_and_thirty_in_all() {
     assert!(suggested.iter().all(|e| !e["name"].as_str().unwrap().ends_with("Part 4")), "oldest first within a series");
 }
 
-/// "Switch with owned game" over the API: the owned game takes the
-/// wishlisted pick's slot; any other card action on it is refused.
-/// A lineup "b"-like batch with Celeste in slot 0 and a wishlisted game in
-/// slot 1 whose owned alternate is Hades. Returns the wishlist id.
+/// "Switch with owned game" over the API: the owned game takes the wishlisted
+/// pick's slot; any other card action on it is refused.
 async fn save_wished_lineup(app: &TestApp, batch_id: &str, appid: u32, name: &str) -> i64 {
     let hades = app.id_of("Hades").await;
     let celeste = app.id_of("Celeste").await;
@@ -424,7 +411,6 @@ async fn a_wishlisted_pick_keeps_its_game_after_its_wishlist_entry_is_deleted() 
     let app = test_app().await;
     let hades = app.id_of("Hades").await;
     let one = save_wished_lineup(&app, "one", 1145350, "Hades II").await;
-    // One entry deleted from the wishlist.
     let (status, v) = app.call("DELETE", &format!("/api/wishlist/{one}"), None).await;
     assert!(status.is_success(), "{status} {v}");
     let v = app.get("/api/picks/history").await;

@@ -1,9 +1,4 @@
-//! The other computers this one uses UpNext on: the
-//! app window's "Use the library on another computer" keeps each one it was
-//! allowed on, with its token, in `computers.json` in the config folder,
-//! readable by this user alone. The database isn't the place: the token is
-//! another computer's, and a backup or an export of this library has no
-//! business carrying it.
+//! The other computers this one uses UpNext on.
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -43,16 +38,15 @@ impl std::fmt::Debug for Computer {
 pub enum Reach {
     /// The same UpNext, by its install id.
     Same,
-    /// Another UpNext, with this id (empty when it gave none): the address
-    /// went to another computer. Its token isn't sent there.
+    /// Another UpNext, with this id (empty when it gave none): the address went
+    /// to another computer.
     Other(String),
     /// Nothing, or not UpNext, with why.
     Away(String),
 }
 
 /// Ask the computer's address, with no token, whether it's still the same
-/// UpNext. Trust is on first use: the id is what it gave when it allowed
-/// this one, and a computer that answers with it is taken as that one.
+/// UpNext.
 #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
 pub async fn reach(c: &Computer) -> Reach {
     let health = async {
@@ -81,8 +75,7 @@ impl Computers {
         config_dir.join(FILE)
     }
 
-    /// The saved list; empty when there's none yet. A file that doesn't
-    /// parse is an error, so it isn't written over by accident.
+    /// The saved list; empty when there's none yet.
     pub fn load(config_dir: &Path) -> Result<Self> {
         let path = Self::path(config_dir);
         match std::fs::read_to_string(&path) {
@@ -132,7 +125,7 @@ impl Computers {
         self.computers.push(c);
     }
 
-    /// Forget one. Whether it was there.
+    /// Forget one.
     pub fn remove(&mut self, id: &str) -> bool {
         let before = self.computers.len();
         self.computers.retain(|c| c.id != id);

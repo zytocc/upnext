@@ -9,13 +9,10 @@ import { keys, useGog } from '../../lib/queries'
 import { errorText } from '../../lib/errors'
 
 /** Connect opens a native GOG login window on this computer (GOG only redirects
- *  to its own page, so a browser tab can't hand the code back). Pasting the
- *  address it ends on is the fallback, and the only way when `noWindow`
- *  (no desktop, or another device; the setup wizard knows). */
-/** GOG's sign-in: its window on the server's desktop, or, where none can
- *  open (`noWindow`: Docker, another device), the "Send to UpNext" bookmark,
- *  which comes back to `back`; pasting the address is the
- *  way round for both. */
+ * to its own page, so a browser tab can't hand the code back). */
+/** GOG's sign-in: its window on the server's desktop, or, where none can open
+ * (`noWindow`: Docker, another device), the "Send to UpNext" bookmark, which
+ * comes back to `back`. */
 export function GogRow({ noWindow: noWindowHere = false, back = '/settings' }: { noWindow?: boolean; back?: string }) {
   const qc = useQueryClient()
   const toast = useToast()

@@ -9,9 +9,8 @@ import { Row, RowGrid, Section } from './parts'
 import { errorText } from '../../lib/errors'
 import { useAddToSteam } from '../useAddToSteam'
 
-/** Settings › Big screen: turning it on, and adding it to Steam and
- *  the other launchers a handheld opens on. Adding is for the computer
- *  UpNext runs on: it writes Steam's files there. */
+/** Settings › Big screen: turning it on, and adding it to Steam and the other
+ * launchers a handheld opens on. */
 export function BigScreenSection({ s }: { s: Settings }) {
   const here = !!s.listen.this_computer
   const shortcut = useQuery({ queryKey: ['steam-shortcut'], queryFn: api.steamShortcut, enabled: here, staleTime: 10_000 })

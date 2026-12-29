@@ -1,7 +1,6 @@
-//! Game series ("Collections"): groups owned titles by series (PCGamingWiki
-//! and Wikidata), orders them by original release, and keeps an AI-written
-//! guide per series: which owned entry to start with, the play order, and
-//! which entries are spin-offs, remasters or duplicates.
+//! Game series ("Collections"): groups owned titles by series (PCGamingWiki and
+//! Wikidata), orders them by original release, and keeps an AI-written guide
+//! per series.
 
 use crate::ai_usage::{self, Purpose};
 use crate::db::{AiKind, Db, GameView, Status};
@@ -107,7 +106,6 @@ struct Bucket {
 }
 
 /// Owned games grouped by series, with the unowned entries of each series.
-/// A series whose owned games all belong to a bigger one is folded into it.
 fn build_groups(all: &[GameView], catalog: &Catalog) -> Vec<SeriesGroup> {
     let games: Vec<&GameView> = all.iter().filter(|g| g.status != Status::NotGame).collect();
     let mut by_key: HashMap<String, Bucket> = HashMap::new();
@@ -403,7 +401,7 @@ pub fn needs_guide(group: &SeriesGroup, guides: &HashMap<String, Guide>) -> bool
     guides.get(&group.key).is_none_or(|g| g.members_hash != group.members_hash())
 }
 
-/// Write guides for `groups` in batches. Returns the number stored.
+/// Write guides for `groups` in batches.
 pub async fn generate_guides(db: &Db, llm: &dyn LlmBackend, model: Option<String>, groups: &[SeriesGroup]) -> Result<usize> {
     let system = "You know video game series well. For each series below, the person owns only the games listed \
         (ids, original release year, how much they've played, length, reviews). Decide, using your knowledge of the series:\n\

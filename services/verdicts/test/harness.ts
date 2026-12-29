@@ -1,6 +1,5 @@
 // Runs the Worker in Miniflare, Cloudflare's local runtime (workerd), with an
-// in-memory D1 database and R2 bucket and the migrations applied. Nothing
-// here touches the network or a Cloudflare account.
+// in-memory D1 database and R2 bucket and the migrations applied.
 
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";

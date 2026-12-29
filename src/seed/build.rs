@@ -1,25 +1,17 @@
-//! Building UpNext's shared data: the 10,000 most-owned
-//! games on Steam, their reviews, the summaries written from them, and the
-//! export to the two files the apply side reads.
+//! Building UpNext's shared data: the 10,000 most-owned games on Steam,
+//! their reviews, the summaries written from them, and the export.
 //!
-//! The build runs in a database of its own (`UPNEXT_DATA_DIR` set to an
-//! empty folder), never in a library: the list comes from SteamSpy's
-//! catalog, so nothing in the data says what anyone owns. Its titles are
-//! copies of a "catalog" source with their Steam appids, so the usual
-//! enrich runs on them unchanged:
+//! The build runs in a database of its own (`UPNEXT_DATA_DIR` set to an empty
+//! folder). Its titles are copies of a "catalogue" source, so the usual enrich
+//! runs on them:
 //!
-//! 1. [`build`]: SteamSpy's catalog, most owned first, and the Steam
-//!    store's type for each title, until the list holds enough games (no
-//!    DLC, soundtracks or tools). About five hours of store requests.
-//! 2. [`fetch`]: the reviews (about nine hours) and the GOG ids, from
-//!    Wikidata and, by the store page's slug, from GOG's catalog, so GOG
-//!    copies match too.
-//! 3. [`generate`]: the summaries, on the AI the build database's settings
-//!    name, then once more for any that copied a review word for word.
-//! 4. [`export`]: `upnext-seed-<date>.jsonl.gz` and `upnext-seed.json`.
+//! 1. [`build`]: SteamSpy's catalog, most owned first, and the Steam store's
+//!    type for each title. About five hours of store requests.
+//! 2. [`fetch`]: the reviews (about nine hours) and the GOG ids.
+//! 3. [`generate`]: the summaries, then once more for any that copied a review.
+//! 4. [`export`]: the data file and its manifest.
 //!
-//! Every step is resumable: it stores as it goes and skips what is done, so
-//! a stopped run is carried on by running the same command again.
+//! Every step is resumable.
 
 use super::verbatim::{COPIED_WORDS, longest_copied};
 use super::{Entry, Manifest, manifest, read, write};
@@ -38,7 +30,7 @@ use std::path::{Path, PathBuf};
 /// The launcher and the source of the build's titles: SteamSpy's catalog,
 /// not anyone's library.
 pub const CATALOGUE: &str = "catalogue";
-/// How many games the shared data covers (decided 2026-09-30).
+/// How many games the shared data covers.
 pub const DEFAULT_COUNT: usize = 10_000;
 /// Marks a database as a build of the shared data, with the day it started.
 const MARK: &str = "seed_build";
@@ -54,9 +46,7 @@ pub fn work_dir(cfg: &Config) -> PathBuf {
     cfg.db_dir().join("seed-build")
 }
 
-/// Check that the database is a build of the shared data and never a
-/// library. With `start`, an empty database in a folder chosen for it
-/// becomes one.
+/// Check that the database is a build of the shared data and never a library.
 pub fn check(db: &Db, cfg: &Config, start: bool) -> Result<()> {
     let library = db.copies_not_from(CATALOGUE)?;
     if library > 0 {
@@ -91,8 +81,7 @@ fn mark(db: &Db) -> Result<()> {
     db.meta_set(MARK, &today())
 }
 
-/// Enrich options with only these sources on. The Steam store step runs
-/// whatever the options say.
+/// Enrich options with only these sources on.
 pub fn only(ids: &[&str]) -> EnrichOptions {
     EnrichOptions {
         sources: enrich::sources::ids().into_iter().map(|id| (id.to_string(), ids.contains(&id))).collect(),
@@ -128,9 +117,7 @@ fn cancelled(sink: &dyn ProgressSink) -> Result<()> {
 
 // -- the list ---------------------------------------------------------------------
 
-/// Most owned first. SteamSpy gives owners in bands ("2,000,000 ..
-/// 5,000,000"), so within a band the game with more Steam reviews goes
-/// first, then the lower appid.
+/// Most owned first.
 fn rank(mut apps: Vec<Listed>) -> Vec<Listed> {
     apps.sort_by(|a, b| b.owners.cmp(&a.owners).then(b.reviews.cmp(&a.reviews)).then(a.appid.cmp(&b.appid)));
     let mut seen = HashSet::new();
@@ -138,9 +125,7 @@ fn rank(mut apps: Vec<Listed>) -> Vec<Listed> {
     apps
 }
 
-/// SteamSpy's catalog as far as `pages` pages, ranked. Pages fetched
-/// before are read from the work folder; a page past the end is kept too,
-/// empty, and nothing after it is asked for.
+/// SteamSpy's catalog as far as `pages` pages, ranked.
 async fn catalogue(clients: &Clients, dir: &Path, pages: usize, sink: &dyn ProgressSink) -> Result<Vec<Listed>> {
     let mut all = vec![];
     for page in 0..pages {
@@ -162,8 +147,7 @@ async fn catalogue(clients: &Clients, dir: &Path, pages: usize, sink: &dyn Progr
     Ok(rank(all))
 }
 
-/// Make the build's titles exactly these apps. Titles that drop out of the
-/// list are marked removed, and their store details stay for a later round.
+/// Make the build's titles exactly these apps.
 fn place(db: &Db, apps: &[&Listed]) -> Result<()> {
     let games: Vec<ImportedGame> = apps
         .iter()
@@ -182,7 +166,6 @@ fn place(db: &Db, apps: &[&Listed]) -> Result<()> {
 
 /// What the Steam store says each title is, by appid: `Some("game")`,
 /// `Some("dlc")` and so on, or None when the store has no page for it.
-/// Titles not asked about yet are missing.
 fn store_types(db: &Db) -> Result<HashMap<u32, Option<String>>> {
     Ok(db.all_games(PlayerId::FIRST)?.into_iter().filter(|g| g.has_details).filter_map(|g| Some((g.appid?, g.type_))).collect())
 }
@@ -203,9 +186,7 @@ pub struct Built {
     pub skipped: usize,
 }
 
-/// Put the `count` most-owned games of SteamSpy's catalog in the build:
-/// rank the catalog, ask the Steam store what the top ones are, and take
-/// more of the list until enough of them are games.
+/// Put the `count` most-owned games of SteamSpy's catalog in the build.
 pub async fn build(db: &Db, cfg: &Config, clients: &Clients, count: usize, sink: &dyn ProgressSink) -> Result<Built> {
     let dir = work_dir(cfg);
     // About one app in ten at the top of the catalog isn't a game.
@@ -293,9 +274,8 @@ pub async fn fetch(db: &Db, cfg: &Config, clients: &Clients, sink: &dyn Progress
     Ok(Fetched { reviews: s.count("review_texts"), gog_ids, errors: s.errors + failed })
 }
 
-/// Named for the property asked: the first builds asked for P2725, the
-/// store page's slug, and kept "none" for every game in `gog-ids.json`, so
-/// a new name has the next run ask again instead of trusting that file.
+/// Named for the property asked: the first builds kept "none" for every game in
+/// `gog-ids.json`, so a new name makes the next run ask again.
 fn gog_ids_file(cfg: &Config) -> PathBuf {
     work_dir(cfg).join("gog-product-ids.json")
 }
@@ -306,21 +286,14 @@ fn gog_pages_file(cfg: &Config) -> PathBuf {
     work_dir(cfg).join("gog-store-pages.json")
 }
 
-/// What GOG's catalog answered for each store page's slug: its product
-/// id, or None when the catalog lists no product with that slug. A
-/// "none" is kept for good: deleting the file has the next run ask every
-/// slug again.
+/// What GOG's catalog answered for each store page's slug: its product id, or
+/// None when the catalog lists no product with that slug.
 fn gog_slug_ids_file(cfg: &Config) -> PathBuf {
     work_dir(cfg).join("gog-ids-by-slug.json")
 }
 
-/// GOG product ids by Steam appid, kept in the work folder: None where
-/// there is none. Wikidata gives a product id for next to no game, but the
-/// slug of the GOG store page for many, so the ids it lacks are looked up by
-/// that slug in GOG's own catalog. Each appid is asked of Wikidata once,
-/// and each slug of GOG once. A failed request is logged and stops that
-/// step for this run, leaving what was found before it: how many games have
-/// an id, and the failed steps.
+/// GOG product ids by Steam appid, kept in the work folder: None where there is
+/// none.
 async fn gog_ids(db: &Db, cfg: &Config, clients: &Clients, sink: &dyn ProgressSink) -> Result<(usize, usize)> {
     let path = gog_ids_file(cfg);
     let mut known: BTreeMap<u32, Option<String>> = read_json(&path)?;
@@ -331,9 +304,8 @@ async fn gog_ids(db: &Db, cfg: &Config, clients: &Clients, sink: &dyn ProgressSi
     Ok((known.values().filter(|g| g.is_some()).count(), failed))
 }
 
-/// GOG product ids (P12727) and store pages' slugs (P2725) from Wikidata,
-/// for the appids not asked yet: a build from before the slugs were kept
-/// asks again for all of them, keeping the ids it has. 1 when a query failed.
+/// GOG product ids (P12727) and store pages' slugs (P2725) from Wikidata, for
+/// the appids not asked yet.
 async fn wikidata_gog_ids(
     cfg: &Config,
     clients: &Clients,
@@ -381,16 +353,10 @@ async fn wikidata_gog_ids(
     Ok(failed)
 }
 
-/// Looks up in GOG's catalog the store page of every game Wikidata gives
-/// a page and no product id, one search per slug not asked before, and
-/// gives each such game its page's id. An id that would go to two games
-/// (two Steam apps sharing a store page) is left out rather than guessed,
-/// since the shared data finds a GOG copy's entry by it. A search GOG
-/// refuses as a request (HTTP 400 for "breach and clear", every time) is a
-/// miss for that slug, logged and kept like one not in the catalog, and
-/// the run carries on; 1 when a lookup failed otherwise (no answer, too
-/// many requests, any other HTTP error, or GOG's own trouble), which stops
-/// the lookups and leaves that slug to ask again next run.
+/// Finds the GOG id of every game Wikidata gives a store page and no id, one
+/// search per slug. An id two games would share is left out. A search GOG
+/// refuses as a request (HTTP 400) counts as a miss for that slug. Any other
+/// failure stops the lookups and returns 1, and the next run asks again.
 async fn catalogue_gog_ids(
     cfg: &Config,
     clients: &Clients,
@@ -471,9 +437,6 @@ async fn catalogue_gog_ids(
 }
 
 /// A search GOG refused as a request, 400 or 422: about this one search.
-/// Any other client error (401, 404, 410: the endpoint moved or wants a
-/// sign-in now) stops the lookups like a server's, rather than marking
-/// every slug left as a miss for good.
 fn refused_search(e: &anyhow::Error) -> bool {
     e.downcast_ref::<crate::http::HttpStatusError>().is_some_and(|h| matches!(h.status.as_u16(), 400 | 422))
 }
@@ -509,12 +472,8 @@ pub struct Generated {
     pub copying: usize,
 }
 
-/// Write the build's summaries on the AI the build database's settings name
-/// (the summaries' backend, its server and model, and whether the model thinks first),
-/// as the summaries pass does for a library: a second pass picks up the
-/// titles a reply left out. Then the summaries that copied a review are
-/// written once more with [`OWN_WORDS`]. `limit` writes at most that many
-/// a pass, a night's share on a model with a usage limit.
+/// Write the build's summaries on the AI the build database's settings name, as
+/// the summaries pass does for a library.
 pub async fn generate(
     db: &Db,
     cfg: &Config,
@@ -545,8 +504,7 @@ pub async fn generate(
 }
 
 /// Ask once more, in the model's own words, for the summaries that copy a
-/// review; a title is asked again only once (the work folder keeps which).
-/// How many were written again.
+/// review.
 async fn rewrite_copies(db: &Db, cfg: &Config, llm: &dyn LlmBackend, sink: &dyn ProgressSink) -> Result<usize> {
     use futures::StreamExt;
     let path = asked_again_file(cfg);
@@ -608,8 +566,7 @@ pub struct Exported {
 }
 
 /// The entries of the build: every game with its own summary that copies no
-/// review, by appid. Only the fields the format allows exist in an
-/// [`Entry`]: no review, description or setting can reach the file.
+/// review, by appid.
 fn entries(db: &Db, cfg: &Config) -> Result<(Vec<Entry>, usize, usize)> {
     let gog: BTreeMap<u32, Option<String>> = read_json(&gog_ids_file(cfg))?;
     let written = db.own_digests_written()?;
@@ -642,9 +599,8 @@ fn entries(db: &Db, cfg: &Config) -> Result<(Vec<Entry>, usize, usize)> {
     Ok((out, unwritten, copying))
 }
 
-/// Write the files to publish into `out`: `upnext-seed-<date>.jsonl.gz` and
-/// its manifest, `upnext-seed.json`. The data is read back with the apply
-/// side's own checks before anything is written.
+/// Write the files to publish into `out`: `upnext-seed-<date>.jsonl.gz` and its
+/// manifest, `upnext-seed.json`.
 pub fn export(db: &Db, cfg: &Config, out: &Path, date: &str) -> Result<Exported> {
     check(db, cfg, false)?;
     if !is_date(date) {

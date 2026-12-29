@@ -96,9 +96,6 @@ fn what_is_written_reads_back() {
     assert_eq!((m.file.as_str(), m.bytes, m.count), ("upnext-seed-2026-10-02.jsonl.gz", data.len() as u64, 1));
 }
 
-/// Applying shared data: seeded Steam games get People say, Vibes and
-/// tags with no AI call; an older-version entry is used; an install's own
-/// summary at the same version stays.
 #[test]
 fn seeded_steam_games_get_summaries_without_an_ai_call() {
     let (_dir, _cfg, db) = mock_library();
@@ -192,8 +189,6 @@ fn own_summaries_and_newer_data_win() {
     assert_eq!(game(&db, "Hades").seed_date, None);
 }
 
-/// Applying shared data, refused: a damaged file, a bad checksum and anything
-/// else off the format refuse the whole file, before anything is written.
 #[test]
 fn a_corrupt_file_or_a_bad_checksum_is_refused() {
     let refused = |data: &[u8]| read(data).expect_err("refused").0;
@@ -284,8 +279,6 @@ async fn a_manifest_downloads_and_checks_its_data_file() {
     assert_eq!(beside("https://example.com/a/upnext-seed.json?x=1", "f.jsonl.gz").unwrap(), "https://example.com/a/f.jsonl.gz");
 }
 
-/// The kept copy gives games added after the apply their summaries, and
-/// removing the data takes its summaries and the copy away.
 #[test]
 fn the_kept_copy_serves_games_added_later_and_remove_clears_it() {
     let dir = tempfile::tempdir().unwrap();
@@ -327,7 +320,6 @@ fn the_kept_copy_serves_games_added_later_and_remove_clears_it() {
     assert!(apply_kept(&db, &cfg, "nothing kept").unwrap().is_none());
 }
 
-/// A sync applies the kept copy to what it added.
 #[tokio::test]
 async fn a_sync_applies_the_kept_copy() {
     let dir = tempfile::tempdir().unwrap();

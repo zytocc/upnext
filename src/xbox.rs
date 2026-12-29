@@ -1,15 +1,10 @@
-//! The Xbox app's installed PC games, on Windows. The Xbox app has no
-//! sign-in a program like UpNext may use, so its owned library (Game Pass
-//! included) can't be read; what is installed can. The Xbox app installs a
-//! game into a folder of its own under `XboxGames` at a drive's root (the
-//! folder the hidden `.GamingRoot` file there names), and each game's files
-//! hold a `MicrosoftGame.config`, which ordinary Store apps don't have, and
-//! the package's `appxmanifest.xml`. The game starts through Windows from
-//! its package family name and application id, as the Start menu starts it:
-//! running its `.exe` directly fails for a Store package.
-//!
-//! Every file here is read as untrusted text: size-capped, its ids checked
-//! against what Windows allows, and its executables never run.
+//! The Xbox app's installed PC games, on Windows. The Xbox app has no sign-in
+//! UpNext may use, so only what is installed can be read. Games are under
+//! `XboxGames` at a drive's root (or where `.GamingRoot` says), each with a
+//! `MicrosoftGame.config` and an `appxmanifest.xml`. A game starts by its
+//! package family name and application id, since running its `.exe` fails.
+//! Every file here is untrusted: size-capped, its ids checked, its executables
+//! never run.
 
 use crate::db::ImportedGame;
 use regex::Regex;
@@ -46,8 +41,7 @@ pub struct XboxInstall {
 const PUBLISHER_ID_DIGITS: &[u8; 32] = b"0123456789abcdefghjkmnpqrstvwxyz";
 
 /// The 13-character publisher id Windows puts after a package's name in its
-/// family name, worked out from the publisher's distinguished name: the
-/// first 8 bytes of the SHA-256 of its UTF-16 text, 5 bits at a time.
+/// family name, worked out from the publisher's distinguished name.
 pub fn publisher_id(publisher: &str) -> String {
     let utf16: Vec<u8> = publisher.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let hash = Sha256::digest(&utf16);
@@ -76,9 +70,8 @@ pub fn run_url(family: &str, app_id: &str) -> String {
 }
 
 /// `raw` as a launch link UpNext made, or `None` for anything else. Windows
-/// opens any folder or program a `shell:` link names, so the desktop app
-/// hands out only these, and only in exactly this form. A webview may have
-/// percent-encoded the backslash or the `!` on the way.
+/// opens any folder or program a `shell:` link names, so the desktop app hands
+/// out only these, and only in exactly this form.
 #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
 pub fn run_link(raw: &str) -> Option<String> {
     let link = raw.replace("%5C", "\\").replace("%5c", "\\").replace("%21", "!");
@@ -92,8 +85,7 @@ pub fn store_url(store_id: &str) -> String {
 
 static COMMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<!--.*?-->").expect("valid regex"));
 
-/// The attributes of each `<tag …>` element in `xml`, in order. Comments are
-/// dropped first, so a commented-out element doesn't count.
+/// The attributes of each `<tag …>` element in `xml`, in order.
 fn elements<'a>(xml: &'a str, tag: &str) -> Vec<&'a str> {
     let re = Regex::new(&format!(r"<{tag}\b([^>]*)>")).expect("valid regex");
     re.captures_iter(xml).filter_map(|c| c.get(1)).map(|m| m.as_str()).collect()
@@ -107,7 +99,6 @@ fn attr(attrs: &str, name: &str) -> Option<String> {
     Some(crate::xml::unescape(v.trim(), |_| String::new())).filter(|v| !v.is_empty())
 }
 
-/// The text of the first `<tag>…</tag>` in `xml`.
 fn text(xml: &str, tag: &str) -> Option<String> {
     let re = Regex::new(&format!(r"(?s)<{tag}>([^<]*)</{tag}>")).expect("valid regex");
     let v = re.captures(xml)?.get(1)?.as_str();
@@ -132,9 +123,8 @@ fn read_capped(path: &Path) -> Option<String> {
     Some(text.trim_start_matches('\u{feff}').to_string())
 }
 
-/// The game in one folder the Xbox app installed into (`XboxGames\Halo`),
-/// or `None` when it holds no game. Its files are in the folder's `Content`
-/// folder, or in the folder itself.
+/// The game in one folder the Xbox app installed into (`XboxGames\Halo`), or
+/// `None` when it holds no game.
 pub fn read_game(folder: &Path) -> Option<XboxInstall> {
     let files = [folder.join("Content"), folder.to_path_buf()].into_iter().find(|d| d.join("MicrosoftGame.config").is_file())?;
     let config = COMMENT.replace_all(&read_capped(&files.join("MicrosoftGame.config"))?, "").into_owned();
@@ -183,10 +173,8 @@ pub fn installed(roots: &[PathBuf]) -> Vec<XboxInstall> {
     out
 }
 
-/// The install folders a drive's `.GamingRoot` names, relative to the
-/// drive's root. The file is a short header (`RGBX` and a count) and then
-/// UTF-16 folder names, each ended by a 0. A name that would leave the
-/// drive's root is dropped.
+/// The install folders a drive's `.GamingRoot` names, relative to the drive's
+/// root. A name that would leave the drive's root is dropped.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn gaming_root_folders(bytes: &[u8]) -> Vec<String> {
     let body = if bytes.starts_with(b"RGBX") { bytes.get(8..).unwrap_or_default() } else { bytes };
@@ -342,7 +330,7 @@ mod tests {
             ),
             None,
         );
-        // Not a game: no config. And a config with no identity.
+        // Not a game: no config.
         std::fs::create_dir_all(dir.path().join("Empty").join("Content")).unwrap();
         game(dir.path(), "Broken", "<Game><StoreId>9NBLGGH4R315</StoreId></Game>", None);
         // The same package again, in another folder.

@@ -1,8 +1,5 @@
-//! The backlog verdicts service (`services/verdicts/`)
-//! writes snapshots UpNext reads: its tests write
-//! `tests/fixtures/verdicts/service/` from the same verdicts as UpNext's own
-//! fixture, and this reads it with UpNext's strict reader, checksums,
-//! counts and all, and checks the summary is what the full file sums up to.
+//! The backlog verdicts service (`services/verdicts/`) writes snapshots UpNext
+//! reads.
 
 use std::path::Path;
 use std::process::Command;

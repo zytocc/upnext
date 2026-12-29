@@ -34,9 +34,7 @@ function providerOf(url: string | null | undefined) {
 }
 
 /** The AI backend and its fields, with Test: Settings › Picks, and the setup
- *  wizard's AI step. With `purpose` "summaries", the backend that writes
- *  review summaries, second chances and hidden gems: "Same as picks",
- *  or another with its own fields, of which only the summaries' model. */
+ * wizard's AI step. */
 export function AiChooser({ s, save, purpose = 'picks' }: { s: Settings; save: SaveFn; purpose?: 'picks' | 'summaries' }) {
   const toast = useToast()
   const forSummaries = purpose === 'summaries'

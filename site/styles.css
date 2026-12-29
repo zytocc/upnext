@@ -1,7 +1,4 @@
-/* upnext.games: one page in the app's own Arcade theme. The page reads like
-   an UpNext lineup: big gold numerals mark the three steps, and the ways to
-   get it sit side by side like picks. Dark on purpose, as the app is by
-   default, so there is no light variant. */
+/* upnext.games: one page in the app's own Arcade theme. */
 
 @font-face {
   font-family: "Bricolage Grotesque";
@@ -46,8 +43,7 @@
   --body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  /* The page scales with the window: 5% of its width on each side, and the
-     content gets the rest up to 150rem, which only very wide screens reach. */
+  /* The page scales with the window. */
   --gutter: max(1rem, 5vw);
   --wide: 150rem;
   --radius: 14px;
@@ -412,7 +408,6 @@ p {
   }
 }
 
-/* Sections. */
 section {
   padding-block: clamp(56px, 8vw, 104px);
 }
@@ -846,7 +841,6 @@ pre code b {
   }
 }
 
-/* Footer. */
 footer {
   border-top: 1px solid var(--line);
   padding-block: 48px 64px;

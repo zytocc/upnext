@@ -7,9 +7,7 @@ import { useToast } from '../useToast'
 import { Row, Segmented, Status, TextButton } from './parts'
 import { errorText } from '../../lib/errors'
 
-/** Games added by hand, for the stores whose owned library UpNext can't
- *  read without a password: a list of titles per store, one a line,
- *  saved over the one before. `store` opens the row on that store's list. */
+/** Games added by hand, for the stores whose owned library UpNext can't read without a password. */
 export function ByHandRow({ store: first }: { store?: string }) {
   const qc = useQueryClient()
   const toast = useToast()

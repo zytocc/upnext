@@ -1,18 +1,9 @@
-//! Everyone's backlog verdicts about a game, as an install reads them from
-//! the snapshot (`docs/verdicts/snapshot.md`).
-//!
-//! A game's published counts become, without an AI call:
-//! - [`Backlog`], what a game carries through the library: the headline
-//!   from `worth`, the "most players" lines, and the facets picks and the
-//!   library's filters read. Only answers with a clear majority (at least
-//!   half of the game's verdicts, and at least [`PERCENT_AT`] of them) say
-//!   anything about what the game is like.
-//! - [`GameVerdicts`], the game page's section: the same, how far people
-//!   got with the typical hours of each outcome, and the newest texts.
+//! Everyone's backlog verdicts about a game, as an install reads them from the
+//! snapshot (`docs/verdicts/snapshot.md`), without an AI call:
+//! - [`Backlog`], what a game carries through the library. Only answers with a
+//!   clear majority (at least half, and at least [`PERCENT_AT`]) count.
+//! - [`GameVerdicts`], the game page's section, with the newest texts.
 //! - The prompt's `bv` line, the pick card's line and Second Chance's line.
-//!
-//! The words come from the vocabulary's own tables (`vocab.rs`), so the
-//! form and the game page say the same thing.
 
 use super::format::{Counts, GameCounts, GameSummary, PERCENT_AT, SHOW_AT, ShownText};
 use super::vocab::{self, FACTORS};
@@ -180,8 +171,7 @@ impl Backlog {
     }
 
     /// The pick card's line, from [`PERCENT_AT`] verdicts: two things most
-    /// players say, those the request asks about first. "Backlog players:
-    /// clicks fast, fine in short sessions (23)".
+    /// players say, those the request asks about first.
     pub fn card_line(&self, asked: &[&str]) -> Option<String> {
         if self.n < PERCENT_AT {
             return None;
@@ -226,8 +216,7 @@ impl Backlog {
     }
 
     /// Second Chance's line for a game the player abandoned, when enough
-    /// players stopped too: "Of the 12 backlog players who stopped, 9 stopped
-    /// for the grind, as you did."
+    /// players stopped too.
     pub fn second_chance_line(&self, own_reasons: &[String]) -> Option<String> {
         let stopped = self.stopped();
         let reason = *self.stopped_mostly_for().first()?;
@@ -301,9 +290,7 @@ fn outcome_words(code: &str) -> &'static str {
     }
 }
 
-/// The request's facets a verdict can speak to, for one word of it: review
-/// tags' `sessions` facets and `hook:fast` as the verdicts say them, and the
-/// words for finishing and for limited time, which review tags don't have.
+/// The request's facets a verdict can speak to, for one word of it.
 pub fn wished(prev: Option<&str>, word: &str, negated: bool, review_facets: &[&str]) -> Vec<&'static str> {
     if negated {
         return vec![];

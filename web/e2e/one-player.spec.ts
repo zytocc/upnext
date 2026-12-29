@@ -1,11 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// One player, as most installs are. A second server runs the mock
-// library's first player alone (`mock-library --one-player`, started by
-// playwright.config.ts). Nothing about players shows: no "Who's playing?",
-// no switcher, no "You" in Settings, no Hidden by me; the wizard's "Who
-// plays here?" step offers the computer's user name (serve.sh's `sam`) for
-// the made-up "Player 1" and adds no one; and a pick works as before.
+// One player, as most installs are.
 const port = Number(process.env.UPNEXT_ONE_PLAYER_PORT ?? 8797)
 test.use({ baseURL: `http://127.0.0.1:${port}`, storageState: { cookies: [], origins: [] } })
 

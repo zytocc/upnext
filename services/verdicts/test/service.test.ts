@@ -94,10 +94,9 @@ describe("sending", () => {
   });
 
   it("stops reading a body sent without a length once it's past the limit", async () => {
-    // A chunked body of 4 MB, made as it's read. The service stops reading
-    // past the limit and answers, which cuts the upload off, long before the
-    // rest has been sent. Sent over HTTP to workerd, since a streamed body
-    // doesn't pass through dispatchFetch.
+    // A chunked body of 4 MB, made as it's read. The service stops reading past
+    // the limit and answers, which cuts the upload off, long before the rest
+    // has been sent.
     let sent = 0;
     const total = 4 * 1024 * 1024;
     const chunked = new ReadableStream<Uint8Array>({

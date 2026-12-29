@@ -1,9 +1,6 @@
-//! Where a store sign-in is kept: GOG's and Epic's tokens live on
-//! their connection in the database (`store_connections.secret`), so each
-//! player can link an account of their own and a copy made without keys
-//! leaves them out. Before that each was a file next to the database
-//! (`gog_token.json`, `epic_token.json`); the first time player 1's sign-in
-//! is read, such a file moves onto their connection and is deleted.
+//! Where a store sign-in is kept: GOG's and Epic's tokens live on their
+//! connection in the database (`store_connections.secret`), so each player can
+//! link an account of their own and a copy made without keys leaves them out.
 
 use crate::db::PlayerId;
 use anyhow::{Context, Result};
@@ -17,7 +14,7 @@ pub trait SignInStore: Send + Sync {
     fn clear(&self) -> Result<()>;
 }
 
-/// A file of its own, readable only by you. The clients' own tests use it.
+/// A file of its own, readable only by you.
 #[cfg(test)]
 pub struct FileSignIn(PathBuf);
 
@@ -59,9 +56,8 @@ enum At {
 }
 
 /// A connection's `secret` in the database at `db`. Each call opens the
-/// database on its own, so a client made before the database is open (or
-/// one that outlives the request that made it) still reads the current
-/// value; a database that isn't there yet is never created.
+/// database on its own, so it always reads the current value, and never creates
+/// one.
 pub struct DbSignIn {
     db: PathBuf,
     kind: &'static str,
@@ -71,13 +67,12 @@ pub struct DbSignIn {
 }
 
 impl DbSignIn {
-    /// `player`'s sign-in of `kind` (gog, epic): their first connection of
-    /// that kind. `legacy` is the file it was kept in before, if any.
+    /// `player`'s sign-in of `kind` (gog, epic): their first connection of that
+    /// kind.
     pub fn own(db: PathBuf, kind: &'static str, player: PlayerId, legacy: Option<PathBuf>) -> Self {
         Self { db, kind, at: At::Own(player), legacy }
     }
 
-    /// Connection `id`'s sign-in.
     pub fn connection(db: PathBuf, kind: &'static str, id: i64) -> Self {
         Self { db, kind, at: At::Connection(id), legacy: None }
     }

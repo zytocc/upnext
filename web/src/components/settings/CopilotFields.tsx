@@ -5,9 +5,8 @@ import type { CopilotModel, Settings } from '../../types'
 import type { SaveFn } from './useSettingsSave'
 import { BackendStatus, ModelSelect, type FieldsFor } from './BackendFields'
 
-/** A GitHub Copilot plan through the Copilot CLI: whether it's installed,
- *  and the two models from UpNext's list. Copilot says whether it's signed
- *  in only on a call, so Test is how to find out. */
+/** A GitHub Copilot plan through the Copilot CLI: whether it's installed, and
+ * the two models from UpNext's list. */
 export function CopilotFields({
   s,
   save,

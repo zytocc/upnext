@@ -7,7 +7,7 @@ import { RatingMark } from './RatingMark'
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-6 gap-y-8'
 
-/** One cover in the grid. Memoised: opening a game re-renders the page, not every tile. */
+/** One cover in the grid. */
 const CoverTile = memo(function CoverTile({ g, linuxActive, onOpen }: { g: GameView; linuxActive: boolean; onOpen: (g: GameView) => void }) {
   const status = statusShort(g)
   // The story's length, labeled so it can't be read as time played.

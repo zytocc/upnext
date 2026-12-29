@@ -1,7 +1,6 @@
 //! Backlog verdicts, sending side (docs/api/verdicts.md and
-//! verdicts-sending.md): the form for a game, drafts, the consent screen, sending,
-//! taking down and reporting. The service's address is the `verdicts_url`
-//! setting; with none, nothing is sent.
+//! verdicts-sending.md): the form for a game, drafts, the consent screen,
+//! sending, taking down and reporting.
 
 use super::players::Me;
 use super::{ApiError, AppState};

@@ -17,7 +17,7 @@ const backup = {
   next_after: null,
 } as ScheduledTask;
 
-describe("Settings, Jobs: backups kept (security review L5)", () => {
+describe("Settings, Jobs: backups kept", () => {
   it("is chosen on the computer UpNext runs on", () => {
     render(
       <ScheduleCell

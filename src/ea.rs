@@ -1,8 +1,6 @@
-//! The EA app's installed games, on Windows. EA has no sign-in a
-//! program like UpNext may use, so its owned library can't be read; what is
-//! installed can, from Windows' Apps list. EA's installer leaves two marks
-//! there: an uninstall command run through `EAInstaller`, and the game's
-//! own `__Installer\installerdata.xml`, which holds its title and content id.
+//! The EA app's installed games, on Windows. EA has no sign-in a program like
+//! UpNext may use, so its owned library can't be read; what is installed can,
+//! from Windows' Apps list.
 
 use crate::db::ImportedGame;
 use crate::installs::{UninstallEntry, registry_path};
@@ -64,10 +62,7 @@ struct InstallerData {
     content_id: Option<String>,
 }
 
-/// The English title and first content id from `installerdata.xml`. Newer
-/// files have `<gameTitle locale="en_US">`, older ones a `<localeInfo
-/// locale="en_US">` holding a `<title>`; both are matched with patterns, as
-/// nothing else needs an XML parser.
+/// The English title and first content id from `installerdata.xml`.
 fn installer_data(xml: &str) -> InstallerData {
     static GAME_TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?s)<gameTitle\b([^>]*)>\s*([^<]+?)\s*</gameTitle>"#).unwrap());
     static LOCALE_TITLE: LazyLock<Regex> =
@@ -83,8 +78,7 @@ fn installer_data(xml: &str) -> InstallerData {
     InstallerData { title, content_id }
 }
 
-/// The library copy for an installed EA game. EA's launch links take offer
-/// ids, which the installer data doesn't hold, so there's no `run_url`.
+/// The library copy for an installed EA game.
 pub fn copy(g: &EaInstall) -> ImportedGame {
     ImportedGame {
         source: SOURCE.into(),

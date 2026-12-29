@@ -46,10 +46,8 @@ struct Account<'a> {
     profile: bool,
 }
 
-/// One Steam account: the Web API when there's a key and a SteamID, else
-/// the local Steam client's files. Player 1's first account falls back to the
-/// SteamID in Settings or the environment, or to the user signed in to Steam;
-/// another needs its own SteamID.
+/// One Steam account: the Web API when there's a key and a SteamID, else the
+/// local Steam client's files.
 async fn sync_account(run: &SyncRun<'_>, progress: &mut Progress, conn: &mut SyncConnection, profile: bool) -> Result<Vec<SyncSummary>> {
     let (cfg, sink) = (run.cfg, run.sink);
     let whose = run.whose(conn);
@@ -175,7 +173,7 @@ impl Account<'_> {
             s
         } else {
             // Another account is signed in to Steam, so only this one's played
-            // and installed games are known. The rest it had stay.
+            // and installed games are known.
             let s = db.sync_seen_into(self.conn, "steam", &games)?;
             sink.log(format!(
                 "{from}: {} this account played or installed ({} new, {} updated); {skipped}. \
@@ -200,9 +198,8 @@ impl Account<'_> {
     }
 }
 
-/// Appids hidden in the Steam client for this account, which a sync leaves
-/// out unless the account's `steam_include_hidden` is on. Only the local
-/// client knows them: with the Web API alone nothing is hidden.
+/// Appids hidden in the Steam client for this account, which a sync leaves out
+/// unless the account's `steam_include_hidden` is on.
 fn hidden_in_steam(cfg: &crate::config::Config, steam_id: &str, include_hidden: bool) -> std::collections::HashSet<u32> {
     if include_hidden {
         return Default::default();

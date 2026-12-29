@@ -1,45 +1,29 @@
-//! Who may use the API. This computer needs nothing: a request from
-//! a loopback peer address, addressed to a loopback name, works as it always
-//! has. Anything else needs a token: `Authorization: Bearer upnext_…`, or a
-//! paired browser's cookie (`pairing`). That's another device, a script
-//! elsewhere, a proxy in front, a container's host. Over plain HTTP, a token
-//! is taken only from a private address (`listen::is_private`).
+//! Who may use the API. A request from a loopback address, addressed to a
+//! loopback name, needs nothing. Anything else needs a token: `Authorization:
+//! Bearer upnext_…`, or a paired browser's cookie (`pairing`). Over plain
+//! HTTP, a token is taken only from a private address (`listen::is_private`).
 //!
-//! A proxy on this computer connects from loopback, and one that rewrites
-//! `Host` to its upstream's address (nginx's default) would make every
-//! visitor this computer. So a request carrying a proxy's headers
-//! (`PROXY_HEADERS`), or speaking HTTP/1.0 as nginx does by default, is
-//! never this computer's, whatever its `Host`. A proxy that speaks HTTP/1.1
-//! and sends none of those headers can't be told from a local browser.
+//! A proxy on this computer connects from loopback and may rewrite `Host`. So
+//! a request with a proxy's headers (`PROXY_HEADERS`), or speaking HTTP/1.0 as
+//! nginx does by default, is never this computer's. A proxy that speaks
+//! HTTP/1.1 and sends no such header can't be told from a local browser.
 //!
-//! What needs no token from anyone who can reach the server: the UI's own
-//! files (a new device pairs on them), `GET /api/health`, `POST /api/pair`
-//! and Steam's sign-in callback, which checks its own one-time state.
+//! Open to anyone who can reach the server: the UI's files, `GET /api/health`,
+//! `POST /api/pair` and Steam's sign-in callback, which checks its own state.
 //!
-//! The older guards against other websites in the same browser stay:
-//! - DNS rebinding: only API requests addressed to a loopback name or to the
-//!   `public_url` setting are answered (evil.example resolving to 127.0.0.1
-//!   sends `Host: evil.example`). With no `public_url` and the server
-//!   listening beyond loopback, a request with a valid token may name any host.
-//! - Cross-site writes: a POST, PUT or DELETE must come from a page of
-//!   UpNext's own (`Origin`, on loopback the same port too), and not one the
-//!   browser flags as cross-site. With a paired browser's cookie, a write
-//!   must say where it came from.
-//! - Cross-site reads: an API request the browser flags as coming from
-//!   another site (`Sec-Fetch-Site: cross-site` or `same-site`), or whose
-//!   `Origin` isn't UpNext's own, a GET included, is refused, so another
-//!   page can't make the server act with an image, a link or a fetch.
-//!   Steam's way back from its sign-in is the exception.
+//! Guards against other websites in the same browser:
+//! - DNS rebinding: only API requests addressed to a loopback name or to
+//!   `public_url` are answered. With no `public_url` and other devices
+//!   allowed, a request with a valid token may name any host.
+//! - Cross-site writes: a POST, PUT or DELETE must come from UpNext's own page.
+//!   With a paired browser's cookie, it must say where it came from.
+//! - Cross-site reads: a request the browser flags as another site's is
+//!   refused, except Steam's way back from its sign-in.
+//! - Framing: no page may show UpNext in a frame (`security_headers`).
 //!
-//! - Framing: no page may show UpNext in a frame, where it would work as
-//!   this computer and a click could be stolen (`security_headers`).
-//!
-//! Trusted proxies (`proxies`): from an address listed
-//! in `trusted_proxies`, the forwarding headers are believed for the
-//! client's address, HTTPS and the host, and with "The proxy does the
-//! login" on, a request needs no token and is a [`Caller::Proxy`]. From any
-//! other address they mean what they meant before: another device, which
-//! needs a token. A request with no forwarding headers is judged as before.
+//! From an address in `trusted_proxies`, the forwarding headers are believed
+//! (`proxies`). With "The proxy does the login" on, such a request needs no
+//! token and is a [`Caller::Proxy`].
 //!
 //! Then the per-token limits (`limits`).
 
@@ -70,11 +54,8 @@ pub enum Caller {
     /// This computer, without a token.
     Local,
     Token(ApiToken),
-    /// Through a listed proxy with "The proxy does the login" on,
-    /// without a token: the client's address as the proxy gives
-    /// it. It chooses its player as a browser on this computer does, with
-    /// PINs, but can do nothing that only this computer may do, and no
-    /// more than a full token may.
+    /// Through a listed proxy with "The proxy does the login" on, without a
+    /// token: the client's address as the proxy gives it.
     Proxy(IpAddr),
     /// Anyone who can reach the server, for what needs no token: the UI's
     /// files (the page a new device pairs on), `/api/health` and `/api/pair`.
@@ -97,14 +78,10 @@ pub struct Https(pub bool);
 #[derive(Debug, Clone, Copy)]
 pub struct ForwardedFor(pub IpAddr);
 
-/// Where a request came from, worked out once, first, by the guard (R-AUTH-2):
-/// the connection, a proxy's marks, what a listed proxy says about the
-/// client, HTTPS and the host. In each request's extensions for the
-/// handlers that answer by address (`approval`, the sign-in's limits).
+/// Where a request came from, worked out once, first, by the guard.
 #[derive(Debug, Clone)]
 pub struct Edge {
-    /// The connection's peer: the proxy's, when there is one in front. None
-    /// in a router test that sets none.
+    /// The connection's peer: the proxy's, when there is one in front.
     pub peer: Option<Peer>,
     /// What marks the request as a proxy's, if anything: one of its
     /// headers, or HTTP/1.0 (`proxy_sign`).
@@ -112,7 +89,7 @@ pub struct Edge {
     /// Through a proxy listed in `trusted_proxies`, with a proxy's marks.
     pub listed: Option<Listed>,
     /// The client is on a private network: the peer, or the client a listed
-    /// proxy names. A client the proxy can't name is a public one.
+    /// proxy names.
     pub private: bool,
     /// It came over TLS: to this server, or to a listed proxy as it says.
     tls: bool,
@@ -148,8 +125,7 @@ impl Edge {
         self.listed.and_then(|l| l.client).or(self.peer.map(|p| p.addr.ip().to_canonical()))
     }
 
-    /// Where the request came from. A listed proxy that says two different
-    /// things (its two kinds of headers disagree) is refused.
+    /// Where the request came from.
     fn of(state: &AppState, req: &Request, peer: Option<Peer>) -> Result<Self, Refusal> {
         let header = |name: header::HeaderName| req.headers().get(name).and_then(|v| v.to_str().ok());
         let loopback_only = !state.listening().beyond_loopback();
@@ -203,14 +179,13 @@ pub fn public_url(state: &AppState) -> Option<PublicUrl> {
     saved.or_else(|| state.base_cfg.public_url.clone()).as_deref().and_then(PublicUrl::parse)
 }
 
-/// Whether a `Host` header names the `public_url`'s host and port.
 pub fn names_public(public: &PublicUrl, host: &str) -> bool {
     let scheme = if public.https { "https" } else { "http" };
     PublicUrl::parse(&format!("{scheme}://{host}")).is_some_and(|h| h.authority == public.authority)
 }
 
-/// The connection's peer: the listener's [`Peer`], or what a router test
-/// set with `MockConnectInfo` (a `Peer` or a bare address). None without.
+/// The connection's peer: the listener's [`Peer`], or what a router test set
+/// with `MockConnectInfo` (a `Peer` or a bare address).
 pub fn peer(parts: &Parts) -> Option<Peer> {
     if let Some(ConnectInfo(p)) = parts.extensions.get::<ConnectInfo<Peer>>() {
         return Some(*p);
@@ -311,16 +286,12 @@ impl WithClient for Response {
     }
 }
 
-/// Headers on every answer, pages, API and refusals alike:
-/// - no framing (`X-Frame-Options` for older browsers, CSP `frame-ancestors`
-///   for the rest): another site could load UpNext in a hidden frame, where
-///   it works as this computer, and steer clicks onto Restore or Revoke. The
-///   app window and other devices load it as the page itself.
-/// - `X-Content-Type-Options: nosniff`: a file is only ever what its
-///   `Content-Type` says.
-/// - `Referrer-Policy: same-origin`: UpNext's addresses stay off other sites.
-///   Not `no-referrer`: with it, browsers send `Origin: null` on the UI's own
-///   writes, which the cross-site check refuses.
+/// Headers on every answer:
+/// - no framing (`X-Frame-Options`, CSP `frame-ancestors`): a hidden frame
+///   works as this computer, so another site could steer clicks in it.
+/// - `X-Content-Type-Options: nosniff`.
+/// - `Referrer-Policy: same-origin`. With `no-referrer`, browsers send
+///   `Origin: null` on the UI's own writes, which the cross-site check refuses.
 pub async fn security_headers(mut res: Response) -> Response {
     let headers = res.headers_mut();
     for (name, value) in [
@@ -388,13 +359,8 @@ const NEEDS_TOKEN_IN_CONTAINER: &str = "requests need a token: pair this browser
 const PLAIN_HTTP: &str = "over plain HTTP from a public address, anyone on the way could copy the token: use https:// \
     (a certificate in Settings › Devices and API, or a proxy such as `tailscale serve`)";
 
-/// What a request needs no token for: the health check, pairing, and
-/// Steam's way back from its sign-in. Steam sends the browser back from its
-/// own site, so a paired browser's cookie (`SameSite=Strict`) doesn't come
-/// with it; the sign-in's one-time state, which only a caller who may
-/// change settings was given, stands in for it (`steam_callback`). Signing
-/// in through the identity provider too: it is a way
-/// to pair, and its way back checks its own one-time state (`oidc`).
+/// What a request needs no token for: the health check, pairing, and Steam's
+/// way back from its sign-in.
 pub(super) fn open_to_anyone(method: &Method, path: &str) -> bool {
     // Asking to be allowed with a tap, and collecting the answer, which its
     // own secret guards (`approval`).
@@ -412,16 +378,13 @@ pub(super) fn open_to_anyone(method: &Method, path: &str) -> bool {
         )
 }
 
-/// What hands a browser a token without one: pairing, collecting an
-/// allowed request, and the identity provider's sign-in, which are kept
-/// off plain HTTP from a public address.
+/// What hands a browser a token without one.
 fn hands_out_a_token(path: &str) -> bool {
     path == "/api/pair" || path.starts_with("/api/pair/request/") || path == "/api/oidc/login" || path == "/api/oidc/callback"
 }
 
-/// The pages the browser comes back to from another site's sign-in:
-/// Steam's and the identity provider's. They check their own one-time
-/// state, tied to the browser that started it.
+/// The pages the browser comes back to from another site's sign-in: Steam's and
+/// the identity provider's.
 fn way_back(path: &str) -> bool {
     path == "/api/steam/callback" || path == "/api/oidc/callback"
 }
@@ -468,13 +431,12 @@ fn port_of(authority: &str, https: bool) -> Option<u16> {
 /// Headers a proxy adds: nginx's `X-Real-IP` and `X-Forwarded-For` when
 /// configured as most guides do, Apache, Caddy, Traefik and `tailscale serve`
 /// at least `X-Forwarded-For` by default, and `Forwarded` and `Via` from the
-/// standards. A browser or script on this computer sends none of them.
+/// standards.
 const PROXY_HEADERS: [&str; 6] = ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "via"];
 
-/// What marks the request as a proxy's, if anything: one of its headers,
-/// or HTTP/1.0. nginx talks HTTP/1.0 to its upstream unless told otherwise
-/// (`proxy_http_version`), and a bare `proxy_pass` adds no header at all;
-/// browsers, the app window and UpNext's own CLI speak HTTP/1.1 or newer.
+/// What marks the request as a proxy's: one of its headers, or HTTP/1.0. nginx
+/// talks HTTP/1.0 to its upstream by default, and a bare `proxy_pass` adds no
+/// header; browsers and UpNext's own CLI speak HTTP/1.1 or newer.
 fn proxy_sign(req: &Request) -> Option<&'static str> {
     if req.version() == Version::HTTP_10 {
         return Some("HTTP/1.0");
@@ -552,13 +514,10 @@ fn caller(state: &AppState, req: &Request, path: &str, edge: &Edge) -> Result<Ca
         return Err(Refusal::new(StatusCode::FORBIDDEN, PLAIN_HTTP));
     }
 
-    // Without a token: this computer, addressed by a loopback name. A
-    // request from here to another name is DNS rebinding, or a proxy in
-    // front, which needs a token like any other device; so does one with a
-    // proxy's headers, whatever name it gives.
-    // Through a listed proxy that does the login: no token, addressed to
-    // this computer's name (the proxy rewrote `Host`) or the public one,
-    // never another, which is DNS rebinding through the proxy's address.
+    // Without a token: this computer, addressed by a loopback name. A request
+    // from here to another name is DNS rebinding or a proxy, so it needs a
+    // token. Through a listed proxy that does the login: no token, addressed to
+    // this computer's name or the public one.
     let proxy_login = match through_trusted {
         Some((client, true)) if token.is_none() && (loopback_host || public_host) => Some(client),
         _ => None,
@@ -585,18 +544,13 @@ fn caller(state: &AppState, req: &Request, path: &str, edge: &Edge) -> Result<Ca
 
     let cross_site = || Refusal::new(StatusCode::FORBIDDEN, "cross-site request refused");
     let fetch_site = header(header::HeaderName::from_static("sec-fetch-site"));
-    // Another site's page can't make the server act with a GET either: an
-    // image pointing at Steam's sign-in pushes out the one in progress, and
-    // one at a fetching endpoint reaches networks only the server sees.
-    // `same-site` too: another program's page on localhost:3000 is the same
-    // site as localhost:8787. Steam's way back comes from its own site.
+    // Another site's page can't make the server act with a GET either.
     let steam_back = way_back(path);
     if matches!(fetch_site, Some("cross-site" | "same-site")) && !steam_back {
         return Err(cross_site());
     }
-    // A request that says it came from a page must come from one of
-    // UpNext's own, whatever its method: a browser too old for
-    // Sec-Fetch-Site still sends Origin on another site's fetch.
+    // A request that says it came from a page must come from one of UpNext's
+    // own, whatever its method.
     if let Some(origin) = header(header::ORIGIN)
         && !steam_back
     {
@@ -613,9 +567,8 @@ fn caller(state: &AppState, req: &Request, path: &str, edge: &Edge) -> Result<Ca
             return Err(cross_site());
         }
     }
-    // A browser's cookie rides along on any request to here, so a write
-    // with one must say where it came from. So does the proxy's own
-    // sign-in cookie, through a proxy that does the login.
+    // A browser's cookie rides along on any request to here, so a write with
+    // one must say where it came from.
     let write = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
     if write && (via_cookie || proxy_login.is_some()) && header(header::ORIGIN).is_none() && fetch_site != Some("same-origin") {
         return Err(cross_site());
@@ -652,29 +605,19 @@ fn bearer(req: &Request) -> Option<&str> {
     scheme.eq_ignore_ascii_case("bearer").then(|| token.trim())
 }
 
-/// Why a token of `scope` can't make this request, if it can't.
+/// Why a token of `scope` can't make this request, if it can't. `path` is without the version (`unversioned`).
 ///
-/// - Local-only: opening GOG's login window, which opens on the server's
-///   desktop, and making a token or a pairing code, so a token or a paired
-///   device can't hand out more access; reading or ending a waiting
-///   pairing code too. "Add to Steam" (`steam_shortcut`), which reads
-///   and writes Steam's files there. Backups' downloads, restores,
-///   imports and deletes too: a backup with keys holds every secret and the
-///   token list. Their own guard (`backups::this_computer_only`) refuses
-///   them a second time.
-/// - Read: GET and HEAD only, and not the export (it's the whole library),
-///   the token list or Steam's sign-in (it saves the SteamID). The shared
-///   data's offer is a POST, so a read token can't have the server fetch an
-///   address either, which would let it probe the network.
-///
-/// `path` is without the version (`unversioned`).
+/// - Local-only: GOG's login window, "Add to Steam", and making tokens and
+///   pairing codes, so a token can't hand out more access. Backups too: one
+///   with keys holds every secret.
+/// - Read: GET and HEAD only, without the export, the token list or Steam's
+///   sign-in. The shared data's offer is a POST, so a read token can't make
+///   the server fetch an address.
 pub fn refused_for(scope: Scope, method: &Method, path: &str) -> Option<&'static str> {
     if path == "/api/gog/window" {
         return Some("GOG's sign-in window opens on the computer UpNext runs on, so only that computer can open it");
     }
-    // A token, or a paired phone, can't make more of itself. Nor read or end
-    // a waiting code: a lost phone could pair a second device with it, one
-    // that outlives revoking the phone.
+    // A token, or a paired phone, can't make more of itself.
     if *method == Method::POST && path == "/api/tokens" {
         return Some("new tokens and pairing codes are made only on the computer UpNext runs on");
     }

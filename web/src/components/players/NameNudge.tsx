@@ -3,11 +3,9 @@ import { useLocation, useNavigate } from 'react-router'
 import { memory, nudgeOnce, pickerNeeded, placeholderName, usePlayers } from '../../lib/players'
 import { useToast } from '../useToast'
 
-/** Once per player in a browser, for a household from before the wizard
- *  asked for a name: someone still called "Player 1", which
- *  "Who's playing?" shows to everyone, is told where to change it. Only
- *  with two or more players, since one player's name shows nowhere, and
- *  never over "Who's playing?" or on Settings itself. */
+/** Once per player in a browser, for a household from before the wizard asked
+ * for a name. Only with two or more players, and never over "Who's playing?"
+ * or on Settings. */
 export function NameNudge() {
   const { data, current, multi, bound } = usePlayers()
   const toast = useToast()

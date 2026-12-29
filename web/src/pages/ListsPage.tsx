@@ -72,8 +72,7 @@ function isList(v: string | null): v is ListKey {
   return v === 'later' || v === 'gems' || v === 'wishlist' || v === 'staples' || v === 'hidden_by_me' || OVERRIDES.some((o) => o.value === v)
 }
 
-/** Second chance was a tab of its own; it is now the top of Abandoned, the
- *  list it was drawn from, and old links still land there. */
+/** Second chance was a tab of its own. */
 const listOf = (v: string | null) => (v === 'second_chance' ? 'abandoned' : v)
 
 /** Your lists: Play later plus every status you've set, so a game you marked
@@ -135,7 +134,6 @@ export function ListsPage() {
     }
     if (list === 'staples') return staples.data?.items ?? []
     if (list === 'gems' || list === 'wishlist' || list === 'hidden_by_me') return []
-    // Abandoned games waiting for a second chance are listed above the rest.
     const waiting = new Set(list === 'abandoned' ? second.data?.games.map((e) => e.game.id) : [])
     const l = (status.data?.items ?? []).filter((g) => !waiting.has(g.id))
     l.sort((a, b) => recency(b) - recency(a) || a.name.localeCompare(b.name))

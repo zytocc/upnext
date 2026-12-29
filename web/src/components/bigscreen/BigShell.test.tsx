@@ -6,7 +6,6 @@ import { api } from '../../api'
 import { BigShell } from './BigShell'
 
 // The shell's input and window parts, which need a gamepad or the app window.
-// The pad's actions are kept, so a test can press LB and RB as the pad does.
 const pad: { act?: (a: string, p: { id: string }) => void } = {}
 vi.mock('../../lib/gamepad/useGamepad', () => ({ useGamepad: (act: (a: string, p: { id: string }) => void) => void (pad.act = act) }))
 vi.mock('../../lib/theme', () => ({ useThemeSync: () => {} }))
@@ -92,8 +91,6 @@ describe('big screen shell', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText('First cover')))
   })
 
-  // On the Linux device test, RB onto a page with nothing to focus left
-  // the focus on Curate's tab: it goes to the new page's tab.
   it('puts the focus on the tab of a page with nothing to focus', async () => {
     shell()
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Tonight's lineup")))

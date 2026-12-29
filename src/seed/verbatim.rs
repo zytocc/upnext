@@ -1,8 +1,6 @@
-//! The verbatim check of the shared data's build: a summary that repeats a player's
-//! review word for word isn't UpNext's own text, so it isn't published. In a
-//! sample of a few hundred titles, about one summary in thirty had a run of 8
-//! or more words copied from a review; the build asks the model once more for
-//! those, in its own words, and the export leaves out any that still copy.
+//! The verbatim check of the shared data's build: a summary that repeats a
+//! player's review word for word isn't UpNext's own text, so it isn't
+//! published.
 
 use std::collections::HashSet;
 
@@ -15,11 +13,9 @@ fn words(text: &str) -> Vec<String> {
     text.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).filter(|w| !w.is_empty()).collect()
 }
 
-/// The longest run of words in `text` that a review also has, counted when
-/// it is at least [`COPIED_WORDS`] long, else 0. Every window of that many
-/// words is looked up in the reviews' windows, and touching windows add up:
-/// two copied runs that overlap count as one longer run, which can only
-/// overstate the copying.
+/// The longest run of words in `text` that a review also has, when it is at
+/// least [`COPIED_WORDS`] long, else 0. Overlapping runs count as one longer
+/// run, which can only overstate the copying.
 pub fn longest_copied<'a>(text: &str, reviews: impl IntoIterator<Item = &'a str>) -> usize {
     let n = COPIED_WORDS;
     let mut windows: HashSet<Vec<String>> = HashSet::new();

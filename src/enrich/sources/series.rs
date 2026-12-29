@@ -1,6 +1,5 @@
-//! Series from Wikidata: which series each title is in, the full list of
-//! games in each series (so Collections can show the ones you don't own),
-//! and covers for those.
+//! Series from Wikidata: which series each title is in, the full list of games
+//! in each series, and covers for those.
 
 use super::{Opt, Pass};
 use crate::db::Status;
@@ -139,10 +138,8 @@ impl Pass for Lists {
     }
 }
 
-/// Covers for the games in each series you don't own: the Steam capsule
-/// (its real, often hashed, path), else IGDB's cover, else GOG's store
-/// image. Each entry is looked up once. Runs when both series and cover art
-/// are on.
+/// Covers for the games in each series you don't own: the Steam capsule (its
+/// real, often hashed, path), else IGDB's cover, else GOG's store image.
 pub struct Covers;
 
 #[async_trait]

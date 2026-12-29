@@ -1,45 +1,18 @@
-// Writes THIRD_PARTY_NOTICES.txt, the licenses and notices of everything
-// built into UpNext's programs and web UI, and the Android app's own
-// android/app/src/main/assets/third_party_notices.txt. Every release
-// artifact carries the first (docs/dev/RELEASE.md, "Third-party notices"),
-// and the programs serve it at /third-party-notices.txt, which Settings ›
-// About links to.
+// Writes THIRD_PARTY_NOTICES.txt and the Android app's third_party_notices.txt.
 //
 //   node contrib/notices/generate.mjs           write both files
 //   node contrib/notices/generate.mjs --check   fail if either is out of date
 //
-// It needs cargo-about 0.9.2 (CARGO_ABOUT; .github/workflows/notices.yml
-// installs the same) with
-// the crates downloaded (`cargo fetch --locked`), and web/node_modules
-// (`cd web && npm ci`), and Node 22.18 or newer to read credits.ts. Where
-// things come from:
+// Needs cargo-about 0.9.2 (or CARGO_ABOUT), `cargo fetch --locked`, web/node_modules
+// (`cd web && npm ci`) and Node 22.18 or newer.
 //
-// - The Rust crates: `cargo about generate` with contrib/notices/about.toml
-//   lists the crates the release targets build into the two programs (no
-//   build or dev dependencies) and the license it picked from each crate's
-//   SPDX expression. Each crate's own license, copyright and notice files go
-//   in as they are, apart from the text of a license the crate offers as an
-//   alternative and wasn't picked under; cargo-about's standard text stands
-//   in for a license the crate has no file for. Where that text is a
-//   template ("Copyright (c) <year> <copyright holders>"), the crate's real
-//   copyright lines come from contrib/notices/copyrights.txt, and a crate
-//   that isn't there stops the script. UpNext's own crate is left out: its
-//   licenses are LICENSE-MIT and LICENSE-APACHE.
-// - The web UI: every package web/package-lock.json doesn't mark as a
-//   development one, plus the build tools whose own code ends up in the
-//   bundle (BUNDLED_TOOLS), with the license files in web/node_modules. The
-//   fonts are three of those packages, each with the OFL and its copyright.
-// - Kept by hand (HAND): Microsoft's WebView2 loader, which the Windows
-//   programs link statically, and tini, in the container image. Each is
-//   pinned, and the check fails when what it was checked against changes.
-// - The game data sources: web/src/lib/credits.ts, which Settings › About
-//   shows too.
-// - The Android app: its libraries (ANDROID), with the versions from
-//   android/gradle/libs.versions.toml.
-//
-// Identical license texts are printed once, with every package that uses
-// them. The output depends only on the lock files, these inputs and the
-// cargo-about version, so CI regenerates it and fails on any difference.
+// - Rust crates: what `cargo about generate` lists for the release targets.
+//   Copyright lines for crates without a license file are in copyrights.txt.
+// - Web UI: package-lock.json's packages that aren't development ones, plus
+//   BUNDLED_TOOLS, whose code ends up in the bundle.
+// - By hand (HAND): the WebView2 loader and tini, pinned.
+// - Game data sources: web/src/lib/credits.ts.
+// - Android: ANDROID, with versions from libs.versions.toml.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -52,9 +25,7 @@ const OUT = join(ROOT, 'THIRD_PARTY_NOTICES.txt')
 const ANDROID_OUT = join(ROOT, 'android', 'app', 'src', 'main', 'assets', 'third_party_notices.txt')
 const check = process.argv.includes('--check')
 
-/** The cargo-about the output was made with. Another version may word a
- * standard license text differently, so it changes only together with a
- * regeneration, here and in .github/workflows/notices.yml. */
+/** The cargo-about the output was made with. */
 const CARGO_ABOUT = '0.9.2'
 
 /** A package's own license, copyright and notice files, by name. */
@@ -67,8 +38,7 @@ const NOT_A_TEXT = /\.(spdx|json|html?)$/i
  * base styles. */
 const BUNDLED_TOOLS = ['vite', 'tailwindcss']
 
-/** What isn't in a lock file, kept by hand. `pin` is checked on every run,
- * so a change to what an entry describes fails until someone looks again. */
+/** What isn't in a lock file, kept by hand. */
 const HAND = [
   {
     name: 'Microsoft Edge WebView2 loader (WebView2LoaderStatic.lib)',
@@ -78,8 +48,7 @@ const HAND = [
     url: 'https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47',
     files: ['webview2/LICENSE.txt', 'webview2/NOTICE.txt'],
     // The license and notice are the NuGet package's own LICENSE.txt and
-    // NOTICE.txt. Its build/native/x64/WebView2LoaderStatic.lib is
-    // byte-for-byte the crate's x64/WebView2LoaderStatic.lib, checked here.
+    // NOTICE.txt.
     pin: () => {
       const dir = crateDir('webview2-com-sys', '0.39.1')
       const lib = join(dir, 'x64', 'WebView2LoaderStatic.lib')
@@ -102,24 +71,15 @@ const HAND = [
   },
 ]
 
-/** The Android app's libraries (android/app/build.gradle.kts), all under
- * the Apache License 2.0. `alias` names the entry in libs.versions.toml
- * whose version is used; the others are what those bring with them. Every
- * library in libs.versions.toml but the test-only ones needs an entry.
- * What they bring isn't in libs.versions.toml, and this script runs where
- * there is no Android SDK, so the last entry is kept by hand: after a
- * change to libs.versions.toml, compare it with every library in
- * `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`. */
+/** The Android app's libraries (android/app/build.gradle.kts), all under the Apache License 2.0. */
 const ANDROID = [
   { name: 'AndroidX Activity', alias: 'androidx-activity', copyright: 'The Android Open Source Project' },
   { name: 'AndroidX Core', alias: 'androidx-core', copyright: 'The Android Open Source Project' },
   { name: 'kotlinx.serialization', alias: 'kotlinx-serialization-json', copyright: 'JetBrains s.r.o. and contributors' },
   { name: 'Kotlin standard library', version: 'kotlin', copyright: 'JetBrains s.r.o. and Kotlin Programming Language contributors' },
   { name: 'zxing-android-embedded', alias: 'zxing-android-embedded', copyright: 'JourneyApps' },
-  // The version zxing-android-embedded asks for: when that changes, look
-  // again with ./gradlew :app:dependencies. Its encoders hold code from
-  // Barcode4J, whose notice ZXing keeps in its repository's NOTICE (tag
-  // zxing-3.4.1) rather than in the jar, so it is passed on from here.
+  // The version zxing-android-embedded asks for: when that changes, look again
+  // with ./gradlew :app:dependencies.
   {
     name: 'ZXing core',
     fixed: '3.4.1',
@@ -189,9 +149,7 @@ function licenceFiles(dir) {
 }
 
 /** The placeholder in a standard license text's copyright line, which
- * cargo-about leaves for the copyright holders to fill in. The Apache
- * License's "[yyyy] [name of copyright owner]" isn't one: that is the
- * license's own advice on applying it. */
+ * cargo-about leaves for the copyright holders to fill in. */
 const PLACEHOLDER = /<(year|copyright holders?|owner|organization)>/i
 
 /** The copyright lines of crates whose license cargo-about can give only as
@@ -210,10 +168,9 @@ const copyrightsUsed = new Set()
  * indents. */
 const flat = (text) => text.replace(/\s+/g, ' ')
 
-/** cargo-about's standard text for a crate with no file for it. A template
- * is dropped when one of the crate's own files already has the license
- * (with its copyright), and otherwise gets the crate's lines from
- * copyrights.txt; with neither the script stops. */
+/** cargo-about's standard text for a crate with no file for it. A template is
+ * dropped when one of the crate's own files already has the license (with its
+ * copyright), and otherwise gets the crate's lines from copyrights.txt. */
 function standardText(text, id, user, name, ownTexts) {
   if (!PLACEHOLDER.test(text)) return text
   const lines = text.split('\n')
@@ -232,7 +189,6 @@ function standardText(text, id, user, name, ownTexts) {
   return [...lines.slice(0, at), ...own.map((c) => indent + c), ...lines.slice(at + 1)].join('\n')
 }
 
-// The crates, from cargo-about.
 const aboutVersion = spawnSync('cargo', ['about', '--version'], { encoding: 'utf8' })
 const installed = /cargo-about (\S+)/.exec(aboutVersion.stdout ?? '')?.[1]
 if (installed !== CARGO_ABOUT) {
@@ -319,7 +275,6 @@ for (const name of copyrights.keys()) {
   if (!copyrightsUsed.has(name)) fail(`contrib/notices/copyrights.txt has ${name}, which doesn't need lines from it (it has a license file, or cargo-about's text isn't a template): remove them`)
 }
 
-// The web UI's packages.
 const lock = JSON.parse(readFileSync(join(ROOT, 'web', 'package-lock.json'), 'utf8'))
 const packages = []
 for (const [path, pkg] of Object.entries(lock.packages)) {

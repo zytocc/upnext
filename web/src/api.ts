@@ -263,10 +263,8 @@ export const api = {
 
   stopReasons: () => request<StopReason[]>('/api/v1/stop-reasons'),
 
-  /** With `withoutAi`, from UpNext's own ranking even with an AI set up; with no AI set up, picks always are.
-   *  `routineId` picks for one of your routines, and `mode` 'random' rolls the dice: games off
-   *  your radar drawn by chance, never with the AI; `input` says what it's played on: big screen sends
-   *  `controller`. */
+  /** With `withoutAi`, picks come from UpNext's own ranking. `routineId` picks
+   * for one of your routines, and `mode` 'random' rolls the dice. */
   pick: (
     prompt: string,
     count = 3,
@@ -465,8 +463,7 @@ export const api = {
 
   /** API tokens for other devices and scripts. */
   tokens: () => request<TokensResponse>('/api/v1/tokens'),
-  /** Make a token; the answer is the only time it's seen in full. With a player, it acts for them
-   *  alone, and needs their PIN when they have one. */
+  /** Make a token; the answer is the only time it's seen in full. */
   createToken: (name: string, scope: TokenScope, playerId: number | null = null, pin: string | null = null) =>
     request<NewToken>('/api/v1/tokens', {
       method: 'POST',
@@ -478,9 +475,7 @@ export const api = {
   pairing: () => request<Pairing | null>('/api/v1/pairing'),
   /** Whether a code shown here paired a device, or ended without one. */
   pairingOutcome: (code: string) => request<PairingOutcome>(`/api/v1/pairing/outcome?code=${encodeURIComponent(code)}`),
-  /** A pairing code; `setup` makes its QR code open the setup wizard. `player` makes the
-   *  device one player's, or the household's with 'shared'; left out, the server decides. A
-   *  player with a PIN needs it, sent in the body so it stays out of the address. */
+  /** A pairing code; `setup` makes its QR code open the setup wizard. */
   startPairing: (then?: 'setup', player?: number | 'shared', pin?: string | null) => {
     const params = new URLSearchParams()
     if (then) params.set('then', then)
@@ -504,7 +499,7 @@ export const api = {
   /** A sync, Fetch details or the shared data, run in the background while the wizard goes on. */
   setupBackground: (ask: SetupBackgroundAsk) =>
     request<SetupBackground>('/api/v1/setup/background', { method: 'POST', body: JSON.stringify(ask) }),
-  /** Clear what was ticked, after a backup, before the wizard starts again. This computer only. */
+  /** Clear what was ticked, after a backup, before the wizard starts again. */
   resetSetup: (body: SetupReset) => request<SetupResetDone>('/api/v1/setup/reset', { method: 'POST', body: JSON.stringify(body) }),
   /** A copy of GOG Galaxy's database from another computer. */
   galaxyUpload: (file: File) =>
@@ -556,13 +551,11 @@ export const api = {
   connection: () => request<NetworkConnection>('/api/v1/network/connect'),
   stopConnecting: () => request<void>('/api/v1/network/connect', { method: 'DELETE' }),
 
-  /** Signing in with an identity provider: whether it's offered, and its name.
-   *  The sign-in itself is a page load of `oidcLoginUrl`, which goes to the provider and back. */
+  /** Signing in with an identity provider: whether it's offered, and its name. */
   oidc: () => request<OidcStatus>('/api/v1/oidc'),
-  /** Sign this browser out: its device token is revoked. The provider's own sign-in stays. */
+  /** Sign this browser out: its device token is revoked. */
   oidcLogout: () => request<void>('/api/v1/oidc/logout', { method: 'POST' }),
-  /** "Link next sign-in" to a player, with their PIN when they have one; this computer only. The
-   *  account that signs in next waits to be confirmed (`confirmOidc`). */
+  /** "Link next sign-in" to a player, with their PIN when they have one; this computer only. */
   linkOidc: (id: number, pin: string | null) =>
     request<Player>(`/api/v1/players/${id}/oidc/link`, { method: 'POST', body: JSON.stringify(pin ? { pin } : {}) }),
   /** Confirm, with the player's PIN, that the account waiting is them; or stop waiting. */
@@ -589,7 +582,7 @@ export const api = {
   /** Play as someone in this browser (the server sets its cookie). */
   choosePlayer: (id: number, pin?: string) =>
     request<Player>('/api/v1/players/current', { method: 'PUT', body: JSON.stringify({ player_id: id, ...(pin ? { pin } : {}) }) }),
-  /** Hidden by me: every game you hid. Needs your PIN first when you have one (403). */
+  /** Hidden by me: every game you hid. */
   hidden: () => request<HiddenTitle[]>('/api/v1/hidden'),
   unlockHidden: (pin: string) => request<void>('/api/v1/hidden/unlock', { method: 'POST', body: JSON.stringify({ pin }) }),
   /** Lock Hidden by me again in this browser before its ten minutes are up. */

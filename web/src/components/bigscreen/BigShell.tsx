@@ -36,7 +36,7 @@ const RING = { width: 0.2, offset: 0.2 }
 const RING_ROOM = `${Math.round((RING.width + RING.offset + 0.05) * 100) / 100}rem`
 
 /** The keys that stand for pad buttons, for a keyboard, a remote or Steam
- *  Input's keyboard template. Arrows, Enter and Escape are handled apart. */
+ * Input's keyboard template. */
 const KEY_ACTIONS: Record<string, PadAction> = {
   '[': 'prevTab',
   ']': 'nextTab',
@@ -74,14 +74,8 @@ function page(down: boolean) {
   if (near) focusElement(near)
 }
 
-/** The big-screen layout: a top bar with big screen's pages, the
- *  page, and the input that drives it. One focus moves with the arrow keys,
- *  a D-pad or a stick; Enter or A chooses; Escape, Backspace or B closes
- *  what's open, then goes back. The root size changes while it shows (see
- *  index.css), so every big-screen page is sized in rem. `bare` (the first
- *  run) leaves the pages out: no tabs, and Back only closes what's
- *  open. The big-screen tour (`BigTour`) opens over any page that's asked
- *  for it (`tourState`). */
+/** The big-screen layout: a top bar with big screen's pages, the page, and the
+ * input that drives it. */
 export function BigShell({ bare = false }: { bare?: boolean }) {
   useThemeSync()
   const navigate = useNavigate()
@@ -116,11 +110,9 @@ export function BigShell({ bare = false }: { bare?: boolean }) {
     }
   }, [])
 
-  // The focus is never left on nothing: a new page starts on its first item
-  // once it has drawn, and when the focused item goes away (a card taken off
-  // the lineup, a request folded away) the focus moves to the page's first
-  // item again. A focus placed this way follows the page while it loads (the
-  // lineup arriving after the top bar), until the person moves it.
+  // The focus is never left on nothing. A focus placed this way follows the
+  // page while it loads (the lineup arriving after the top bar), until the
+  // person moves it.
   const placed = useRef<Element | null>(null)
   useEffect(() => {
     let frame = 0
@@ -136,9 +128,7 @@ export function BigShell({ bare = false }: { bare?: boolean }) {
       }
     }
     // A page with nothing to focus (an empty list, Help me decide before a
-    // lineup) starts on its own tab: the first focusable is then the top
-    // bar's first tab, which left the ring on Curate while another page
-    // showed (found in a device test on Linux).
+    // lineup) starts on its own tab.
     const start = () => {
       const first = firstItem()
       if (!first || first.closest('main') || first.hasAttribute('data-focus-first') || scopeRoot() !== document.body) return first
@@ -161,11 +151,9 @@ export function BigShell({ bare = false }: { bare?: boolean }) {
     }
   }, [])
 
-  // A page chosen from the top bar, or with LB and RB, starts on its own
-  // first item too, rather than leaving the focus on a tab. In a layout
-  // effect, so the tab is marked before the new page's first draw is
-  // settled: a later effect would mark it once that had passed, and a page
-  // with nothing more to draw would keep the focus on the tab.
+  // A page chosen from the top bar, or with LB and RB, starts on its own first
+  // item. In a layout effect: a later one would leave the focus on the tab when
+  // the new page has nothing more to draw.
   useLayoutEffect(() => {
     const el = document.activeElement
     if (el && !el.closest('main')) placed.current = el

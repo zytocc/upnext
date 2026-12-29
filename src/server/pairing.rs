@@ -1,12 +1,7 @@
-//! Pairing a browser on another device: Settings, "Add a device",
-//! on the computer UpNext runs on shows a six-digit code for five minutes,
-//! with a QR code of the address. The phone opens the address, the UI asks
-//! for the code (or reads it from the QR code's `#pair=` fragment), and the server trades it for a device token of `full`
-//! scope, set as a cookie (`HttpOnly`, `SameSite=Strict`, `Secure` over
-//! HTTPS). The device is then in the token list and can be revoked.
-//!
-//! A code works once; five wrong tries end it. One code at a time: making
-//! another ends the last.
+//! Pairing a browser on another device: "Add a device" shows a six-digit code
+//! for five minutes, with a QR code of the address. The server trades the code
+//! for a device token of `full` scope, set as a cookie. A code works once, five
+//! wrong tries end it, and making another ends the last.
 
 use super::access::{self, Https};
 use super::approval::Wants;
@@ -28,10 +23,7 @@ pub const CODE_TTL: i64 = 300;
 pub const STARTUP_CODE_TTL: i64 = 3600;
 /// Wrong tries that end a code.
 pub const MAX_TRIES: u8 = 5;
-/// The paired browser's cookie as it was named before it took the port
-/// (B-AUTH-4). Still taken, since the Android app sets it itself in its
-/// WebView, but one this server doesn't know is ignored rather than
-/// refused and cleared: it may be another UpNext's on the same host.
+/// The paired browser's cookie as it was named before it took the port.
 pub const OLD_COOKIE: &str = "upnext_device";
 /// About 400 days, what browsers allow at most.
 const COOKIE_MAX_AGE: i64 = 400 * 24 * 3600;
@@ -49,8 +41,7 @@ struct Code {
     wrong: u8,
     /// The page the QR code opens on the new device, after the address.
     then: Then,
-    /// Whose device it is: its token is bound to them. None for
-    /// a device everyone shares.
+    /// Whose device it is: its token is bound to them.
     player: Option<crate::db::PlayerId>,
 }
 
@@ -75,9 +66,8 @@ impl Then {
     }
 }
 
-/// The code waiting to be typed on a new device, if there is one, and the
-/// last code that paired one, so the page that showed it can tell a code
-/// that was used from one that ran out.
+/// The code waiting to be typed, if any, and the last code that paired a
+/// device, so the page can tell a used code from one that ran out.
 #[derive(Default)]
 pub struct Codes {
     waiting: Mutex<Option<Code>>,
@@ -131,9 +121,7 @@ fn new_code() -> anyhow::Result<String> {
     }
 }
 
-/// The address a new device opens, for the QR code. In a container,
-/// `public_url` or nothing: the container's own address isn't one the host
-/// or the network can open.
+/// The address a new device opens, for the QR code.
 fn address(state: &AppState) -> Option<String> {
     if let Some(p) = access::public_url(state) {
         return Some(p.origin());
@@ -244,7 +232,7 @@ struct StartBody {
     pin: Option<String>,
 }
 
-/// "Add a device": a new code, valid for five minutes. Any earlier code ends.
+/// "Add a device": a new code, valid for five minutes.
 #[utoipa::path(post, path = "/pairing", tag = "devices", operation_id = "pairing_start",
     description = "Make a pairing code (six digits, five minutes, one use). Any earlier code ends. With `then=setup`, the \
         QR code opens the setup wizard on the new device once it's paired.",
@@ -264,7 +252,7 @@ async fn start(
     Ok((StatusCode::CREATED, Json(new_pairing_to(&state, CODE_TTL, q.then.unwrap_or_default(), player)?)))
 }
 
-/// A new code that lasts `ttl` seconds. Any earlier code ends.
+/// A new code that lasts `ttl` seconds.
 pub fn new_pairing(state: &AppState, ttl: i64) -> anyhow::Result<Pairing> {
     new_pairing_to(state, ttl, Then::Home, None)
 }
@@ -282,9 +270,8 @@ pub fn spaced(code: &str) -> String {
     if code.len() == 6 { format!("{} {}", &code[..3], &code[3..]) } else { code.to_string() }
 }
 
-/// What to do with a code, for the container's log and `upnext pair`: open
-/// the code's address, else localhost on this port (where the compose file
-/// publishes it), and type the code.
+/// What to do with a code, for the container's log and `upnext pair`: open the
+/// code's address, else localhost on this port, and type the code.
 pub fn how_to_use(p: &Pairing, port: u16) -> String {
     let address = p.address.clone().unwrap_or_else(|| format!("http://localhost:{port}"));
     let minutes = ((p.expires_at - now() + 30) / 60).max(1);
@@ -292,10 +279,7 @@ pub fn how_to_use(p: &Pairing, port: u16) -> String {
     format!("Open {address} and enter {} to pair your browser (it works once, within {within}).", spaced(&p.code))
 }
 
-/// What a container's server prints when it starts. Inside a
-/// container no browser is "this computer", so until a browser has been
-/// paired or a token made, a code goes to the log, like Jupyter's startup
-/// link; after that, how to get another.
+/// What a container's server prints when it starts.
 pub fn container_greeting(state: &AppState) -> anyhow::Result<String> {
     const TOKEN: &str = "A token for a script: `docker exec upnext upnext token create --name NAME --scope read|full`.";
     if state.db.tokens()?.is_empty() {
@@ -391,12 +375,9 @@ pub(super) fn free_name(state: &AppState, name: &str) -> anyhow::Result<String> 
     }
 }
 
-/// The paired browser's cookie's name: with the port, as the player
-/// cookie's is, since browsers send a host's cookies to every port on it,
-/// and two UpNexts on one host would read, refuse and clear each other's.
-/// It's the port UpNext listens on, which in a container is 8787 whatever
-/// host port it's published on, so a container and another UpNext on 8787
-/// on one host still share the name.
+/// The paired browser's cookie's name, with the port: browsers send a host's
+/// cookies to every port on it, and two UpNexts on one host would clear each
+/// other's. In a container the port is always 8787.
 pub fn cookie_name(state: &AppState) -> String {
     format!("{OLD_COOKIE}_{}", state.base_cfg.port)
 }
@@ -427,8 +408,6 @@ fn ended(name: &str) -> HeaderValue {
         .unwrap_or_else(|_| HeaderValue::from_static(""))
 }
 
-/// The new device: trade the code for a device token in a cookie. Anyone
-/// who can reach the server may try; plain HTTP only from a private address.
 #[utoipa::path(post, path = "/pair", tag = "devices", security(()),
     description = "Pair this browser: trade the six-digit code for a device token, set as an HttpOnly, \
         SameSite=Strict cookie. Needs no token. Five wrong tries end the code. An app that keeps the token itself \

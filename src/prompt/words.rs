@@ -1,6 +1,4 @@
-//! The pick request's words, as the ranking and the prompt read them:
-//! negations and their reach, the time budget, what a request asks for,
-//! and how its words match a game's tags, review tags and text.
+//! The pick request's words, as the ranking and the prompt read them.
 
 use crate::db::GameView;
 use regex::Regex;
@@ -120,9 +118,8 @@ pub(super) const STOP_WORDS: &[&str] = &[
     "mins",
 ];
 
-/// Words asking for something you know: staples and endless games you've
-/// played suit them. Each is matched as a word, with or without one of
-/// [`ENDINGS`].
+/// Words asking for something you know: staples and endless games you've played
+/// suit them.
 pub(super) const FAMILIAR: &[&str] = &[
     "familiar",
     "comfort",
@@ -193,9 +190,8 @@ pub(super) struct Matches {
     pub(super) mentioned: Vec<String>,
 }
 
-/// How well the request's words match a game: a tag or a review-tag facet
-/// the word asks for counts 12, a match in the name, blurb or review summary 6.
-/// A negated word ("no grind") never counts for the games that have it.
+/// How well the request's words match a game. A negated word ("no grind") never
+/// counts for the games that have it.
 pub(super) fn keyword_boost(words: &[RequestWord], g: &GameView) -> f64 {
     keyword_matches(words, g).score
 }
@@ -249,12 +245,8 @@ const SHORT: &[&str] = &["short", "small", "brief", "quick"];
 const OLD: &[&str] = &["old", "dated", "retro", "aged"];
 const NEW: &[&str] = &["new", "recent", "modern"];
 
-/// Whether a spare has the problem a pick was turned down for ("It's too
-/// ___"), as far as UpNext can tell without the AI: "long" rules out a
-/// spare that isn't known to be shorter, "short" one that isn't longer,
-/// "old" one that isn't newer, "new" one that isn't older, and any other
-/// word a spare whose tags, review tags or summary match it, the way a
-/// request's words are matched.
+/// Whether a spare has the problem a pick was turned down for ("It's too ___"),
+/// as far as UpNext can tell without the AI.
 pub fn rules_out(word: &str, turned_down: &GameView, spare: &GameView) -> bool {
     let less = |a: Option<f64>, b: Option<f64>| matches!((a, b), (Some(a), Some(b)) if a < b);
     let year = |g: &GameView| g.release_year().and_then(|y| y.parse::<f64>().ok());

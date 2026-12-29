@@ -1,18 +1,10 @@
 //! Native GOG login window (`upnext gog-window`). GOG's OAuth client only
-//! redirects to its own blank `on_login_success` page, which a browser tab
-//! cannot hand back to UpNext; like Heroic, we open the login in a webview we
-//! control, watch for that page, and print the code on stdout:
-//!   `CODE <code>` on success, `CLOSED` if the window was closed first.
-//! Runs as its own process because the GUI event loop needs the main thread.
-//!
-//! GOG's page signs in through another account (Discord, Facebook, a
-//! console's) in a popup, which hands the sign-in back to the page that
-//! opened it. A webview drops popups unless told what to do with them, so
-//! the window opens each https one on GOG's or a sign-in provider's site as
-//! a window of its own, related to this one so the two can talk.
-//! Google refuses to sign in inside an embedded webview whatever the window
-//! does, so for Google the Accounts row offers pasting from your own
-//! browser instead.
+//! redirects to its own blank page, so this opens the login in a webview,
+//! watches for that page and prints `CODE <code>`, or `CLOSED` when the window
+//! was closed first. It is its own process because the GUI event loop needs the
+//! main thread. GOG's other sign-ins open in popups, so each https one on GOG's
+//! or a provider's site gets a window related to this one. Google refuses to
+//! sign in inside a webview.
 
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
@@ -21,11 +13,8 @@ use wry::{NewWindowResponse, WebViewBuilder};
 
 const SUCCESS_PREFIX: &str = "https://embed.gog.com/on_login_success";
 
-/// The sites the sign-in page may open a popup on, with their subdomains:
-/// GOG's own, and the accounts its page offers to sign in with (Google,
-/// Facebook, Discord, Apple, PlayStation, Xbox and Steam). Google turns an
-/// embedded webview away, but its own page saying so beats a button that
-/// does nothing.
+/// The sites the sign-in page may open a popup on, with their subdomains: GOG's
+/// own, and the accounts its page offers to sign in with.
 const POPUP_SITES: &[&str] = &[
     "gog.com",
     "google.com",
@@ -44,8 +33,7 @@ const POPUP_SITES: &[&str] = &[
 ];
 
 /// Whether the sign-in page may open `url` as a popup: https, on one of
-/// `POPUP_SITES` or a subdomain of one. Anything else (another site, another
-/// scheme, `about:blank`) is dropped, as every popup was before.
+/// `POPUP_SITES` or a subdomain of one.
 fn popup_allowed(url: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(url) else { return false };
     let Some(host) = url.host_str().filter(|_| url.scheme() == "https") else { return false };
@@ -54,10 +42,9 @@ fn popup_allowed(url: &str) -> bool {
 }
 
 pub fn run() -> anyhow::Result<()> {
-    // The server that starts this window passes on its environment, so this
-    // finds the same cache folder. The login is private (incognito), but
-    // WebView2 still needs a folder it can write to, and beside the program
-    // may not be one.
+    // The server passes on its environment, so this finds the same cache
+    // folder. The login is private, but WebView2 still needs a folder it can
+    // write to.
     let cache =
         crate::Config::load().map_or_else(|_| crate::Config::webview_cache_unloaded(|k| std::env::var(k).ok()), |c| c.webview_cache());
     let event_loop = EventLoopBuilder::<String>::with_user_event().build();

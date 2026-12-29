@@ -23,9 +23,7 @@ const API: &str = "https://api.steampowered.com";
 const STORE: &str = "https://store.steampowered.com";
 const COMMUNITY: &str = "https://steamcommunity.com";
 
-/// The Web API's backoff. It answers a key it doesn't accept with 403
-/// ("Retrying will not help"), so a 403 there is final, unlike on the store
-/// and community hosts, which use it to ask for a slower pace.
+/// The Web API's backoff.
 fn api_backoff() -> Backoff {
     Backoff { retry_403: false, ..Default::default() }
 }
@@ -129,8 +127,7 @@ impl SteamClient {
         Ok(parse_player_summary(&body, sid))
     }
 
-    /// Store appdetails. `Ok(None)` means the store reported `success: false`
-    /// (delisted / region-locked / not a store app).
+    /// Store appdetails.
     pub async fn app_details(&self, appid: u32) -> Result<Option<DetailsRow>> {
         let resp = send_with_backoff(&self.store_limiter, &Backoff::default(), || {
             self.http.get(format!("{}/api/appdetails", self.store)).query(&[
@@ -144,10 +141,8 @@ impl SteamClient {
         parse_app_details(&body, appid)
     }
 
-    /// IWishlistService/GetWishlist: the games on `steam_id`'s Steam
-    /// wishlist, read-only. A public wishlist needs no key; the
-    /// key goes along when there is one. `Ok(None)`: Steam showed no
-    /// wishlist (a private one answers with an empty `response`).
+    /// IWishlistService/GetWishlist: the games on `steam_id`'s Steam wishlist,
+    /// read-only.
     pub async fn wishlist(&self, steam_id: &str) -> Result<Option<Vec<WishlistItem>>> {
         let resp = send_with_backoff(&self.api_limiter, &api_backoff(), || {
             let mut q = vec![("steamid", steam_id)];
@@ -162,9 +157,8 @@ impl SteamClient {
         Ok(parse_wishlist(&body))
     }
 
-    /// The review summary alone, in one request: a game you don't own needs
-    /// its score and count, not its review texts. `Ok(None)`: the store has
-    /// no reviews page for it.
+    /// The review summary alone, in one request: a game you don't own needs its
+    /// score and count, not its review texts.
     pub async fn review_summary(&self, appid: u32) -> Result<Option<ReviewRow>> {
         let resp = send_with_backoff(&self.reviews_limiter, &Backoff::default(), || {
             self.http.get(format!("{}/appreviews/{appid}", self.store)).query(&[
@@ -279,8 +273,7 @@ fn parse_player_summary(body: &Value, steam_id: &str) -> Option<Profile> {
     })
 }
 
-/// Parse a store appdetails response. `Ok(None)` means `success: false`
-/// (delisted / region-locked / not a store app).
+/// Parse a store appdetails response.
 fn parse_app_details(body: &Value, appid: u32) -> Result<Option<DetailsRow>> {
     // The store occasionally keys the response by a related id (e.g. a
     // DLC id) instead of the requested appid; there is only ever one entry.
@@ -329,10 +322,6 @@ fn parse_app_details(body: &Value, appid: u32) -> Result<Option<DetailsRow>> {
 }
 
 /// Portrait (library capsule) and hero art URLs from the store's asset list.
-/// Newer apps keep art under hashed paths, so the plain
-/// `/apps/{appid}/library_600x900.jpg` 404s for them. Up to 100 appids per call.
-/// Art for one app: portrait, hero, and screenshot paths (relative to
-/// `store_item_assets/`, in the store's order).
 pub type StoreArt = (Option<String>, Option<String>, Vec<String>);
 
 pub async fn store_art(client: &SteamClient, appids: &[u32]) -> Result<std::collections::HashMap<u32, StoreArt>> {
@@ -342,8 +331,8 @@ pub async fn store_art(client: &SteamClient, appids: &[u32]) -> Result<std::coll
     Ok(parse_store_art(&store_items(client, appids).await?))
 }
 
-/// Each app's name on the store (what a Steam wishlist leaves out), from
-/// the same request as its art. Up to 100 appids per call.
+/// Each app's name on the store (what a Steam wishlist leaves out), from the
+/// same request as its art.
 pub async fn store_names(client: &SteamClient, appids: &[u32]) -> Result<std::collections::HashMap<u32, String>> {
     if appids.is_empty() {
         return Ok(Default::default());
@@ -364,8 +353,7 @@ fn parse_store_names(v: &Value) -> std::collections::HashMap<u32, String> {
         .collect()
 }
 
-/// `IStoreBrowseService/GetItems` with assets and screenshots. It's a Web
-/// API call, so it takes the Web API's pace and backs off like the others.
+/// `IStoreBrowseService/GetItems` with assets and screenshots.
 async fn store_items(client: &SteamClient, appids: &[u32]) -> Result<Value> {
     let ids: Vec<Value> = appids.iter().map(|a| serde_json::json!({ "appid": a })).collect();
     let input = serde_json::json!({
@@ -407,21 +395,17 @@ fn parse_store_art(v: &Value) -> std::collections::HashMap<u32, StoreArt> {
     out
 }
 
-/// Review summary and the most helpful English review texts in one request:
-/// the first page carries the all-language summary counts, and its most
-/// helpful reviews (any language) are filtered to English here.
-/// Steam reviews are at most 8,000 characters; they are stored whole.
+/// Review summary and the most helpful English review texts in one request.
 const REVIEW_MAX_CHARS: usize = 8000;
 /// Of the reviews kept per title, how many come from the all-time ranking;
 /// the rest are the last month's, so a game's current state shows too.
 const ALL_TIME_REVIEWS: usize = 6;
-/// `day_range` for the all-time ranking. Steam documents a maximum of 365,
-/// and the all-time ranking takes the largest value; 365 is the fallback.
+/// `day_range` for the all-time ranking.
 const ALL_TIME: &str = "9223372036854775807";
 const PAST_YEAR: &str = "365";
 
 /// The review scores plus up to `n` English reviews: the all-time most helpful
-/// first, then the most helpful of the last month. Two requests.
+/// first, then the most helpful of the last month.
 pub async fn app_reviews_with_texts(
     client: &SteamClient,
     appid: u32,
@@ -516,9 +500,7 @@ pub async fn store_search(client: &SteamClient, name: &str) -> Result<Option<(u3
     Ok(best_store_match(name, &items))
 }
 
-/// The search hit that is the same game as `name`, if any. An exact name
-/// beats another edition of it: "X Remastered" takes "X Remastered" over
-/// "X", and "X" only when the store lists no other.
+/// The search hit that is the same game as `name`, if any.
 fn best_store_match(name: &str, items: &[Value]) -> Option<(u32, String, f64)> {
     let mut best: Option<(u32, String, f64)> = None;
     for it in items {
@@ -562,9 +544,7 @@ pub struct LocalUser {
 }
 
 /// Every account signed in on the local Steam client (its loginusers.vdf,
-/// looked for as `detect_steam_id` does), the most recent first. Players
-/// other than the first find their own Steam account here: a
-/// family that shares one computer user often signs in to Steam in turn.
+/// looked for as `detect_steam_id` does), the most recent first.
 pub fn local_users(steam_dir: Option<&std::path::Path>) -> Vec<LocalUser> {
     crate::steam_local::steam_dir_candidates(steam_dir)
         .iter()
@@ -581,8 +561,7 @@ pub fn login_users_in(steam_dir: &std::path::Path) -> Vec<LocalUser> {
 }
 
 /// The accounts in a loginusers.vdf, the one marked MostRecent first and the
-/// rest as listed. It is read with the VDF parser, so a persona name with a
-/// brace or an escaped quote in it can't end an account's block early.
+/// rest as listed.
 fn parse_all_login_users(text: &str) -> Vec<LocalUser> {
     let Ok(vdf) = crate::steam_local::parse_text_vdf(text) else { return vec![] };
     let Some(users) = vdf.get("users") else { return vec![] };
@@ -606,8 +585,6 @@ fn parse_login_users(text: &str) -> Option<LocalUser> {
 }
 
 /// Minimal HTML entity unescape for short descriptions.
-/// `&amp;` goes last, so an escaped entity (`&amp;lt;`) comes out as
-/// written (`&lt;`) rather than unescaped twice.
 pub fn html_unescape(s: &str) -> String {
     s.replace("&quot;", "\"")
         .replace("&#39;", "'")
@@ -652,9 +629,6 @@ mod tests {
         assert_eq!(parse_store_names(&items), std::collections::HashMap::from([(620, "Portal 2".to_string())]));
     }
 
-    /// GetItems (names and art) goes through the Web API's limiter and
-    /// backs off on a 429 like Steam's other calls; in `http::quick` it's
-    /// tried once and fails at once.
     #[tokio::test]
     async fn store_items_back_off_and_fail_fast_when_quick() {
         use wiremock::matchers::path;
@@ -713,8 +687,6 @@ mod tests {
         assert!(err.to_string().contains("'Game details' to Public"), "{err}");
     }
 
-    /// A public account that owns no paid games yet is an empty library, not
-    /// a private profile: Steam says `game_count: 0` and sends no `games`.
     #[test]
     fn owned_games_none_yet() {
         assert!(parse_owned_games(&json!({"response": {"game_count": 0}})).unwrap().is_empty());
@@ -819,7 +791,7 @@ mod tests {
         let recent: Vec<_> = ["top 0", "new a", "new b", "new c", "new d", "new e"].iter().map(|t| r(t)).collect();
         let merged = merge_reviews(top.clone(), recent.clone(), 10);
         assert_eq!(texts(&merged), ["top 0", "top 1", "top 2", "top 3", "top 4", "top 5", "new a", "new b", "new c", "new d"]);
-        // Few recent reviews: more all-time ones. No all-time ones: all recent.
+        // Few recent reviews: more all-time ones.
         assert_eq!(merge_reviews(top.clone(), vec![r("new a")], 10).len(), 10);
         assert_eq!(texts(&merge_reviews(vec![], recent, 3)), ["top 0", "new a", "new b"]);
         assert_eq!(merge_reviews(top, vec![], 4).len(), 4);
@@ -839,7 +811,7 @@ mod tests {
         assert!(best_store_match("Unrelated Farming Game", &items).is_none());
     }
 
-    /// The code-health review's B-STORES-3, the Steam store part: the sequel check
+    /// The sequel check
     /// reads Roman numerals and works both ways, so "Hades" no longer takes
     /// "Hades 2" (0.87) nor "Final Fantasy VII" VIII (0.94), and "Hades 2"
     /// finds "Hades II".
@@ -862,9 +834,6 @@ mod tests {
         assert!(parse_login_users("\"users\" { }").is_none());
     }
 
-    /// The code-health review's B-STORES-4: a `}` or an escaped quote in a persona
-    /// name no longer ends the account's block early, so the MostRecent
-    /// account is the one read, whatever the spacing.
     #[test]
     fn a_brace_in_a_persona_name_keeps_the_right_account() {
         let text = "\"users\"\n{\n\t\"76561198000000001\"\n\t{\n\t\t\"AccountName\"\t\t\"first\"\n\t\t\"PersonaName\"\t\t\"First\"\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n\t\"76561198000000002\"\n\t{\n\t\t\"AccountName\"\t\t\"second\"\n\t\t\"PersonaName\"\t\t\"}{ero \\\"Q\\\"\"\n\t\t\"MostRecent\"   \"1\"\n\t}\n}\n";
@@ -873,15 +842,11 @@ mod tests {
         assert_eq!(parse_all_login_users(text).len(), 2);
     }
 
-    /// The code-health review's B-STORES-11: an escaped entity is unescaped once.
     #[test]
     fn html_is_unescaped_once() {
         assert_eq!(html_unescape("Tom &amp; Jerry &lt;3 &amp;lt;b&amp;gt; &quot;x&quot;"), "Tom & Jerry <3 &lt;b&gt; \"x\"");
     }
 
-    /// The code-health review's B-STORES-6: Steam's Web API answers a key it doesn't
-    /// accept with 403 ("Retrying will not help"); that is asked once, not
-    /// five times with backoff, and the sync can tell it from an outage.
     #[tokio::test]
     async fn a_refused_web_api_key_is_asked_once() {
         use wiremock::matchers::path;

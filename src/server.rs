@@ -1,6 +1,4 @@
-//! HTTP API (docs/API.md) plus the web UI (`ui`). This file puts the
-//! routes together; each area's handlers and their routes are in a module
-//! beside it, and `serve` runs the server.
+//! HTTP API (docs/API.md) plus the web UI (`ui`).
 
 use axum::extract::State;
 use axum::routing::get;
@@ -12,15 +10,6 @@ use errors::{ApiError, ApiResult, game_or_404, refused};
 pub(crate) use setup::own_setup_done;
 pub use state::AppState;
 
-/// `GET /api/health`: which program this is, its version and build (the
-/// short commit, or null). `upnext app` asks it to tell a running UpNext from
-/// another program on the port, and an UpNext of another build from its own
-///, and `upnext healthcheck` (the container's health check)
-/// asks it too.
-/// `container` tells an unpaired browser where its pairing code comes from.
-/// `id` is the install id the network announcement carries, so a
-/// computer that kept this one's token checks it's still this one before
-/// sending it.
 #[utoipa::path(get, path = "/health", tag = "system",
     description = "Which program this is, its version and its build (the short commit it was built from, or null), for \
         `upnext app` and `upnext healthcheck` (the container's health check), whether it runs in UpNext's container \
@@ -72,10 +61,8 @@ pub fn router(state: AppState) -> Router {
 
     let static_dir = state.base_cfg.static_dir.clone();
     let guard_state = state.clone();
-    // `/api/v1` is the contract; `/api` answers the same until the
-    // first public release.
-    // An `/api` path that matches no route is a JSON 404, not the UI's page,
-    // and axum's own refusals are JSON like every other error.
+    // `/api/v1` is the contract; `/api` answers the same. An `/api` path that
+    // matches no route is a JSON 404, not the UI's page.
     let api = api.fallback(api_not_found).layer(axum::middleware::from_fn(errors::json_errors));
     let mut app =
         Router::new().route("/third-party-notices.txt", get(ui::notices)).nest("/api/v1", api.clone()).nest("/api", api).with_state(state);

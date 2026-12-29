@@ -1,6 +1,4 @@
-//! Two players on one database: which copies each sees, whose
-//! hours count, what each hides, and that marks, lists, routines and
-//! settings stay with the player who made them.
+//! Two players on one database.
 
 use super::players::{HideScope, Sharing};
 use super::*;
@@ -22,9 +20,8 @@ fn steam(appid: u32, name: &str, minutes: i64) -> ImportedGame {
     }
 }
 
-/// Alex (player 1) has Portal 2, Hades and Control on Steam; Sam has their
-/// own Steam account with Portal 2 and Celeste. Both accounts are shared
-/// with everyone, as new accounts are.
+/// Alex (player 1) has Portal 2, Hades and Control on Steam; Sam has their own
+/// Steam account with Portal 2 and Celeste.
 struct House {
     _dir: tempfile::TempDir,
     db: Db,
@@ -362,9 +359,8 @@ fn a_store_sign_in_takes_over_the_account_another_reader_made() {
 #[test]
 fn galaxys_games_go_to_their_owners_accounts() {
     let h = House::new();
-    // Sam's Galaxy reports Steam and Epic games: the Steam ones join Sam's
-    // own Steam account, the Epic ones get an account under the Galaxy
-    // connection; Alex's accounts are untouched.
+    // Sam's Galaxy reports Steam and Epic games: the Steam ones join Sam's own
+    // Steam account, the Epic ones get an account under the Galaxy connection.
     let mut galaxy = h.db.own_sync_connection(h.sam, "galaxy").unwrap();
     assert!(galaxy.id.is_none() && !galaxy.first, "only player 1's Galaxy reads this computer's");
     h.db.sync_into(&mut galaxy, "steam", &[copy("steam", &CONTROL.to_string(), "galaxy", "Control")]).unwrap();
@@ -475,9 +471,9 @@ fn a_name_upnext_made_up_is_told_from_a_chosen_one() {
     }
 }
 
-/// A PIN set before argon2 0.6 still opens its player (R-CHECKS-4): the
-/// hash is the PHC string argon2 0.5.3 wrote for PIN 2468 with a fixed
-/// salt, and stored hashes are never rewritten.
+/// A PIN set before argon2 0.6 still opens its player: the hash is the PHC
+/// string argon2 0.5.3 wrote for PIN 2468 with a fixed salt, and stored hashes
+/// are never rewritten.
 #[test]
 fn a_pin_hashed_by_argon2_0_5_still_matches() {
     const ARGON2_0_5: &str = "$argon2id$v=19$m=19456,t=2,p=1$BwcHBwcHBwcHBwcHBwcHBw$ZmVGhvR1OaHB8Wx5BcR3xZaiHwkCmGWqR1Vb6km9gRk";

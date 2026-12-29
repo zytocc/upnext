@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-/** What Back (Escape, Backspace, or B on a pad) closes, newest first: an open
- *  keyboard, menu or sheet registers here while it's open, so Back closes it
- *  before it leaves the page. */
+/** What Back closes, newest first: an open keyboard, menu or sheet registers
+ * here while it's open, so Back closes it before it leaves the page. */
 const stack: Array<{ close: () => void }> = []
 
 /** Registers `close` as the first thing Back does; returns its removal. */
@@ -15,8 +14,7 @@ export function pushBack(close: () => void): () => void {
   }
 }
 
-/** Runs the newest registered close. False when nothing is open, so the
- *  caller goes back a page instead. */
+/** Runs the newest registered close. */
 export function closeTop(): boolean {
   const top = stack[stack.length - 1]
   if (!top) return false

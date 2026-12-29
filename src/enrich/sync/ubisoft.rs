@@ -1,8 +1,4 @@
-//! Ubisoft Connect's installed games, read from the registry. Its
-//! owned library has no sign-in UpNext may use: GOG Galaxy or the games
-//! added by hand cover the rest. What is installed on this computer goes to
-//! player 1's Ubisoft Connect connection, since this computer's
-//! installs are theirs as the other machine defaults are.
+//! Ubisoft Connect's installed games, read from the registry.
 
 use super::{Library, SyncRun, installs_ready, sync_installed};
 use crate::config::Config;

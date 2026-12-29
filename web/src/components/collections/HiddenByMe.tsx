@@ -10,10 +10,7 @@ import { useHideGame } from '../useHideGame'
 import { useToast } from '../useToast'
 import { errorText } from '../../lib/errors'
 
-/** Lists › Hidden by me: every game you hid, with its scope,
- *  Change and Unhide. The only place they're listed. With a PIN, it asks for
- *  it first, and opens for ten minutes in this browser (a reload within
- *  them stays open), or until Lock. */
+/** Lists › Hidden by me: every game you hid, with its scope, Change and Unhide. */
 export function HiddenByMe({ hidden, onOpen }: { hidden: UseQueryResult<HiddenTitle[]>; onOpen: (g: GameView) => void }) {
   const qc = useQueryClient()
   const toast = useToast()

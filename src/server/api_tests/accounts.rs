@@ -1,6 +1,6 @@
-//! Store accounts, connections and AI accounts through their routes
-//! (R-CHECKS-1): who may change, offer, use and remove each, and
-//! that an AI account's keys never come back.
+//! Store accounts, connections and AI accounts through their routes: who may
+//! change, offer, use and remove each, and that an AI account's keys never come
+//! back.
 
 use super::players::{HERE, LAN, Req, household, req, send, token};
 use super::*;
@@ -13,7 +13,6 @@ async fn as_player(app: &TestApp, player: i64, method: &str, uri: &str, body: Op
     a.body
 }
 
-/// The store account of `store` in a `GET /accounts` answer.
 fn account<'a>(v: &'a Value, store: &str) -> &'a Value {
     v["accounts"].as_array().unwrap().iter().find(|a| a["store"] == store).unwrap_or_else(|| panic!("no {store} account: {v}"))
 }

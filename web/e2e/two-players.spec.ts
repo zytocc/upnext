@@ -1,10 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Two players on the mock library, the first ("Player 1")
-// and Sam, each with a Steam account of their own, shared with everyone.
-// The first hid Hotline Miami from everyone else. Each sees their own hours
-// and the shared games, a pick for each, a mark that stays with whoever made
-// it, and a new player's own setup before anything else.
+// Two players on the mock library, the first ("Player 1") and Sam, each with a
+// Steam account of their own, shared with everyone.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 interface Game {
@@ -63,9 +60,9 @@ test('two players each see their own hours and the shared games, get picks, and 
   expect(((await history.json()) as { batch_id: string }[]).map((b) => b.batch_id)).not.toContain(latest)
 })
 
-// What one player typed or steered on a page stays theirs: switching gives
-// the page afresh to the next player (code health B-WEB-2), where the typed
-// request and "Not these, because…" went on to the other player's picks.
+// What one player typed or steered on a page stays theirs: switching gives the
+// page afresh to the next player, where the typed request and "Not these,
+// because…" went on to the other player's picks.
 test('switching player leaves the last player’s request behind', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('dialog', { name: 'Who’s playing?' }).getByRole('button', { name: 'Player 1', exact: true }).click()

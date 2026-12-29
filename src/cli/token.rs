@@ -10,8 +10,7 @@ use crate::db::{ApiToken, Scope};
 use anyhow::{Result, anyhow, bail};
 use comfy_table::{ContentArrangement, Table, presets::UTF8_FULL_CONDENSED};
 
-/// Make a token. The token goes to stdout on its own, so a script can keep
-/// it (`TOKEN=$(upnext token create --name ha --scope read)`); the rest to stderr.
+/// Make a token.
 pub fn create(cfg: &Config, name: &str, scope: &str) -> Result<()> {
     let (db, bound) = open_db(cfg)?;
     let scope = Scope::parse(scope).ok_or_else(|| anyhow!("--scope is read or full"))?;
@@ -74,10 +73,9 @@ pub fn revoke(cfg: &Config, which: &str) -> Result<()> {
     Ok(())
 }
 
-/// The token `which` names: its id (`3`, or `#3`) or its name. A number
-/// that is one token's id and another's name is refused rather than
-/// guessed, since revoking the wrong token can't be undone; `#3` always
-/// means the id, so either token can still be named.
+/// The token `which` names: its id (`3`, or `#3`) or its name. A number that is
+/// one token's id and another's name is refused rather than guessed, since
+/// revoking the wrong token can't be undone.
 fn find<'a>(tokens: &'a [ApiToken], which: &str) -> Result<&'a ApiToken> {
     let which = which.trim();
     let by_id = |id: i64| tokens.iter().find(|t| t.id == id);

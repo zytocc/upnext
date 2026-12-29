@@ -1,31 +1,16 @@
 //! A subscription's usage bars, and what UpNext's AI takes of them.
 //!
-//! UpNext doesn't know a subscription's limits: plans don't say how many
-//! tokens they allow, and the CLIs only report each limit as a whole
-//! percent used ("Current session: 20% used · resets 6:30pm" from the
-//! Claude CLI, `usedPercent: 20` from the Codex CLI). Reading them spends
-//! nothing (`claude -p /usage` answers locally, `codex app-server` reads
-//! the account's usage without calling a model), so UpNext reads them
-//! around its own calls and measures what its calls take:
+//! The CLIs only report each limit as a whole percent used, so UpNext reads
+//! the bars around its own calls and measures. Reading them spends nothing.
 //!
-//! - A reading is taken before an AI call when the last one is a minute
-//!   old, and after each call, in the background. During a job's parallel
-//!   calls one reading runs at a time, and one more follows when calls came
-//!   back while it ran. Each reading records the newest call before it.
-//! - A whole-percent bar can be almost a point below the true value, so a
-//!   measurement runs from one tick of a bar to the next: the calls
-//!   between the reading where it ticked up and the reading where it ticks
-//!   again used that many points. A reset in between (the percent drops,
-//!   or the reset time moves on) throws the span away. The CLI's reset time
-//!   wobbles by a minute between reads ("11:29pm", then "11:30pm"), so it
-//!   has to move by more than an hour to count.
-//! - Other use (claude.ai, Claude Code) moves the same bars, which makes
-//!   UpNext's calls look dearer, never cheaper. So a span counts only when
-//!   it's short and UpNext's calls fill it, and the figure is the largest
-//!   per point of the recent spans, or the median of the top three.
-//! - Spans are worked out from the readings and the calls whenever the
-//!   figure is asked for (`spans` is a pure function), so they survive
-//!   restarts and get better with use. A change of plan starts over.
+//! - A measurement (span) runs from one tick of a bar to the next. A reset in
+//!   between throws it away. The reset time wobbles by a minute between
+//!   reads, so it has to move by more than an hour to count.
+//! - Other use moves the same bars, so a span counts only when it's short and
+//!   UpNext's calls fill it. The figure is the largest per point of the
+//!   recent spans, or the median of the top three.
+//! - `spans` is a pure function of the readings and calls, so spans survive
+//!   restarts. A change of plan starts over.
 
 use crate::config::Config;
 use crate::db::{AiKind, CallUse, Db, PlanReading, PlanWindow};
@@ -59,10 +44,8 @@ const MIN_WEEK_MOVES: i64 = 2;
 
 // -- reading ----------------------------------------------------------------------
 
-/// How to read a subscription's usage bars, and the AI account they are
-/// read for: each account's readings are its own, so two players
-/// on two subscriptions each see their own bars. Its Debug never shows
-/// the token.
+/// How to read a subscription's usage bars, and the AI account they are read
+/// for. Its Debug never shows the token.
 #[derive(Clone)]
 pub enum Meter {
     /// The Claude CLI's `/usage`, with an AI account's own token when it has one.
@@ -147,7 +130,7 @@ pub enum ReadError {
     #[error("{0}")]
     Unreadable(String),
     /// It sent `/usage` to the model instead of answering it, which spends
-    /// usage. UpNext stops reading until the CLI changes.
+    /// usage.
     #[error("{0}")]
     Spent(String),
     /// Reading was stopped after `Spent`, for this version of the CLI.
@@ -179,10 +162,8 @@ pub fn parse_claude(envelope: &Value) -> Result<Vec<PlanWindow>, ReadError> {
 }
 
 /// The limit lines of `/usage`: "Current session: 20% used · resets 6:30pm
-/// (America/New_York)". A line that counts down ("80% left", "remaining") is
-/// turned into percent used. A line whose direction can't be told is
-/// dropped, not guessed: before the conversion, every tick would look like
-/// a reset.
+/// (America/New_York)". A line whose direction can't be told is dropped, not
+/// guessed: before the conversion, every tick would look like a reset.
 pub fn parse_windows(text: &str) -> Vec<PlanWindow> {
     let mut out: Vec<PlanWindow> = vec![];
     for line in text.lines().map(str::trim) {
@@ -214,11 +195,8 @@ pub fn parse_windows(text: &str) -> Vec<PlanWindow> {
 }
 
 /// What `account/rateLimits/read` says: the limits and the plan ("plus").
-/// Each bucket (`codex`, and any other, such as one model's own) has up
-/// to two windows, told apart by their length, not by slot: 300 minutes is
-/// the session, 10,080 the week. A slot that is null is a limit the plan
-/// doesn't have. Another bucket's windows get its name after a colon, as
-/// the Claude CLI's per-model week does ("week:GPT-6-Astra").
+/// Windows are told apart by length, not slot: 300 minutes is the session,
+/// 10,080 the week.
 pub fn parse_codex(result: &Value) -> Result<(Vec<PlanWindow>, Option<String>), ReadError> {
     let unreadable = |why: &str| ReadError::Unreadable(format!("couldn't read your plan's usage: `codex app-server` {why}"));
     let single = result.get("rateLimits").filter(|v| v.is_object()).ok_or_else(|| unreadable("answered without rateLimits"))?;
@@ -280,10 +258,7 @@ const STOPPED_KEY: &str = "plan_usage.stopped";
 const ERROR_KEY: &str = "plan_usage.error";
 
 /// The meta key for `base` (`STOPPED_KEY`, `ERROR_KEY`) of one meter: its
-/// backend and AI account, as its readings are kept. With one key for every
-/// meter, a Codex reading compared Codex's version with the Claude CLI's
-/// stop, found them different and cleared it, so the Claude CLI was asked
-/// for `/usage` again and spent usage on it.
+/// backend and AI account, as its readings are kept.
 fn meter_key(base: &str, meter: &Meter) -> String {
     match meter.account() {
         Some(account) => format!("{base}.{}.{account}", meter.backend()),
@@ -291,8 +266,7 @@ fn meter_key(base: &str, meter: &Meter) -> String {
     }
 }
 
-/// Read the bars now and keep the reading. A CLI that spends usage on it
-/// is caught, and not asked again until it's a different version.
+/// Read the bars now and keep the reading.
 pub async fn take_reading(db: &Db, meter: &Meter) -> Result<PlanReading, ReadError> {
     let (stopped_key, error_key) = (meter_key(STOPPED_KEY, meter), meter_key(ERROR_KEY, meter));
     let stopped: Option<Stopped> = db.meta_get(&stopped_key).ok().flatten().and_then(|s| serde_json::from_str(&s).ok());
@@ -335,8 +309,7 @@ pub fn before_call(db: &Db, meter: &Meter) {
     }
 }
 
-/// After an AI call: read in the background. One reading runs at a time;
-/// calls that come back while it runs get one more after it.
+/// After an AI call: read in the background.
 pub fn after_call(db: &Db, meter: &Meter) {
     in_background(db, meter);
 }
@@ -389,7 +362,6 @@ pub async fn settle(db: &Db) {
 pub enum Measure {
     /// US dollars at the API's list prices.
     ApiUsd,
-    /// Tokens in and out.
     Tokens,
 }
 
@@ -429,8 +401,8 @@ fn points(w: &PlanWindow) -> i64 {
 }
 
 /// A reset time as the CLI writes it ("Sep 30, 11:30pm (America/New_York)",
-/// "Oct 4, 3pm") in minutes from the start of the year, near enough to
-/// compare two readings: every month counts 31 days.
+/// "Oct 4, 3pm") in minutes from the start of the year, near enough to compare
+/// two readings.
 fn reset_minutes(text: &str) -> Option<i64> {
     const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
     let text = text.split(" (").next()?.to_lowercase();
@@ -573,9 +545,8 @@ pub fn choose_measure(spans: &[&Span]) -> Measure {
     Measure::ApiUsd
 }
 
-/// How many points the `of` window moves for each point of `per` (the
-/// session's for one of the week's), over pairs of readings where neither
-/// reset. None until the `per` window has moved `MIN_WEEK_MOVES` points.
+/// How many points the `of` window moves for each point of `per` (the session's
+/// for one of the week's), over pairs of readings where neither reset.
 pub fn move_ratio(readings: &[PlanReading], of: &str, per: &str) -> Option<f64> {
     let (mut moved_of, mut moved_per) = (0i64, 0i64);
     for pair in readings.windows(2) {
@@ -788,7 +759,6 @@ mod tests {
         assert_eq!(windows[2].used, 10.0);
     }
 
-    /// Made by hand from the capture: the same limits, counting down.
     #[test]
     fn a_count_down_is_turned_round() {
         let windows = parse_claude(&fixture_json("llm/claude_cli_usage_left.json")).unwrap();
@@ -826,8 +796,6 @@ mod tests {
         assert!(windows.iter().all(|w| w.resets.is_none()));
     }
 
-    /// Made up from the protocol's schema: the slots swapped, a plan with no
-    /// 5-hour limit, and a second bucket for one model.
     #[test]
     fn codex_windows_go_by_length_not_slot() {
         let result = serde_json::json!({
@@ -912,9 +880,6 @@ mod tests {
         }
     }
 
-    /// Picks a minute apart: the session ticks after pick 2 and again after
-    /// pick 5, so picks 3 to 5 used one point. Pick 1 and 2 come before
-    /// the first tick and count for nothing.
     #[test]
     fn a_span_runs_from_tick_to_tick() {
         let calls: Vec<CallUse> = (1..=6).map(|i| pick(i, i * 60)).collect();
@@ -964,8 +929,6 @@ mod tests {
         assert!(spans(&readings, &calls).is_empty());
     }
 
-    /// Seen on 2026-09-30: two reads a few minutes apart said "Sep 30,
-    /// 11:29pm" and "Sep 30, 11:30pm" for the same session.
     #[test]
     fn the_reset_time_may_wobble_by_a_minute() {
         let at =
@@ -1129,9 +1092,8 @@ mod tests {
         assert!(summaries.percent["session"] > 0.0, "a title of summaries, from the built-in tokens at the spans' dollars a token");
     }
 
-    /// A Claude CLI that answers `/usage` with a model turn is caught and
-    /// not asked again; a reading of another meter (summaries on Codex, or
-    /// another player's account) leaves that stop alone (B-AI-2).
+    /// A Claude CLI that answers `/usage` with a model turn is caught and not
+    /// asked again; a reading of another meter leaves that stop alone.
     #[cfg(unix)] // The stand-in CLIs are shell scripts.
     #[tokio::test]
     async fn another_meters_reading_leaves_the_claude_clis_stop() {

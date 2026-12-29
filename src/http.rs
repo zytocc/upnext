@@ -41,9 +41,7 @@ pub fn direct(timeout: Duration) -> reqwest::Result<Client> {
     Client::builder().no_proxy().timeout(timeout).build()
 }
 
-/// Whether a redirect from `from` to `to` drops https: an https address,
-/// such as the verdicts service whose snapshot only the connection
-/// authenticates, mustn't be answered over plain http.
+/// Whether a redirect from `from` to `to` drops https.
 fn downgrade(from: &reqwest::Url, to: &reqwest::Url) -> bool {
     from.scheme() == "https" && to.scheme() == "http"
 }
@@ -62,9 +60,8 @@ pub async fn text_capped(mut r: Response, max: usize) -> Result<String> {
     Ok(String::from_utf8_lossy(&body).into_owned())
 }
 
-/// The base URL a client uses for one service: the real one, or `over` in
-/// its place. Clients take one override for all the hosts they talk to, so a
-/// test can point a whole client at a single local mock server.
+/// The base URL a client uses for one service: the real one, or `over` in its
+/// place.
 pub fn base_url(real: &str, over: Option<&str>) -> String {
     over.unwrap_or(real).trim_end_matches('/').to_string()
 }
@@ -84,10 +81,7 @@ impl RateLimiter {
         Self { service, min_interval, next: Mutex::new(Instant::now()) }
     }
 
-    /// Wait until the next call is allowed. False, at once, when the job
-    /// running this is asked to stop meanwhile: a backoff can last two
-    /// minutes, and a server shutting down gives a job seconds. Callers
-    /// stop on false (`stopped`) rather than send the request anyway.
+    /// Wait until the next call is allowed.
     #[must_use = "on false the job was asked to stop: return `http::stopped()` instead of sending"]
     pub async fn wait(&self) -> bool {
         let mut next = self.next.lock().await;
@@ -130,13 +124,8 @@ tokio::task_local! {
 const QUICK_TIMEOUT: Duration = Duration::from_secs(8);
 const QUICK_TURN: Duration = Duration::from_secs(5);
 
-/// Runs `f` with each request in it tried once, within `QUICK_TIMEOUT`,
-/// for someone waiting on the answer (adding a game to the wishlist by
-/// name, checking a pick's suggestion): when a service is down, they hear
-/// so at once instead of after a backoff of a minute or two, which stays
-/// for the background jobs. A limiter that a backoff pushed further out
-/// than `QUICK_TURN` fails it at once too. Its failures don't push the
-/// limiter out for those jobs, unless the service asked to slow down.
+/// Runs `f` with each request in it tried once, within `QUICK_TIMEOUT`, for
+/// someone waiting on the answer.
 pub async fn quick<F: std::future::Future>(f: F) -> F::Output {
     QUICK.scope((), f).await
 }
@@ -156,10 +145,9 @@ pub struct Backoff {
     pub attempts: u32,
     pub base: Duration,
     pub max: Duration,
-    /// Whether a 403 is the host asking to slow down (Steam's store and
-    /// community pages, most CDNs) rather than a final no. An API that
-    /// answers a refused key with 403 sets it false, so the key isn't asked
-    /// again for minutes.
+    /// Whether a 403 is the host asking to slow down rather than a final no. An
+    /// API that answers a refused key with 403 sets it false, so the key isn't
+    /// asked again for minutes.
     pub retry_403: bool,
 }
 
@@ -177,7 +165,7 @@ fn retryable(status: StatusCode, backoff: &Backoff) -> bool {
 }
 
 /// A non-success HTTP status, kept typed so callers can tell a 404 from a
-/// timeout. The URL is shown without its query string (API keys live there).
+/// timeout.
 #[derive(Debug, thiserror::Error)]
 #[error("HTTP {status} for {url}")]
 pub struct HttpStatusError {
@@ -193,10 +181,8 @@ pub fn safe_url(url: &reqwest::Url) -> String {
     u.to_string()
 }
 
-/// A response's body as JSON. reqwest names the request's URL, query and
-/// all, in an error reading or decoding a body, and the Steam Web API and
-/// RAWG take their key in the query, so the URL is left out: such an error
-/// reaches the log and a job's message, which a read token can see.
+/// A response's body as JSON. The URL is left out of errors: the Steam Web API
+/// and RAWG take their key in the query.
 pub async fn json<T: serde::de::DeserializeOwned>(resp: Response) -> Result<T, reqwest::Error> {
     resp.json().await.map_err(reqwest::Error::without_url)
 }
@@ -206,8 +192,7 @@ pub fn is_not_found(e: &anyhow::Error) -> bool {
     e.downcast_ref::<HttpStatusError>().is_some_and(|h| h.status == StatusCode::NOT_FOUND)
 }
 
-/// Send a request builder with rate limiting and backoff. The closure builds a
-/// fresh request each attempt (builders are not reusable).
+/// Send a request builder with rate limiting and backoff.
 pub async fn send_with_backoff<F>(limiter: &RateLimiter, backoff: &Backoff, mut build: F) -> Result<Response>
 where
     F: FnMut() -> reqwest::RequestBuilder,
@@ -276,15 +261,13 @@ where
 }
 
 /// The wait a `Retry-After` header asks for, in seconds, up to twice the
-/// backoff's longest: one that asks for a day would otherwise hold the
-/// host's lane, and the job with it, for a day. A date, which no service
-/// UpNext talks to sends, counts as no header.
+/// backoff's longest, since one that asks for a day would hold the job. A date
+/// counts as no header.
 fn retry_after(value: &str, backoff: &Backoff) -> Option<Duration> {
     value.trim().parse::<u64>().ok().map(|s| Duration::from_secs(s).min(backoff.max * 2))
 }
 
-/// Report a wait to the job's lane, or log it outside a job. Returns the
-/// wait, which tests shorten: their mock servers don't need the time.
+/// Report a wait to the job's lane, or log it outside a job.
 fn wait(backoff: &Backoff, attempt: u32, note: String, delay: Duration, detail: String) -> Duration {
     let tries = backoff.attempts;
     let last = attempt + 1 == tries;
@@ -300,10 +283,8 @@ fn wait(backoff: &Backoff, attempt: u32, note: String, delay: Duration, detail: 
     if cfg!(test) { Duration::from_millis(5) } else { delay }
 }
 
-/// Write a file only the current user can read (tokens, backups with
-/// settings), atomically: a temp file next to it is renamed over it, so a
-/// crash never leaves half a token behind. Sign-ins live in the database
-/// now (`crate::signin`); the clients' own tests keep theirs in files.
+/// Write a file only the current user can read, through a temp file renamed
+/// over it, so a crash never leaves half a token behind.
 #[cfg(test)]
 pub fn write_private(path: &std::path::Path, contents: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
@@ -342,9 +323,6 @@ pub fn make_private(path: &std::path::Path) {
 mod tests {
     use super::*;
 
-    /// The code-health review's B-STORES-10: a `Retry-After` is honored up to twice
-    /// the backoff's longest wait, so one that asks for a day can't hold a
-    /// lane for a day; a date or nonsense counts as no header.
     #[test]
     fn retry_after_is_capped() {
         let b = Backoff::default();
@@ -357,8 +335,6 @@ mod tests {
         assert_eq!(retry_after("-5", &b), None);
     }
 
-    /// A quick try that fails leaves the limiter where it was, so the
-    /// background jobs sharing it aren't held back by someone's one try.
     #[tokio::test]
     async fn a_quick_failure_leaves_the_limiter_alone() {
         use wiremock::{Mock, MockServer, ResponseTemplate, matchers::any};
@@ -375,7 +351,6 @@ mod tests {
         assert_eq!(s.received_requests().await.unwrap().len(), 6, "a job's request is tried five times");
     }
 
-    /// A redirect from https to plain http is refused; any other is followed.
     #[tokio::test]
     async fn redirects_never_drop_https() {
         use reqwest::Url;

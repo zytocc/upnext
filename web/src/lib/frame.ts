@@ -1,8 +1,6 @@
-// The desktop app's own title bar (the app's top bar,
-// or a bar of its own): the window has no system title bar or frame on Windows and
-// Linux, so the UI draws the window's buttons and asks the window, through
-// `window.ipc`, to move, resize, minimize, maximize and close (`WindowAction`
-// in src/desktop.rs). In a browser none of this exists.
+// The desktop app's own title bar. The window has no system frame on Windows
+// and Linux, so the UI draws the buttons and asks the window through
+// `window.ipc` (`WindowAction` in src/desktop.rs).
 
 declare global {
   interface Window {
@@ -29,8 +27,7 @@ export type WindowAction = 'framed' | 'drag' | 'minimize' | 'maximize' | 'close'
 export interface WindowState {
   maximized: boolean
   focused: boolean
-  /** Full screen (F11, or a window opened in big screen): no title bar.
-   *  Missing from the window of an older UpNext. */
+  /** Full screen (F11, or a window opened in big screen): no title bar. */
   fullscreen?: boolean
 }
 
@@ -58,9 +55,8 @@ export function windowAction(action: WindowAction) {
 }
 
 /** The edges the UI resizes the window from. Windows keeps its own resize
- *  borders on the left, right and bottom, outside the window, with the
- *  shadow, so only the top is left to the UI; on Linux the window has no
- *  frame at all, so the UI makes all four sides and the corners. */
+ * borders on the left, right and bottom, outside the window, with the shadow,
+ * so only the top is left to the UI. */
 export function resizeEdges(os: FrameOs): Edge[] {
   return os === 'windows' ? ['n', 'ne', 'nw'] : ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 }
@@ -72,9 +68,8 @@ export function markFrame() {
   if (os) document.documentElement.dataset.frame = os
 }
 
-/** The slim title bar's height in pixels: 0 unless the frameless window
- *  shows it, on a page with no top bar. Parts of the UI placed by hand
- *  against the top of the window keep clear of it. */
+/** The slim title bar's height in pixels: 0 unless the frameless window shows
+ * it, on a page with no top bar. */
 export function titleBarHeight(): number {
   if (typeof document === 'undefined') return 0
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--titlebar-h')) || 0
@@ -89,9 +84,8 @@ export interface Thumb {
 /** The smallest the thumb goes, so it can still be grabbed on a long page. */
 const MIN_THUMB = 32
 
-/** Where the thumb goes for the page as it's scrolled now, between the
- *  title bar (`ceiling`) and the bottom of the window; null when the page
- *  doesn't scroll. */
+/** Where the thumb goes for the page as it's scrolled now, between the title
+ * bar (`ceiling`) and the bottom of the window. */
 export function thumbFor(scrollTop: number, scrollHeight: number, viewHeight: number, ceiling: number): Thumb | null {
   const scrollable = scrollHeight - viewHeight
   if (scrollable <= 1) return null

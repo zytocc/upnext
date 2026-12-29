@@ -1,16 +1,9 @@
 package io.github.zytocc.upnext.core
 
-/**
- * The one pairing request in flight, asking to be allowed or pairing with a
- * typed or scanned code, kept apart from the screen that started it.
- * Android makes the screen anew when it turns; the new one takes the answer
- * the old one was waiting for rather than asking again, which would show the
- * computer a second number or send a single-use code twice and fail as
- * used. A newer request replaces an older one, whose answer is then dropped.
- *
- * [run] does the call off the main thread and [post] brings its answer back
- * to it; everything else is called on the main thread.
- */
+/** The one pairing request in flight, kept apart from the screen that started
+ * it, so a turned screen takes its answer instead of asking again. A newer
+ * request replaces an older one. [run] does the call off the main thread and
+ * [post] brings its answer back. */
 class InFlight(private val run: (Runnable) -> Unit, private val post: (Runnable) -> Unit) {
     enum class Kind { ASK, CODE }
 

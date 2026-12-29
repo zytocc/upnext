@@ -3,14 +3,9 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 // The hand-written response types in src/types.ts against what the server
-// answers on the mock library, key by key, three levels down (code health
-// R-WEB-5). Many of the server's answers are untyped in docs/openapi.json,
-// so neither `npm run gen:api` nor `tsc` would notice a field renamed on one
-// side only; this does. A key the type requires and the answer leaves out
-// fails the test, and so does a key the answer has and the type doesn't,
-// unless it is listed below as one the UI doesn't read. Values aren't
-// compared, only which keys there are, and a record (`Record<string, T>`)
-// is left alone, since its keys are data.
+// answers on the mock library, key by key, three levels down. Many of the
+// server's answers are untyped in docs/openapi.json, so neither `npm run
+// gen:api` nor `tsc` would notice a field renamed on one side only.
 
 const file = fileURLToPath(new URL('../src/types.ts', import.meta.url))
 const program = ts.createProgram([file], {

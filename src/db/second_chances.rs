@@ -1,5 +1,5 @@
-//! The Second Chance page's rows: "Now" for each abandoned game
-//! and the page's answer. Read back with the library, in `views.rs`.
+//! The Second Chance page's rows: "Now" for each abandoned game and the page's
+//! answer.
 
 use super::{Db, Override, PlayerId, now};
 use crate::second_chance::{Answer, Verdict};
@@ -31,11 +31,7 @@ impl Db {
         })
     }
 
-    /// The page's answer, or None to take it back. Willing to try again
-    /// marks the game Shelved and Not for me marks it Not for me, at the
-    /// same moment as the answer, which is how `classify` knows the Shelved
-    /// mark came from here. Taking an answer back puts back the mark the
-    /// game had before it, as it was.
+    /// The page's answer, or None to take it back.
     pub fn answer_second_chance(&self, p: PlayerId, title_id: i64, answer: Option<Answer>) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;

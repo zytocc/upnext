@@ -3,8 +3,6 @@
 
 use super::*;
 
-/// A list saved for the EA app joins the library as EA app copies, merged
-/// with the same title from another store, and saving it again replaces it.
 #[tokio::test]
 async fn games_added_by_hand_join_the_library_and_leave_it_again() {
     let app = test_app().await;

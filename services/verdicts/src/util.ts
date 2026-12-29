@@ -39,12 +39,9 @@ export async function hmacHex(key: string, data: string): Promise<string> {
   return hex(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data)));
 }
 
-// The client a per-address limit counts: an IPv4 address as it is, and an
-// IPv6 address by its /64, the smallest network a subscriber is normally
-// given. A device picks new addresses in its /64 as it likes, so counted
-// one by one, a single client would have as many limits as it wanted. An
-// IPv4 address written as IPv6 (`::ffff:192.0.2.1`) is the IPv4 address,
-// and anything that isn't an address is counted as it's written.
+// The client a per-address limit counts. A device picks new addresses in its
+// /64 as it likes, so counted one by one, a single client would have as many
+// limits as it wanted.
 export function clientNetwork(address: string): string {
   if (!address.includes(":")) return address;
   const g = ipv6Groups(address.toLowerCase());

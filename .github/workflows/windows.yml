@@ -52,7 +52,7 @@ on:
   workflow_dispatch:
 
 # On main a run finishes before the next starts (one more waits, newer
-# pushes replace it): several threads push to main, and a run canceled
+# pushes replace it): pushes to main can come close together, and a run canceled
 # partway never saves its build cache, so the next starts cold again. A
 # pull request's newer push cancels its older run.
 concurrency:

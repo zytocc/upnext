@@ -1,6 +1,4 @@
-//! The HTTP API end to end: the real router on a temp database, with an
-//! OpenAI-compatible fake standing in for the model and, where a test needs
-//! them, a local mock server standing in for the outside services.
+//! The HTTP API end to end.
 
 use super::scheduler::schedule_tick;
 use super::serve::serve_until;
@@ -44,13 +42,10 @@ mod stores;
 mod verdicts;
 mod wishlist;
 
-/// A fake chat-completions server that picks the first candidates listed in
-/// the prompt, then the next ones as spares, skipping any the request says
-/// were turned down or are still in the lineup. Help me decide gets the
-/// first game, and "It's too ___" the first spare. A request asking to
-/// "answer wrong first" gets a game that isn't a candidate until the
-/// correction. Hidden gems are each rated 3, 2 and 1. Every reply used
-/// 1,000 tokens in (400 of them cached) and 50 out.
+/// A fake chat-completions server that picks the first candidates listed in the
+/// prompt, then the next ones as spares, skipping any the request says were
+/// turned down or are still in the lineup. A request asking to "answer wrong
+/// first" gets a game that isn't a candidate until the correction.
 async fn fake_llm() -> String {
     async fn complete(Json(body): Json<Value>) -> Json<Value> {
         let prompt = body.pointer("/messages/1/content").and_then(Value::as_str).unwrap_or_default().to_string();
@@ -190,7 +185,7 @@ async fn test_app_with(llm_url: Option<String>, services: Option<&str>) -> TestA
     TestApp { _dir: dir, router: router(state.clone()), db, state }
 }
 
-/// The paired-browser cookie's name on the test server's port (B-AUTH-4).
+/// The paired-browser cookie's name on the test server's port.
 const DEVICE_COOKIE: &str = "upnext_device_8787";
 
 async fn test_app() -> TestApp {
@@ -247,8 +242,8 @@ impl TestApp {
         (state, cookie.split(';').next().unwrap().to_string())
     }
 
-    /// Come back from Steam with an assertion for SteamID 76561190000000001,
-    /// in a browser with `cookie`. Returns where the UI is sent.
+    /// Come back from Steam with an assertion for SteamID 76561190000000001, in
+    /// a browser with `cookie`.
     async fn steam_callback(&self, state: &str, cookie: Option<&str>, return_to: &str, op_endpoint: &str) -> String {
         let claimed = "https://steamcommunity.com/openid/id/76561190000000001";
         let fields = [
@@ -300,8 +295,6 @@ fn names(items: &Value) -> Vec<String> {
     items.as_array().unwrap().iter().map(|g| g["name"].as_str().unwrap().to_string()).collect()
 }
 
-/// Big screen's Controller filter: games Steam says a pad works
-/// with, fully or in part, and the word itself on each game.
 #[tokio::test]
 async fn library_filters_on_controller_support() {
     let app = test_app().await;
@@ -316,10 +309,6 @@ async fn library_filters_on_controller_support() {
     assert_eq!(all["items"][0]["controller_support"], Value::Null, "Steam doesn't say");
 }
 
-/// A pick asked from big screen counts as on a controller, as a
-/// routine on one does: the ranking says it counted how well each game
-/// plays on one, and a game Steam lists no controller support for falls
-/// behind one with full support.
 #[tokio::test]
 async fn picks_asked_on_a_controller_count_controller_support() {
     let app = test_app().await;
@@ -352,8 +341,6 @@ async fn picks_asked_on_a_controller_count_controller_support() {
     assert!(!v["ranked_by"].to_string().contains("controller"), "{v}");
 }
 
-/// An `/api` path no route matches is a JSON 404; other paths still
-/// get the UI's page, so its own routes load.
 #[tokio::test]
 async fn unknown_api_routes_are_404() {
     let app = test_app().await;
@@ -370,8 +357,8 @@ async fn unknown_api_routes_are_404() {
 
 /// A UI folder (`UPNEXT_STATIC_DIR`): its files, the page for the UI's own
 /// routes, and a 404 for a script it doesn't have, which an open tab from
-/// before an upgrade asks for. The page there would fail as a script and
-/// leave the tab blank (code health B-WEB-1).
+/// before an upgrade asks for. The page there would fail as a script and leave
+/// the tab blank.
 #[tokio::test]
 async fn a_ui_folder_answers_a_missing_script_with_404() {
     let app = test_app().await;
@@ -449,8 +436,6 @@ async fn game_detail_and_override() {
     assert_eq!(v["override"], Value::Null);
 }
 
-/// The new statuses, why a game was put down, and the switch for
-/// games with no ending.
 #[tokio::test]
 async fn statuses_reasons_and_the_ending_switch() {
     let app = test_app().await;
@@ -499,13 +484,11 @@ async fn statuses_reasons_and_the_ending_switch() {
     assert_eq!(reasons[4], json!({ "code": "grind", "group": "game", "label": "The grind", "aspects": ["grind"] }));
 }
 
-/// The Second Chance page: an abandoned game, its "Now" from the job, the
-/// three answers, Undo, a reply to "Now", and the staples filter.
 #[tokio::test]
 async fn second_chances_answers_and_staples() {
-    // The job's enrich runs the Steam store step first. This store has no
-    // page for any of the games and finds nothing by name, so the run never
-    // leaves the machine; anything else it asks answers 404.
+    // The job's enrich runs the Steam store step first. This store has no page
+    // for any of the games and finds nothing by name, so the run never leaves
+    // the machine.
     let services = MockServer::start().await;
     Mock::given(path("/api/appdetails"))
         .respond_with(|req: &wiremock::Request| {
@@ -624,8 +607,6 @@ async fn second_chances_answers_and_staples() {
     assert_eq!(names(&app.get("/api/games?staple=true").await["items"]), ["Portal 2"]);
 }
 
-/// Review tags come with a title, and their plain labels join the merged
-/// tags (right after Steam's, which these titles don't have).
 #[tokio::test]
 async fn review_tags_come_with_a_title() {
     let app = test_app().await;
@@ -647,7 +628,6 @@ async fn review_tags_come_with_a_title() {
     assert_eq!(app.get(&format!("/api/games/{control}")).await["review_tags"], Value::Null);
 }
 
-/// The library filters on review tags, and the vocabulary they come from.
 #[tokio::test]
 async fn review_tag_filters_and_vocabulary() {
     let app = test_app().await;
@@ -692,8 +672,6 @@ async fn review_tag_filters_and_vocabulary() {
     assert_eq!((&grind["praised"], &grind["criticized"], &grind["divisive"]), (&json!(0), &json!(1), &json!(1)));
 }
 
-/// IGDB keywords stored before the import filtered them (stores, trade
-/// shows, platform features) stay out of the tags.
 #[tokio::test]
 async fn catalogue_keywords_stay_out_of_the_tags() {
     let app = test_app().await;
@@ -737,8 +715,6 @@ async fn merge_and_split_endpoints() {
     assert_eq!(app.get("/api/games").await["total"], 5);
 }
 
-/// The first id survives a merge with its status
-/// and note, and a split afterwards leaves them; repeats are refused.
 #[tokio::test]
 async fn merge_keeps_the_first_title() {
     let app = test_app().await;
@@ -765,8 +741,6 @@ async fn merge_keeps_the_first_title() {
     expect(&v["title"], 2);
 }
 
-/// A pick request over the limits is refused before
-/// anything is ranked or sent.
 #[tokio::test]
 async fn pick_requests_have_limits() {
     let app = test_app().await;
@@ -787,7 +761,8 @@ async fn pick_requests_have_limits() {
     let (status, v) = app.call("POST", "/api/picks", Some(json!({ "prompt": "é".repeat(2000), "count": 1 }))).await;
     assert_eq!(status, StatusCode::OK, "2,000 characters, not bytes: {v}");
 
-    // Help me decide takes what was asked to the model too, under the same limit (B-AI-7).
+    // Help me decide takes what was asked to the model too, under the same
+    // limit.
     let (hades, celeste) = (app.id_of("Hades").await, app.id_of("Celeste").await);
     let calls = app.db.ai_usage_rows(0).unwrap().iter().map(|r| r.totals.calls).sum::<u64>();
     let (status, v) = app.call("POST", "/api/versus/decide", Some(json!({ "ids": [hades, celeste], "prompt": long }))).await;
@@ -819,9 +794,6 @@ async fn picks_round_trip_and_reroll() {
     assert_eq!(history.as_array().unwrap().len(), 2);
 }
 
-/// A lineup's cards: Play is recorded, Not tonight puts the next spare in
-/// at once, "It's too ___" asks the AI for a spare, and when the spares run
-/// out, new ones fill the empty slot. Each answers with the lineup.
 #[tokio::test]
 async fn a_lineup_takes_actions_and_new_spares() {
     let app = test_app().await;
@@ -863,9 +835,6 @@ async fn a_lineup_takes_actions_and_new_spares() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
-/// With no AI set up, a roll comes from UpNext's own ranking, says what it
-/// was ranked by, and keeps that with the lineup; "It's too ___" swaps with
-/// no call and no failure. With an AI set up, "Pick without AI" does the same.
 #[tokio::test]
 async fn picks_work_without_ai() {
     let app = test_app().await;
@@ -899,9 +868,6 @@ async fn picks_work_without_ai() {
     assert!(app.db.ai_usage_rows(0).unwrap().is_empty(), "no call was tried");
 }
 
-/// Every call is recorded with its tokens: a pick with its batch (a pick
-/// whose first answer was turned down made two calls), Help me decide and
-/// the Settings test. The usage endpoint adds them up.
 #[tokio::test]
 async fn ai_calls_are_recorded_and_added_up() {
     let app = test_app().await;
@@ -945,9 +911,6 @@ async fn ai_calls_are_recorded_and_added_up() {
     assert_eq!(days[0]["calls"], 0);
 }
 
-/// With no history, the estimates use the built-in rates; with a few calls
-/// of a kind, their averages. The one-time run counts only titles without
-/// a current summary.
 #[tokio::test]
 async fn estimates_use_history_once_there_is_some() {
     let app = test_app().await;
@@ -1024,11 +987,10 @@ async fn picks_report_an_unreachable_model() {
     assert!(v["error"].as_str().unwrap().contains("cannot reach"), "{v}");
 }
 
-/// The tray's settings: closing the window keeps the
-/// server running unless turned off, and Start with Windows is off until
-/// turned on. On Windows turning it on writes the Run key first, which needs
-/// `upnext-app.exe` beside the program; the test binary has none, so the
-/// change is refused and nothing is saved. Elsewhere it's only stored.
+/// The tray's settings: closing the window keeps the server running unless
+/// turned off, and Start with Windows is off until turned on. On Windows
+/// turning it on writes the Run key first, which needs `upnext-app.exe` beside
+/// the program.
 #[tokio::test]
 async fn the_windows_settings_save_and_start_with_windows_needs_the_app() {
     let app = test_app().await;
@@ -1197,8 +1159,6 @@ async fn steam_sign_in_over_https_comes_back_over_https() {
     assert_eq!(app.steam_callback(&state, Some(&cookie), &back, STEAM_OP_ENDPOINT).await, "/settings?steam=ok");
 }
 
-/// A state works only in the browser it was given to, and no more than 16
-/// wait at once: the oldest goes first.
 #[tokio::test]
 async fn steam_sign_ins_are_tied_to_their_browser_and_capped() {
     // Asked once: only the sign-in that comes back to its own browser gets as far as Steam.
@@ -1281,8 +1241,6 @@ async fn sync_sources_say_what_blocks_them() {
     assert_eq!(got, want, "no GOG or Epic sign-in, no Epic Games Launcher and no Galaxy path in the test config");
 }
 
-/// A terminal runs an enrich: the UI sees it, can't start another, can stop
-/// it, and afterwards reads its failures and log and runs the failures again.
 #[tokio::test]
 async fn jobs_from_a_terminal_show_and_can_be_stopped_and_run_again() {
     use crate::db::{Failure, JobEnd, JobProgress, JobSource, JobStatus, Level, LogLine, now};
@@ -1362,7 +1320,6 @@ async fn jobs_from_a_terminal_show_and_can_be_stopped_and_run_again() {
     assert_eq!(app.call("GET", "/api/logs?level=loud", None).await.0, StatusCode::BAD_REQUEST);
 }
 
-/// The Jobs table: schedules, options, runs by hand, and History's filters.
 #[tokio::test]
 async fn scheduled_jobs_can_be_changed_and_run_by_hand() {
     let app = test_app().await;
@@ -1441,8 +1398,6 @@ async fn scheduled_jobs_can_be_changed_and_run_by_hand() {
     assert_eq!(app.call("GET", "/api/jobs?task=nope", None).await.0, StatusCode::BAD_REQUEST);
 }
 
-/// The scheduler starts what's due, and only then: schedules on, a library
-/// synced, nothing running.
 #[tokio::test]
 async fn the_scheduler_starts_what_is_due() {
     use crate::db::{JobEnd, JobProgress, JobSource, JobStatus, now};
@@ -1479,7 +1434,6 @@ async fn the_scheduler_starts_what_is_due() {
     assert_eq!((details.task.as_deref(), details.kind.as_str()), (Some("details"), "enrich"));
     assert_eq!(details.options["hltb"], json!(false));
     app.job_ended().await;
-    // Then the profile, which follows every sync too.
     let taste = schedule_tick(&app.state, now()).unwrap().expect("the profile follows the sync");
     assert_eq!((taste.task.as_deref(), taste.kind.as_str()), (Some("taste"), "taste"));
     app.job_ended().await;
@@ -1498,9 +1452,8 @@ fn reconfigured(mut app: TestApp, change: impl FnOnce(&mut Config)) -> TestApp {
     app
 }
 
-/// A stand-in for the `claude` binary in `dir`: `/usage` prints `usage`
-/// (a fixture), `auth status` a Max plan, and a call the real success
-/// envelope. Every `/usage` read is counted in `usage-reads`.
+/// A stand-in for the `claude` binary in `dir`: `/usage` prints `usage` (a
+/// fixture), `auth status` a Max plan, and a call the real success envelope.
 #[cfg(unix)] // The stand-in CLIs are shell scripts.
 fn fake_claude(dir: &std::path::Path, usage: &str) -> String {
     use std::os::unix::fs::PermissionsExt;
@@ -1519,7 +1472,6 @@ fn fake_claude(dir: &std::path::Path, usage: &str) -> String {
     bin.to_string_lossy().into_owned()
 }
 
-/// A local model has no plan and no prices; its calls have no dollar figure.
 #[tokio::test]
 async fn a_local_model_has_no_plan_or_prices() {
     let app = test_app().await;
@@ -1652,10 +1604,9 @@ async fn a_copilot_plan_runs_through_the_copilot_cli() {
     assert!(tested["error"].as_str().unwrap().contains("run `copilot login`"), "{tested}");
 }
 
-/// A fake `codex`: signed in with ChatGPT unless `signed-out` exists in
-/// `dir`, a real model catalog, and an exec that keeps what it was given
-/// (arguments, stdin, its folder and the two files in it) and prints the
-/// real success's events.
+/// A fake `codex`: signed in with ChatGPT unless `signed-out` exists in `dir`,
+/// a real model catalog, and an exec that keeps what it was given and prints
+/// the real success's events.
 #[cfg(unix)]
 fn fake_codex(dir: &std::path::Path) -> String {
     use std::os::unix::fs::PermissionsExt;
@@ -2052,8 +2003,6 @@ async fn an_import_keeps_this_installs_keys() {
     assert!(left.iter().all(|n| !n.starts_with('.')), "refused uploads are removed: {left:?}");
 }
 
-/// A library from before UpNext numbered its schema (v0) is refused when its
-/// restore is asked for, before a job starts, as the other old ones are.
 #[tokio::test]
 async fn a_named_restore_of_an_unnumbered_library_is_refused_at_once() {
     let app = test_app().await;
@@ -2109,12 +2058,8 @@ async fn restores_wait_for_jobs_and_answer_only_on_this_computer() {
     assert_eq!(from([127, 0, 0, 1]).oneshot(here).await.unwrap().status(), StatusCode::OK);
 }
 
-/// A stand-in for OpenAI's API: `GET /v1/models` lists the saved models,
-/// and chat completions answer from the request's schema (a test, Help me
-/// decide, picks from the candidate list, summaries for the titles asked),
-/// at the tier asked for. Every call used 1,000 tokens in (400 of them
-/// cached) and 50 out. A key other than `key` gets a 401. The request
-/// bodies are kept in `sent`.
+/// A stand-in for OpenAI's API: `GET /v1/models` lists the saved models, and
+/// chat completions answer from the request's schema, at the tier asked for.
 async fn fake_openai(key: &'static str) -> (String, Arc<std::sync::Mutex<Vec<Value>>>) {
     use axum::http::HeaderMap;
     let sent = Arc::new(std::sync::Mutex::new(Vec::<Value>::new()));
@@ -2178,10 +2123,6 @@ async fn fake_openai(key: &'static str) -> (String, Arc<std::sync::Mutex<Vec<Val
     (format!("http://{addr}/v1"), sent)
 }
 
-/// The OpenAI API key: its settings keep the key secret and out
-/// of exports, its models come from the key's list with the newest Luna by
-/// default, a pick goes at the standard price and summaries at Flex, each
-/// held to a strict schema and charged at OpenAI's list prices.
 #[tokio::test]
 async fn an_openai_key_runs_picks_and_summaries() {
     const KEY: &str = "sk-proj-test-0123456789abcdef";
@@ -2290,8 +2231,6 @@ async fn an_openai_key_runs_picks_and_summaries() {
     assert!(!String::from_utf8_lossy(&exported).contains(KEY), "the export leaves the key out");
 }
 
-/// The taste profile: what you say, the job that counts patterns, the
-/// sources with their deletes, and the export.
 #[tokio::test]
 async fn taste_profile_statements_sources_and_export() {
     let app = test_app().await;
@@ -2382,8 +2321,6 @@ async fn taste_profile_statements_sources_and_export() {
     assert_eq!(app.get("/api/taste").await["rules"]["half_life_days"], 180);
 }
 
-/// SIGTERM or Ctrl-C: the server answers until then, then stops taking
-/// jobs, stops listening and returns.
 #[tokio::test]
 async fn the_server_stops_when_asked() {
     let app = test_app().await;
@@ -2416,9 +2353,6 @@ async fn recently_played(server: &MockServer, minutes: i64) {
         .await;
 }
 
-/// The play diary: off by default and then it writes nothing; on, the
-/// first reading only starts the count, the next an hour later gives one
-/// row, the Play button adds a launch, and deleting it empties it.
 #[tokio::test]
 async fn the_play_diary_records_only_when_on() {
     use crate::taste::diary;
@@ -2503,9 +2437,6 @@ async fn the_contract_is_served() {
     assert_eq!(want["servers"][0]["url"], "/api/v1");
 }
 
-/// Summaries on a backend of their own: Settings shows the choice and
-/// the models it offers, Test tries either one, the pages that need the
-/// summaries' AI ask that one, and the estimates say where each kind goes.
 #[tokio::test]
 async fn summaries_can_use_their_own_backend() {
     let app = test_app().await;
@@ -2541,9 +2472,6 @@ async fn summaries_can_use_their_own_backend() {
     assert_eq!((&summaries["ok"], &summaries["backend"]), (&json!(true), &json!("openai")), "{summaries}");
 }
 
-/// `GET /jobs?kind=` takes every kind `POST /jobs` starts, the taste
-/// profile's and the backlog verdicts' included, and still refuses one
-/// that isn't (B-CORE-5).
 #[tokio::test]
 async fn jobs_list_by_every_kind() {
     let app = test_app().await;

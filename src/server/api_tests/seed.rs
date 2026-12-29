@@ -78,8 +78,6 @@ async fn shared_data_applies_from_a_file_or_a_url_and_comes_out_again() {
     assert_eq!(app.get("/api/v1/seed").await["kept"], Value::Null);
 }
 
-/// The game page's "What players wrote" on a seeded game: one fetch from
-/// Steam's mock, stored and returned with the title.
 #[tokio::test]
 async fn reviews_are_fetched_when_the_game_page_asks() {
     let services = MockServer::start().await;
@@ -104,8 +102,6 @@ async fn reviews_are_fetched_when_the_game_page_asks() {
     assert_eq!(code, StatusCode::NOT_FOUND);
 }
 
-/// Someone is waiting on the game page, so a Steam that's down is tried
-/// once and answers at once, not after the jobs' minute of backoff.
 #[tokio::test]
 async fn reviews_from_a_store_that_is_down_fail_after_one_try() {
     let services = MockServer::start().await;
@@ -126,9 +122,8 @@ async fn reviews_from_a_store_that_is_down_fail_after_one_try() {
     assert!(v["error"].as_str().unwrap().starts_with("the store didn't answer: "), "{v}");
 }
 
-/// The offer has the server fetch the address it's given, so a read token
-/// can't ask for it: it would tell a read token what answers on the
-/// server's network. Seeing what's applied stays a read.
+/// The offer has the server fetch the address it's given, so a read token can't
+/// ask for it: it would tell a read token what answers on the server's network.
 #[tokio::test]
 async fn a_read_token_cant_have_the_server_fetch_an_offer() {
     let app = reconfigured(test_app().await, |c| c.host = "0.0.0.0".into());

@@ -1,16 +1,10 @@
 //! `codex exec` subprocess backend: the user's ChatGPT plan through the
-//! official Codex CLI. UpNext never reads Codex's credentials; it runs the
-//! binary the user signed in with (`codex login`), the way `claude_cli`
-//! runs `claude`.
-//!
-//! Each call gets a private folder with the schema and the instructions,
-//! which replace Codex's own (`codex exec` has no system prompt option).
-//! Codex is an agent, so the call turns off what UpNext doesn't need: the
-//! user's config, plugins and rules, tools, web search, and the parts of
-//! Codex's prompt about permissions, skills and the environment. What can't
-//! be turned off (the code-mode and multi-agent tools, about 3.2k tokens on
-//! codex-cli 0.159.2) comes with every call. A global `AGENTS.md` in the
-//! Codex home is sent too; the instructions say it doesn't apply.
+//! official Codex CLI. UpNext never reads Codex's credentials. Each call gets a
+//! private folder with the schema and the instructions, and turns off the
+//! user's config, plugins, tools and web search. What can't be turned off
+//! (about 3.2k tokens on codex-cli 0.159.2) comes with every call, and so does
+//! a global `AGENTS.md` in the Codex home, which the instructions say doesn't
+//! apply.
 
 use super::TempDir;
 use super::families::{ModelId, newest};
@@ -25,8 +19,7 @@ use std::time::{Duration, Instant};
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
-/// The model when none is set: the newest Luna (see `super::families`). Settings
-/// always sets one (`codex_model`).
+/// The model when none is set: the newest Luna (see `super::families`).
 const DEFAULT_MODEL: &str = "luna";
 
 pub struct CodexCliBackend {
@@ -69,9 +62,7 @@ pub async fn in_home<T>(home: Option<PathBuf>, f: impl std::future::Future<Outpu
     }
 }
 
-/// Codex features that add tools or instructions, all off. Set through
-/// `-c features.<name>=false` rather than `--disable`, which refuses a name
-/// it doesn't know, so a Codex that drops one still runs.
+/// Codex features that add tools or instructions, all off.
 const FEATURES_OFF: [&str; 15] = [
     "apps",
     "browser_use",
@@ -90,8 +81,7 @@ const FEATURES_OFF: [&str; 15] = [
     "tool_suggest",
 ];
 
-/// Config for every call, as `-c` overrides (TOML values). Unknown keys are
-/// ignored by Codex.
+/// Config for every call, as `-c` overrides (TOML values).
 const CONFIG: [&str; 10] = [
     r#"web_search="disabled""#,
     "include_permissions_instructions=false",
@@ -121,9 +111,7 @@ fn toml_string(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_default()
 }
 
-/// The arguments for one call, with its files in `dir`. `store` is where the
-/// user's Codex keeps its sign-in, when its config says (see
-/// `credentials_store`).
+/// The arguments for one call, with its files in `dir`.
 fn cli_args(dir: &Path, model: &str, effort: Option<&str>, store: Option<&str>) -> Vec<String> {
     let dir_s = dir.display().to_string();
     let mut args: Vec<String> = [
@@ -170,10 +158,9 @@ fn codex_home() -> Option<PathBuf> {
     super::cli_home("CODEX_HOME", ".codex")
 }
 
-/// The `cli_auth_credentials_store` line of the user's `config.toml`, when
-/// it has one at the top level. `--ignore-user-config` would otherwise make
-/// Codex look for the sign-in in the wrong place (a keyring user looks
-/// signed out). Only that one line is read.
+/// The `cli_auth_credentials_store` line of the user's `config.toml`, when it
+/// has one at the top level. `--ignore-user-config` would otherwise make Codex
+/// look for the sign-in in the wrong place (a keyring user looks signed out).
 fn credentials_store(config_toml: &str) -> Option<String> {
     for line in config_toml.lines() {
         let line = line.trim();
@@ -193,9 +180,8 @@ fn user_credentials_store() -> Option<String> {
 }
 
 /// Codex's structured outputs are strict: on top of what the Anthropic API
-/// needs (no size or range constraints, `additionalProperties: false`),
-/// every property must be required. An optional one becomes required and
-/// may be null; `drop_added_nulls` takes those nulls out of the reply.
+/// needs (no size or range constraints, `additionalProperties: false`), every
+/// property must be required.
 pub(crate) fn strict_schema(v: &Value) -> Value {
     all_required(&super::api_key::api_schema(v))
 }
@@ -273,15 +259,14 @@ pub(crate) fn drop_added_nulls(json: &mut Value, schema: &Value) {
 /// What a call printed: the JSON Lines of `codex exec --json`.
 #[derive(Debug, Default)]
 struct Events {
-    /// Codex started the thread. Without it, Codex failed before calling the
-    /// model (a bad option, a config it can't read).
+    /// Codex started the thread.
     started: bool,
     /// The last agent message: with an output schema, the JSON as text.
     answer: Option<String>,
     usage: Option<Usage>,
     /// Why the turn failed.
     failed: Option<String>,
-    /// The last error event, not counting retries ("Reconnecting... 2/5").
+    /// The last error event, not counting retries ("Reconnecting...
     error: Option<String>,
 }
 
@@ -329,8 +314,7 @@ fn outcome(ev: Events, exit_ok: bool, stderr: &str) -> Result<Value, LlmError> {
         .map_err(|e| LlmError::BadOutput(format!("Codex's answer is not JSON ({e}): {}", truncate(&text, 400)), ev.usage))
 }
 
-/// Why a turn failed, as an `LlmError`. The message is sometimes the API's
-/// error body as JSON (`{"type":"error","status":400,"error":{"message":…}}`).
+/// Why a turn failed, as an `LlmError`.
 fn failure(msg: &str) -> LlmError {
     let body: Option<Value> = serde_json::from_str(msg).ok().filter(Value::is_object);
     let status = body.as_ref().and_then(|b| b.get("status")).and_then(Value::as_u64);
@@ -351,7 +335,7 @@ fn failure(msg: &str) -> LlmError {
 
 // -- status ---------------------------------------------------------------------------
 
-/// How long a status command may take. They answer locally in milliseconds.
+/// How long a status command may take.
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// `codex`, run as `process::Launch` says: on Windows an npm install's
@@ -430,11 +414,10 @@ pub async fn version(bin: &str) -> Option<String> {
     Some(stdout.trim().to_string()).filter(|v| ok && !v.is_empty())
 }
 
-/// The plan's usage limits: the result of `account/rateLimits/read` from
-/// `codex app-server`, which answers from the account's usage without
-/// calling a model, so it spends nothing. The server speaks JSON-RPC, one
-/// message a line, on stdin and stdout. It must be initialized first, and
-/// it exits without answering when stdin closes before the reply.
+/// The plan's usage limits: `account/rateLimits/read` from `codex app-server`,
+/// which calls no model. The server speaks JSON-RPC, one message a line. It
+/// must be initialized first, and it exits without answering when stdin closes
+/// before the reply.
 pub async fn rate_limits(bin: &str) -> Result<Value, String> {
     use tokio::io::{AsyncBufReadExt, BufReader};
     let dir = TempDir::new("codex").map_err(|e| format!("making a folder for `codex app-server`: {e}"))?;
@@ -552,9 +535,8 @@ impl ModelId for CodexModel {
     }
 }
 
-/// The model to call for a setting: an id the catalog lists, or one that
-/// isn't a family, stays as it is; a family becomes its newest model in the
-/// account's catalog, or in the built-in copy when the catalog can't be read.
+/// The model to call for a setting: an id the catalog lists, or one that isn't
+/// a family, stays as it is.
 pub async fn resolve(bin: &str, wanted: &str) -> String {
     let models = models(bin).await.unwrap_or_else(|_| built_in_models());
     if models.iter().any(|m| m.id == wanted) {
@@ -652,8 +634,6 @@ mod tests {
         read_events(&crate::testutil::fixture(fixture))
     }
 
-    /// A real success (codex-cli 0.159.2): the answer is the agent message's
-    /// text, and the tokens come from `turn.completed`.
     #[test]
     fn a_success_reports_its_answer_and_tokens() {
         let ev = events("llm/codex_exec_success.jsonl");
@@ -672,8 +652,6 @@ mod tests {
         assert_eq!(err.usage(), usage, "an unusable answer's tokens still count");
     }
 
-    /// Real failures: a model the account can't use, and a signed-out Codex
-    /// (whose retries are error events too, and aren't the reason).
     #[test]
     fn a_failed_call_says_why() {
         let err = outcome(events("llm/codex_exec_bad_model.jsonl"), false, "").unwrap_err();
@@ -751,8 +729,6 @@ mod tests {
         assert_eq!(credentials_store(""), None);
     }
 
-    /// Every property is required, optional ones may be null, constraints
-    /// go, and every object closes.
     #[test]
     fn the_schema_is_made_strict() {
         let s = json!({
@@ -780,7 +756,6 @@ mod tests {
         assert_eq!(reply, json!({"picks": [{"id": 1, "kind": "a"}, {"id": 2, "note": "x", "any": 3}]}));
     }
 
-    /// The schemas UpNext sends are valid for strict mode once adapted.
     #[test]
     fn upnexts_schemas_pass_strict_mode() {
         let decide = json!({"type": "object", "properties": {"pick_id": {"type": "integer"}, "reason": {"type": "string"}},
@@ -907,7 +882,6 @@ mod tests {
         assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
     }
 
-    /// The catalog lists what the account can use; hidden models stay out.
     #[test]
     fn models_come_from_codexs_catalog() {
         let models = parse_models(&crate::testutil::fixture_json("llm/codex_debug_models.json"));

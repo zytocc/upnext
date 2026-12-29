@@ -19,9 +19,8 @@ function gamesText(n: number) {
   return plural(n, 'game')
 }
 
-/** Settings › Sharing: who your store and AI accounts are offered
- *  to and who also plays on them, and what the others offer you. Each
- *  player chooses: an offered account is theirs to use or leave. */
+/** Settings › Sharing: who your store and AI accounts are offered to and who
+ * also plays on them, and what the others offer you. */
 export function SharingSection() {
   const { players, current } = usePlayers()
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.accounts })

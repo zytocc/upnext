@@ -24,11 +24,7 @@ function pads(): ReadonlyArray<PadState | null> {
   }
 }
 
-/** Calls `onAction` for each gamepad action, with the pad that sent it.
- *  The pads are read once per animation frame, and only while one is
- *  connected and the page is showing, and in the app window only once it
- *  has had the focus. Browsers hand a page its pads only after a button is
- *  pressed while it has the focus, so the first press may just wake it. */
+/** Calls `onAction` for each gamepad action, with the pad that sent it. */
 export function useGamepad(onAction: (action: PadAction, pad: PadState) => void, enabled = true) {
   const latest = useRef(onAction)
   useEffect(() => {

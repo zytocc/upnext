@@ -1,13 +1,7 @@
-//! One log line per request: its method, path, status and how long
-//! the answer took, at info level under the target `upnext::request`. In a
-//! terminal `upnext serve` prints them by default (`cli::init_logging`), so
-//! you can watch the window's requests arrive.
-//!
-//! The query string and the headers are never logged: the Steam, GOG and
-//! identity provider callbacks carry sign-in codes in the query, and tokens
-//! and cookies travel in the headers. No route takes a secret in its path.
-//! Through a proxy listed in `trusted_proxies`, the line ends with the
-//! client's address as the proxy gave it.
+//! One log line per request, under the target `upnext::request`: its method,
+//! path, status and duration. The query and the headers are never logged:
+//! sign-in callbacks carry codes in the query, and tokens travel in the
+//! headers.
 
 use axum::extract::Request;
 use axum::middleware::Next;

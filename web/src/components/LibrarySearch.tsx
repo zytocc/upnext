@@ -14,10 +14,7 @@ function shown(el: HTMLElement | null): el is HTMLElement {
   return !!el && el.getClientRects().length > 0
 }
 
-/** Library search by name. The top bar has one from 1024 px; below that the
- *  Library page shows its own, and only the one on screen answers /. On the
- *  Library it filters live through ?q=; anywhere else Enter jumps to the
- *  Library with the query. */
+/** Library search by name. */
 export function LibrarySearch({ place, className }: { place: 'topbar' | 'library'; className?: string }) {
   const navigate = useNavigate()
   const location = useLocation()

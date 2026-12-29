@@ -1,9 +1,6 @@
 //! `upnext.exe` started on its own, as Explorer starts a program that's
-//! double-clicked. With no arguments and a console of its own, it runs
-//! the server and opens UpNext in the browser, where it used to print clap's
-//! usage error into a console that closed at once. From a terminal, no
-//! arguments still prints the usage. Windows only: elsewhere a program is
-//! started from a terminal or a launcher entry that names its arguments.
+//! double-clicked. Windows only: elsewhere a program is started from a terminal
+//! or a launcher entry that names its arguments.
 
 use super::app::{Probe, probe};
 use crate::config::{BadSetting, Config};
@@ -13,11 +10,7 @@ use std::time::Duration;
 
 /// Whether `upnext` was started with no arguments on a console of its own.
 /// Windows tells how many programs share a console (`GetConsoleProcessList`),
-/// but only through an unsafe call, which UpNext's code forbids. A new
-/// console has its cursor at the top left, while in a terminal it is at least
-/// a line below the command that started UpNext, so that is the test. Only
-/// a terminal cleared on the same line (`cls & upnext`) fools it, and then
-/// UpNext does what a double-click does.
+/// but only through an unsafe call, which UpNext's code forbids.
 pub fn started_alone() -> bool {
     std::env::args_os().len() == 1
         && std::io::stdin().is_terminal()
@@ -37,8 +30,7 @@ enum Ran {
 }
 
 /// Run the server and open it in the browser, or open the UpNext already
-/// running. The console stays until Enter after anything it should show:
-/// an error, or that another UpNext was opened.
+/// running.
 pub fn main() -> Result<()> {
     super::init_logging();
     println!("This is UpNext's command-line program. Started on its own, it runs UpNext and opens it in your browser;");

@@ -8,10 +8,8 @@ use crate::db::JobSource;
 use crate::jobs::tasks::{self, Slot};
 use anyhow::Result;
 
-/// While the server runs: two minutes after it starts, and every 30
-/// seconds after that, start whatever task is due (`jobs::tasks`). A run
-/// missed while the server was stopped happens then. The AI's list prices
-/// are read again when they're a week old.
+/// While the server runs: two minutes after it starts, and every 30 seconds
+/// after that, start whatever task is due (`jobs::tasks`).
 pub(super) async fn scheduler(state: AppState) {
     tokio::time::sleep(std::time::Duration::from_secs(120)).await;
     loop {
@@ -36,9 +34,8 @@ pub(super) async fn scheduler(state: AppState) {
     }
 }
 
-/// The play diary's hourly reading from Steam, while it's on,
-/// schedules are on and Steam's Web API is set up. It isn't a job: it takes
-/// one call, and it runs while a long job holds the slot.
+/// The play diary's hourly reading from Steam, while it's on, schedules are on
+/// and Steam's Web API is set up.
 async fn diary_tick(state: &AppState, now: i64) {
     let cfg = state.cfg();
     if !cfg.play_diary || !cfg.auto_sync || cfg.steam_credentials().is_err() {
@@ -56,8 +53,7 @@ async fn diary_tick(state: &AppState, now: i64) {
 }
 
 /// Backlog verdicts the service was busy for or out of reach when they were
-/// sent, sent again once their time comes. It isn't a job: the
-/// player already pressed Send, and it takes a call per verdict.
+/// sent, sent again once their time comes.
 async fn verdicts_tick(state: &AppState, now: i64) {
     let cfg = state.cfg();
     if let Err(e) = crate::verdicts::mine::retry_due(&state.db, &state.clients.http, &cfg, now).await {
@@ -76,11 +72,7 @@ pub(crate) fn runs_by_itself(cfg: &Config, task: crate::jobs::Task) -> bool {
     }
 }
 
-/// One look at the schedules: start the first task that's due, unless
-/// schedules are off (`auto_sync`), there's no library yet (the first sync
-/// is the person's call), a job is running (it's tried again next time), or
-/// the setup wizard holds them while its data-source keys are still to come.
-/// The job it started, if any.
+/// One look at the schedules.
 pub(super) fn schedule_tick(state: &AppState, now: i64) -> Result<Option<crate::db::Job>> {
     let cfg = state.library_cfg();
     if state.jobs.closing()

@@ -1,24 +1,18 @@
-//! Who's playing: each request's player, PINs, the browser's
-//! signed choice, and the players, "Hide this game" and Hidden by me
-//! endpoints.
+//! Who's playing: each request's player, PINs, the browser's signed choice,
+//! and the players, "Hide this game" and Hidden by me endpoints.
 //!
-//! The guard (`access::guard`) works out each API request's player after
-//! its caller, in this order:
-//! 1. A token bound to a player (a paired phone, a script made for one
-//!    person) is that player, always; a header naming anyone else is a 403.
+//! The guard (`access::guard`) works out each request's player in this order:
+//! 1. A token bound to a player is that player; a header naming anyone else
+//!    is a 403.
 //! 2. The `UpNext-Player` header names a player by id: unknown is a 400, a
-//!    player with a PIN a 403 (a script acts for them with a bound token).
-//! 3. The browser's cookie, `upnext_player_<port>`, set by `PUT
-//!    /players/current`: the player's id and a nonce, signed with a random
-//!    key kept in `meta`, so a player with a PIN can't be chosen by writing
-//!    the cookie by hand. A bad or stale one is cleared and falls through.
+//!    player with a PIN a 403.
+//! 3. The browser's cookie, `upnext_player_<port>`: the player's id and a
+//!    nonce, signed with a key kept in `meta`, so it can't be written by hand.
 //! 4. The default player (`default_player`, else the lowest id). When that
-//!    player has a PIN, per-player routes answer 403 "choose who's playing"
-//!    until someone is chosen; household routes still answer.
+//!    player has a PIN, per-player routes answer 403 until someone is chosen.
 //!
-//! A PIN keeps the household from switching to each other here. It isn't
-//! security: anyone with the database file can read everything, and a
-//! short PIN can be guessed from its hash offline.
+//! A PIN keeps the household from switching to each other. It isn't security:
+//! anyone with the database file can read everything.
 
 use super::access::{Caller, Https};
 use super::{ApiError, ApiResult, AppState};
@@ -64,9 +58,8 @@ pub struct Who {
     pub holder: Option<String>,
 }
 
-/// The request's player, for a per-player route: refused with 403 while
-/// nobody has been chosen. Handlers take it right after their state, so
-/// that refusal comes before anything else is read.
+/// The request's player, for a per-player route: refused with 403 while nobody
+/// has been chosen.
 pub struct Me(pub PlayerId);
 
 impl<S: Send + Sync> FromRequestParts<S> for Me {
@@ -105,12 +98,10 @@ struct Lock {
 }
 
 impl Pins {
-    /// Check `pin` for player `p`, counting a wrong one: five lock the
-    /// player's PIN for a minute, then two, four and so on.
-    ///
-    /// The try is counted before the PIN is checked and the lock is let go
-    /// while Argon2 runs, so other players' PINs don't wait on this one and
-    /// tries sent at once can't get past five between them.
+    /// Check `pin` for player `p`, counting a wrong one: five lock it for a
+    /// minute, then two, four and so on. The try is counted before the check
+    /// and the lock is let go while Argon2 runs, so tries sent at once can't
+    /// get past five.
     pub fn check(&self, state: &AppState, p: PlayerId, pin: Option<&str>) -> Result<(), ApiError> {
         let locked_now = {
             let mut locks = self.locks.lock().unwrap_or_else(|e| e.into_inner());
@@ -166,16 +157,13 @@ impl Pins {
         self.unlocked.lock().unwrap_or_else(|e| e.into_inner()).remove(&(p, holder.to_string()));
     }
 
-    /// Forget a removed player.
     fn forget(&self, p: PlayerId) {
         self.locks.lock().unwrap_or_else(|e| e.into_inner()).remove(&p);
         self.unlocked.lock().unwrap_or_else(|e| e.into_inner()).retain(|(q, _), _| *q != p);
     }
 }
 
-/// Whether the player's own hidden games are open to this request: they
-/// have no PIN, or entered it in this browser (or with this token) in the
-/// last ten minutes.
+/// Whether the player's own hidden games are open to this request.
 pub fn hidden_open(state: &AppState, p: PlayerId, who: Option<&Who>) -> Result<bool, ApiError> {
     let has_pin = state.db.player(p)?.is_some_and(|x| x.has_pin);
     Ok(!has_pin || state.remote.pins.is_unlocked(p, who.and_then(|w| w.holder.as_deref())))
@@ -185,11 +173,8 @@ pub fn hidden_open(state: &AppState, p: PlayerId, who: Option<&Who>) -> Result<b
 // The browser's choice
 // ---------------------------------------------------------------------------
 
-/// The cookie's name: with the port, since browsers share cookies across
-/// ports on one host and two UpNext servers would read each other's. It's
-/// the port UpNext listens on, which in a container is 8787 whatever host
-/// port it's published on, so a container and another UpNext on 8787 on
-/// one host still share the name.
+/// The cookie's name: with the port, since browsers share cookies across ports
+/// on one host and two UpNext servers would read each other's.
 pub fn cookie_name(state: &AppState) -> String {
     format!("upnext_player_{}", state.base_cfg.port)
 }
@@ -306,9 +291,8 @@ pub fn resolve(state: &AppState, headers: &HeaderMap, caller: &Caller) -> Result
 }
 
 /// Binding a token or a device to a player who has a PIN asks for it, as
-/// switching to them does: the device then acts as them with no PIN at
-/// all. A wrong one counts against their lockout and a missing one doesn't,
-/// as in `Pins::check`. Shared is always fine.
+/// switching to them does. A wrong one counts against their lockout and a
+/// missing one doesn't, as in `Pins::check`.
 pub fn binding_allowed(state: &AppState, p: Option<PlayerId>, pin: Option<&str>) -> Result<(), ApiError> {
     let Some(p) = p else { return Ok(()) };
     if state.db.player(p)?.is_some_and(|x| x.has_pin) {
@@ -317,9 +301,7 @@ pub fn binding_allowed(state: &AppState, p: Option<PlayerId>, pin: Option<&str>)
     Ok(())
 }
 
-/// Whose device a pairing code makes: `asked` is a player's id or
-/// `shared`; without it, the player making the code when there are two or
-/// more, and shared with one, so a one-player install pairs as it did.
+/// Whose device a pairing code makes: `asked` is a player's id or `shared`.
 pub fn pairing_player(state: &AppState, making: Option<PlayerId>, asked: Option<&str>) -> Result<Option<PlayerId>, ApiError> {
     match asked.map(str::trim).filter(|s| !s.is_empty()) {
         Some("shared") => Ok(None),
@@ -335,14 +317,9 @@ pub fn pairing_player(state: &AppState, making: Option<PlayerId>, asked: Option<
     }
 }
 
-/// Why a token bound to a player can't make this request, if it can't:
-/// it can't read the export, which is the whole database with every
-/// player's marks, hidden games and history; it can't switch players, add,
-/// rename or remove them (setting its own player's PIN aside), or change
-/// what is the household's (the schedules, and setup). `PUT /api/setup`
-/// itself is let through: it also ends the player's own setup and tour
-///, and refuses the household's parts there. `path` is
-/// without the version.
+/// Why a token bound to a player can't make this request, if it can't: it can't
+/// read the export, which is the whole database with every player's marks,
+/// hidden games and history.
 pub fn bound_refusal(method: &axum::http::Method, path: &str) -> Option<&'static str> {
     use axum::http::Method;
     // Each prefix is matched as itself or with a `/` after it, so

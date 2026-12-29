@@ -64,9 +64,8 @@ window.addEventListener('upnext:focus', () => {
   for (const key of [keys.profile, keys.settings, keys.config]) queryClient.invalidateQueries({ queryKey: key })
 })
 
-/** A first run (an empty library, setup not finished or skipped) goes to
- *  the setup wizard from every page, and a new player to their own short
- *  setup, except in big screen, which has no keyboard for it. */
+/** A first run goes to the setup wizard from every page, and a new player to
+ * their own short setup, except in big screen, which has no keyboard for it. */
 function SetupGate() {
   const big = useBigScreen()
   const state = useSetupState()
@@ -75,8 +74,8 @@ function SetupGate() {
   return <Outlet />
 }
 
-/** Big screen's pages at the same addresses as the normal ones, so turning
- *  it on or off keeps the page; pages made for a pointer offer to leave it. */
+/** Big screen's pages at the same addresses as the normal ones, so turning it
+ * on or off keeps the page. */
 function bigRoutes() {
   return (
     <Route element={<Later><BigShell /></Later>}>

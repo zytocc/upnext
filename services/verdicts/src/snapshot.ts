@@ -1,9 +1,6 @@
-// The daily snapshot (`docs/verdicts/snapshot.md`):
-// the summary installs download, the full file of every published verdict,
-// and the manifest, written last. The lines are built with the same keys in
-// the same order as UpNext's writer
-// (`src/verdicts/format.rs`), and `summarise` is a port of its `summarise`,
-// so the same verdicts give the same summary, byte for byte before gzip.
+// The daily snapshot (`docs/verdicts/snapshot.md`). Keys keep the order of
+// UpNext's writer (`src/verdicts/format.rs`), so the same verdicts give the
+// same bytes before gzip.
 
 import { FORMAT, LICENCE, LIMITS, NOTICE, VOCAB } from "./contract";
 import { gzip, sha256Hex } from "./util";
@@ -72,13 +69,9 @@ function most<K extends string | number>(m: Map<K, number>): K | undefined {
   return best;
 }
 
-// Published verdicts summed up into games, as UpNext's `format::summarise`:
-// games with fewer than `show_at` verdicts are left out, and each keeps its
-// newest texts by month and then by id.
-//
-// Verdicts are one game's when they share a Steam appid, or a GOG id that a
-// verdict with both ids ties to an appid; a verdict with only a GOG id nobody
-// tied to an appid is a game of its own.
+// Published verdicts summed up into games, as UpNext's `format::summarise`
+// does. Verdicts are one game's when they share a Steam appid, or a GOG id that
+// a verdict with both ids ties to an appid.
 export function summarise(verdicts: Published[]): GameSummary[] {
   const appidOfGog = new Map<string, Map<number, number>>();
   for (const v of verdicts) {

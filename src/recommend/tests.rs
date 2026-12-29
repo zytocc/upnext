@@ -206,9 +206,6 @@ async fn a_pick_keeps_twice_as_many_spares_and_never_two_of_a_series() {
     assert_eq!(saved.usage.map(|u| u.input_tokens), Some(200), "both calls count toward the lineup");
 }
 
-/// An answer right apart from its extras stands, with no second call: a
-/// pick past the count is the first spare, and a spare, wishlisted game or
-/// suggestion that doesn't parse (an id or reason left null) is dropped.
 #[tokio::test]
 async fn an_extra_pick_or_a_malformed_extra_doesnt_cost_the_answer() {
     let (_dir, db, cfg) = library();
@@ -300,9 +297,6 @@ async fn new_spares_fill_an_empty_slot_and_skip_every_game_the_lineup_held() {
     assert!(asked[0].prompt.contains("then 6 spares"), "twice the lineup's three picks");
 }
 
-/// The `verdicts_prompt` setting reaches the picks prompt: on,
-/// Hades' line has its `bv` field and the format says what it is; off,
-/// neither.
 #[tokio::test]
 async fn the_verdicts_setting_reaches_the_picks_prompt() {
     let (_dir, db, mut cfg) = library();
@@ -320,11 +314,6 @@ async fn the_verdicts_setting_reaches_the_picks_prompt() {
     }
 }
 
-/// A pick's reading and ranking leave the async worker to the server's other
-/// requests: with one worker, work that waits for another task still sees it
-/// run, since `off_the_workers` hands that task to another thread first.
-/// (Without it, on a library of 20,000 made-up games in a debug build, three
-/// picks without AI held another task up for 4.3 s; with it, for 8 ms.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn a_picks_work_leaves_the_async_worker_to_other_requests() {
     let (started, has_started) = std::sync::mpsc::channel();
@@ -341,8 +330,6 @@ async fn a_picks_work_leaves_the_async_worker_to_other_requests() {
     assert!(waiting.await.unwrap().is_ok(), "the other task never ran while the work held the worker");
 }
 
-/// On a multi-threaded runtime a pick runs from a task, as the server's
-/// requests do, and from the runtime's own thread, as `upnext pick` does.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn picks_run_on_a_multi_threaded_runtime() {
     let (_dir, db, cfg) = library();

@@ -1,10 +1,7 @@
-//! SQLite storage.
-//!
-//! Model: a **title** is one game (what the user sees and picks); a **copy**
-//! (`games` row) is one store's ownership of it, keyed by `(source, source_id)`.
-//! Copies are grouped into titles by Steam appid when known, otherwise by
-//! normalized name. Status, overrides, HLTB and picks are per title; Steam
-//! store metadata (details/reviews/tags) is per appid.
+//! SQLite storage. A **title** is one game; a **copy** (`games` row) is one
+//! store's ownership of it, keyed by `(source, source_id)`. Copies are grouped
+//! into titles by Steam appid, else by normalized name. Status, overrides, HLTB
+//! and picks are per title; Steam store metadata is per appid.
 
 mod accounts;
 mod added;
@@ -89,9 +86,8 @@ pub fn now() -> i64 {
 // Db
 // ---------------------------------------------------------------------------
 
-/// A change UpNext won't make, and why, said plainly: the asker's mistake,
-/// not a fault. The API answers it with a 400 and the reason; any other
-/// error from the same call is the server's, a 500 (R-CORE-2).
+/// A change UpNext won't make, and why, said plainly: the asker's mistake, not
+/// a fault.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct Refused(pub String);
@@ -111,9 +107,8 @@ pub struct Db {
     pub(crate) readings: Arc<ReadingsInFlight>,
 }
 
-/// Rows changed on our connection, commits by other processes (the CLI),
-/// the settings statuses follow, and the day, since statuses change with time
-/// (a game untouched for 2 months is shelved).
+/// Rows changed on our connection, commits by other processes (the CLI), the
+/// settings statuses follow, and the day, since statuses change with time.
 type CacheKey = (u64, i64, StatusRules, i64);
 /// A library as read at a cache key.
 type Cached = (CacheKey, Arc<Vec<GameView>>);
@@ -173,8 +168,7 @@ impl Db {
     }
 
     /// A second connection to the same database, for work that outlives the
-    /// caller's borrow (a plan reading after an AI call). It is already
-    /// migrated, so this only opens it.
+    /// caller's borrow (a plan reading after an AI call).
     pub fn reopen(&self) -> Result<Self> {
         let conn = Connection::open(&self.path).with_context(|| format!("opening {}", self.path.display()))?;
         conn.execute_batch("PRAGMA foreign_keys=OFF; PRAGMA busy_timeout=5000;")?;
@@ -226,8 +220,7 @@ impl Db {
     }
 
     /// `None` / empty clears the app value so `.env` or the default applies
-    /// again. A setting that is a player's, a connection's or an AI
-    /// account's is changed there.
+    /// again.
     pub fn setting_set(&self, p: PlayerId, key: &str, value: Option<&str>) -> Result<()> {
         self.with(|c| setting_set_in(c, p, key, value))
     }
@@ -249,17 +242,14 @@ impl Db {
         })
     }
 
-    /// This install's key for GOG's "Send to UpNext" bookmark (security
-    /// review L10), made the first time it's asked for. The bookmark carries
-    /// it, so the callback can tell a code this install's own bookmark
-    /// brought from one another page sent the browser with. It stays out of
-    /// a copy without keys and out of the log.
+    /// This install's key for GOG's "Send to UpNext" bookmark, made the first
+    /// time it's asked for.
     pub fn gog_bookmark_key(&self) -> Result<String> {
         self.install_key(GOG_BOOKMARK_KEY, "the GOG bookmark's key")
     }
 
-    /// This install's key for signing player cookies, made the
-    /// first time it's asked for. It stays out of a copy without keys.
+    /// This install's key for signing player cookies, made the first time it's
+    /// asked for.
     pub fn player_cookie_key(&self) -> Result<String> {
         self.install_key(PLAYER_COOKIE_KEY, "the player cookie's key")
     }
@@ -289,8 +279,7 @@ impl Db {
     }
 
     /// Steam profile (from meta) plus per-source sync info, for the copies
-    /// player `p` sees. `configured` and `note` are filled in by the caller,
-    /// which knows about credentials/paths.
+    /// player `p` sees.
     pub fn profile(&self, p: PlayerId, steam_id: Option<&str>) -> Result<Profile> {
         let mut prof: Profile = self.meta_get("profile")?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
         if prof.steam_id.is_empty() {
@@ -376,22 +365,17 @@ impl Db {
 
     // -- export and restore --------------------------------------------------
 
-    /// Write a consistent copy of the whole database to `path` (which must
-    /// not exist), without keys and sign-ins (`backups::strip_keys`), so the
-    /// file is safe to share; everything else, including statuses, Play
-    /// later, merges and pick history, is in it.
+    /// Write a consistent copy of the whole database to `path` (which must not
+    /// exist), without keys and sign-ins (`backups::strip_keys`), so the file
+    /// is safe to share.
     pub fn export_to(&self, path: &std::path::Path) -> Result<()> {
         self.with(|c| crate::backups::keyless_copy_of(c, path))
     }
 
-    /// Replace the whole database with the one at `from`, which is checked
-    /// and at this build's schema (`backups::prepare`). SQLite's backup API
-    /// copies it into this connection, so the server keeps running on it.
-    ///
-    /// The running job `keep` (the restore) keeps its row and its log so
-    /// far under its own id; the copy's job with that id, if it has one,
-    /// moves to a new id. Jobs the copy caught running are closed, since it
-    /// can't know how they ended.
+    /// Replace the whole database with the one at `from`, already checked by
+    /// `backups::prepare`. SQLite's backup API copies it into this connection,
+    /// so the server keeps running. The running job `keep` keeps its row and
+    /// log; a job of the copy with that id moves to a new one.
     pub fn replace_with(&self, from: &Path, keep: i64) -> Result<()> {
         let mut guard = self.conn.lock().map_err(|_| anyhow::anyhow!("db mutex poisoned"))?;
         let conn: &mut Connection = &mut guard;
@@ -454,9 +438,8 @@ impl Db {
     }
 }
 
-/// Copy rows kept in a temp table back into `main.<table>`, by column name
-/// (a table's columns can be in another order in another database). Log
-/// lines and failures take new ids, so they can't meet the copy's own.
+/// Copy rows kept in a temp table back into `main.<table>`, by column name (a
+/// table's columns can be in another order in another database).
 fn copy_rows(c: &Connection, table: &str, kept: &str, own_id: bool) -> Result<()> {
     let columns = |schema: &str, t: &str| -> Result<Vec<String>> {
         let mut stmt = c.prepare(&format!("PRAGMA {schema}.table_info({t})"))?;

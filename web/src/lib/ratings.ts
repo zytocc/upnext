@@ -11,9 +11,8 @@ export const MISS_REASONS: { value: MissReason; label: string }[] = [
   { value: 'played_out', label: 'Played out' },
 ]
 
-/** Whether the game page offers a rating: once you've played the game or
- *  given it a status, or when it has one already. An untouched game
- *  doesn't ask. */
+/** Whether the game page offers a rating: once you've played the game or given
+ * it a status, or when it has one already. */
 export function offersRating(g: GameView): boolean {
   return (g.playtime_known && g.playtime_minutes > 0) || g.override != null || g.my_rating != null
 }

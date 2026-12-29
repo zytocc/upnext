@@ -88,11 +88,8 @@ impl GogMetaClient {
         Some(if src.starts_with("//") { format!("https:{src}") } else { src })
     }
 
-    /// The product id of the store page `game/<slug>`, from GOG's store
-    /// catalogue: one search for the slug's words, then the product whose
-    /// slug is exactly this one, never the nearest title. `Ok(None)` when the
-    /// catalog lists no such product (taken off sale, renamed, or sold only
-    /// in an edition).
+    /// The product id of the store page `game/<slug>`, from GOG's catalog. Only
+    /// an exact slug counts. `Ok(None)` when the catalog lists no such product.
     pub async fn id_by_slug(&self, slug: &str) -> Result<Option<String>> {
         let words = slug.replace('_', " ");
         let resp = send_with_backoff(&self.limiter, &Backoff { attempts: 4, ..Default::default() }, || {
@@ -128,9 +125,8 @@ impl GogMetaClient {
     }
 }
 
-/// The slug of a GOG store page as Wikidata keeps it ("game/portal_2", now
-/// and then with a language in front), or None for anything that isn't a
-/// game's page.
+/// The slug of a GOG store page as Wikidata keeps it, or None for anything that
+/// isn't a game's page.
 pub fn store_slug(page: &str) -> Option<&str> {
     let page = page.trim().trim_matches('/');
     let page = page.strip_prefix("en/").unwrap_or(page);
@@ -230,8 +226,6 @@ mod tests {
         }
     }
 
-    /// Only the product with exactly the slug asked counts, whichever way
-    /// GOG writes its id; a search that lists only near titles finds none.
     #[test]
     fn id_by_exact_slug() {
         let products = fixture_json("gog/catalog.json")["products"].as_array().unwrap().clone();
@@ -270,9 +264,6 @@ mod client_tests {
     use wiremock::matchers::{method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
-    /// One search per slug, for the slug's words; a 429 is waited out and
-    /// asked again, and an answer without a product list is an error, not
-    /// "not on GOG".
     #[tokio::test]
     async fn a_slug_is_looked_up_in_the_catalogue() {
         let s = MockServer::start().await;

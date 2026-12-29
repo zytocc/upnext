@@ -1,12 +1,10 @@
-//! Per-token limits, so a runaway script can't starve the UI or
-//! run up an AI bill. This computer, without a token, has none. A request
-//! that a listed proxy let in without a token counts
-//! against the client address the proxy names.
+//! Per-token limits, so a runaway script can't starve the UI or run up an AI
+//! bill. This computer, without a token, has none. A request a listed proxy
+//! let in without a token counts against the client address.
 //!
 //! - About 10 requests a second, with bursts of 20: beyond that, `429`.
-//! - One pick, one Help me decide and one AI test at a time, since each is
-//!   an AI call, and one look at the Codex CLI, which starts three of its
-//!   processes: a second while the first runs gets `429` with `Retry-After`.
+//! - One pick, one Help me decide, one AI test and one look at the Codex CLI
+//!   at a time. A second gets `429` with `Retry-After`.
 
 use axum::http::Method;
 use std::collections::{HashMap, HashSet};
@@ -95,8 +93,7 @@ impl Drop for Busy {
 }
 
 impl Limits {
-    /// Count one request for `token`. `Err` with how long until it may ask
-    /// again when it's over the rate.
+    /// Count one request for `token`.
     pub fn request(&self, token: Key) -> Result<(), Duration> {
         self.request_at(token, Instant::now())
     }

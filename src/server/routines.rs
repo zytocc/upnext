@@ -18,10 +18,8 @@ fn bad(e: anyhow::Error) -> ApiError {
     ApiError::bad(format!("{e:#}"))
 }
 
-/// A body it can't read (a day or a "who" it doesn't know, a number where a
-/// word goes, JSON that doesn't parse) is a routine it can't take, so it's
-/// the same 400 with the reason as JSON, not the extractor's 422 in plain
-/// text. A body that isn't sent as JSON keeps the extractor's 415.
+/// A body it can't read is a routine it can't take, so it's the same 400 with
+/// the reason as JSON, not the extractor's 422 in plain text.
 fn unreadable(e: JsonRejection) -> ApiError {
     let status = match e {
         JsonRejection::MissingJsonContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -34,7 +32,6 @@ fn not_found(id: i64) -> ApiError {
     ApiError::not_found(format!("no routine {id}"))
 }
 
-/// Every routine, and the one that fits now.
 #[utoipa::path(get, path = "/routines", tag = "taste", operation_id = "routines_list",
     description = "Your routines, in the order they were made, with `now`: the id of the one that fits the day and time of day \
         now (the narrowest when several do; the small hours count as the night before), or null.",
@@ -45,7 +42,6 @@ async fn list(State(state): State<AppState>, Me(me): Me) -> ApiResult<Routines> 
     Ok(Json(Routines { routines, now }))
 }
 
-/// Make a routine.
 #[utoipa::path(post, path = "/routines", tag = "taste", operation_id = "routines_create",
     description = "Make a routine: a name of its own (up to 40 characters), and any of days, times of day, who with, where, \
         what with, a length (15 to 720 minutes) and a note. At most 20.",
@@ -62,7 +58,6 @@ async fn create(
     Ok((StatusCode::CREATED, Json(state.db.add_routine(me, &body)?)))
 }
 
-/// Replace a routine.
 #[utoipa::path(put, path = "/routines/{id}", tag = "taste", operation_id = "routines_replace",
     description = "Replace a routine with the one sent, which is checked as a new one is. Lineups already picked for it keep the \
         routine as it was.",

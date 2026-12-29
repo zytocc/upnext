@@ -6,7 +6,7 @@ import { trackDrag, windowDrag } from '../lib/windowDrag'
 import { PageScrollbar } from './PageScrollbar'
 
 // What the window last said about itself, and how many top bars carry the
-// window's buttons right now. Shared by the frame and the bars.
+// window's buttons right now.
 let windowState: WindowState = { maximized: false, focused: true }
 let hosts = 0
 const listeners = new Set<() => void>()
@@ -26,13 +26,7 @@ function useFrame() {
   return useSyncExternalStore(subscribe, () => snapshot)
 }
 
-/** The desktop app's window frame (merged into the top
- *  bar). The app's own top bar carries minimize, maximize or restore,
- *  and close at its right end (`WindowControls`), and drags the window
- *  (`useWindowDrag` in lib/windowDrag.ts); this keeps the rest: the
- *  window's state, the resize edges and, on a page with no top bar (setup,
- *  pairing), a slim bar of its own with the buttons. Only in the app's frameless window; a browser shows
- *  nothing. While the window is full screen the buttons step aside. */
+/** The desktop app's window frame (merged into the top bar). */
 export function WindowFrame() {
   const os = frameOs()
   return os ? <Frame os={os} /> : null
@@ -92,8 +86,7 @@ function Frame({ os }: { os: FrameOs }) {
   )
 }
 
-/** Minimize, maximize or restore, and close, for the right end of a top bar.
- *  Nothing in a browser, or while the window is full screen. */
+/** Minimize, maximize or restore, and close, for the right end of a top bar. */
 export function WindowControls({ className }: { className?: string }) {
   return frameOs() ? <Hosted className={className} /> : null
 }
@@ -120,11 +113,9 @@ function Hosted({ className }: { className?: string }) {
     }
   }, [])
 
-  // The buttons float in a layer of their own over the room the bar keeps
-  // for them, above every panel, sheet, dialog and the tour, as the title
-  // bar did, so the window can always be moved off, minimized or closed.
-  // The room moves only when the window resizes or, in big screen's
-  // overscan, while the bar comes to stick.
+  // The buttons float in a layer of their own above every panel and dialog, so
+  // the window can always be moved, minimized or closed. The bar keeps room for
+  // them.
   const fullscreen = !!state.fullscreen
   useLayoutEffect(() => {
     const el = room.current
@@ -209,8 +200,7 @@ function WindowButton({ label, close = false, onClick, children }: { label: stri
   )
 }
 
-/** Where each edge sits, and the pointer it shows. The sides are a few
- *  pixels thick and the corners a little bigger, so they're easy to find. */
+/** Where each edge sits, and the pointer it shows. */
 const EDGES: Record<Edge, string> = {
   n: 'top-0 inset-x-2.5 h-1 cursor-ns-resize',
   s: 'bottom-0 inset-x-2.5 h-1 cursor-ns-resize',

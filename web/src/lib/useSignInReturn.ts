@@ -14,9 +14,8 @@ export interface SignInWords {
   gogErrors?: boolean
 }
 
-/** Back from Steam's sign-in (`?steam=ok`, or `?steam=error&reason=…`), or
- *  from GOG's through the bookmark (`?gog=…`): one toast, the parameters
- *  taken out of the address, and the settings read again. */
+/** Back from Steam's sign-in (`?steam=ok`, or `?steam=error&reason=…`), or from
+ * GOG's through the bookmark (`?gog=…`). */
 export function useSignInReturn(words: SignInWords) {
   const qc = useQueryClient()
   const toast = useToast()

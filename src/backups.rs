@@ -1,12 +1,8 @@
-//! The backups folder next to the database (`~/.local/share/upnext/backups`
-//! on Linux): what's in it and why each file was made, writing and
-//! trimming backups, the copy without keys, and the checks a file passes
-//! before it replaces the database. The jobs that restore and import are in
-//! `jobs::backup`; the swap itself is `Db::replace_with`.
-//!
-//! Why a backup was made is in its name (`Kind`). Notes live in
-//! `backups.json` in the folder, not in the database, because a restore
-//! replaces the database.
+//! The backups folder next to the database: writing and trimming backups, the
+//! copy without keys, and the checks a file passes before it replaces the
+//! database. A backup's name says why it was made (`Kind`). Notes live in
+//! `backups.json`, not in the database, because a restore replaces the
+//! database.
 
 use crate::db::{BASELINE_VERSION, Db, SCHEMA_VERSION};
 use anyhow::{Context, Result};
@@ -22,7 +18,6 @@ pub const KEEP_AUTOMATIC: usize = 5;
 const INDEX: &str = "backups.json";
 
 /// Files the folder holds for a moment (an upload, a copy being checked).
-/// They start with a dot, so the list leaves them out.
 pub const WORK_PREFIX: &str = ".work-";
 
 /// Why a backup was made, from its name.
@@ -33,9 +28,9 @@ pub enum Kind {
     /// The backup job's rotating copies (Jobs, "Back up the database";
     /// `upnext backup`), kept by the job's setting.
     Scheduled,
-    /// Backups, "Back up now", or `upnext backup --note`, and any file
-    /// UpNext didn't name, like the `upnext-pre-*` copies taken by hand
-    /// before there was a Backups section. Kept until deleted.
+    /// Backups, "Back up now", or `upnext backup --note`, and any file UpNext
+    /// didn't name, like the `upnext-pre-*` copies taken by hand before there
+    /// was a Backups section.
     Manual,
     /// Before the database was upgraded to a newer schema.
     Upgrade,
@@ -68,7 +63,7 @@ impl Kind {
     }
 
     /// Backups of this kind kept by `write`; None for the ones kept until
-    /// deleted. The scheduled ones keep the backup job's setting instead.
+    /// deleted.
     pub fn keep(self) -> Option<usize> {
         match self {
             Self::Upgrade | Self::Restore | Self::Import => Some(KEEP_AUTOMATIC),
@@ -120,7 +115,7 @@ pub struct Backup {
 pub struct New {
     pub kind: Kind,
     pub about: About,
-    /// This kind's backups kept; older ones are removed. None keeps them all.
+    /// This kind's backups kept; older ones are removed.
     pub keep: Option<usize>,
     /// The job writing it. Its row in the copy is marked done, since the
     /// copy exists only because it got that far; restored, it would
@@ -137,13 +132,8 @@ pub struct Made {
     pub removed: Vec<String>,
 }
 
-/// Write a backup of the database at `db` into `dir`, check it, and remove
-/// its kind's older backups beyond `new.keep`. `VACUUM INTO` on a connection
-/// of its own, so the server's stays free (a 40 MB database takes well under a second). The
-/// copy is written and checked under a work file's name and only then takes
-/// its own, so a backup that fails (a full disk) leaves nothing that looks
-/// like one; older ones go only after that. A second backup in the same
-/// second is `<stem>_2.db`, which sorts after the first.
+/// Write a backup of the database at `db` into `dir`, check it, and remove its
+/// kind's older backups beyond `new.keep`.
 pub fn write(db: &Path, dir: &Path, stem: &str, new: &New) -> Result<Made> {
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let name = (1..10)
@@ -199,7 +189,7 @@ fn write_checked(db: &Path, out: &Path, name: &str, job: Option<i64>) -> Result<
 }
 
 /// Back up the database before `Db::open` upgrades it from `from` to this
-/// build's schema. A failure stops the upgrade.
+/// build's schema.
 pub fn before_upgrade(db: &Path, from: i64) -> Result<Made> {
     let new = New {
         kind: Kind::Upgrade,
@@ -213,9 +203,8 @@ pub fn before_upgrade(db: &Path, from: i64) -> Result<Made> {
     Ok(made)
 }
 
-/// What sorts a kind's backups written in the same instant: the name after
-/// its prefix, without an upgrade's "v18-" (so v9's sort before v18's by
-/// time, not by text).
+/// What sorts a kind's backups written in the same instant: the name after its
+/// prefix, without an upgrade's "v18-".
 fn time_key(name: &str, kind: Kind) -> &str {
     let rest = name.strip_prefix(kind.prefix()).unwrap_or(name);
     match rest.split_once('-') {
@@ -224,14 +213,13 @@ fn time_key(name: &str, kind: Kind) -> &str {
     }
 }
 
-/// Remove a kind's backups beyond the newest `keep`, oldest first. Only
-/// files that are databases count, so a file a failed backup left behind
-/// (before backups were written under a work file's name) never pushes a
-/// good one out; it stays in the list, where it can be deleted.
+/// Remove a kind's backups beyond the newest `keep`, oldest first. Only files
+/// that are databases count, so a file a failed backup left behind never pushes
+/// a good one out.
 fn remove_old(dir: &Path, kind: Kind, keep: usize) -> Result<Vec<String>> {
-    // Newest first by when each was written, as the list orders them. A
-    // name carries the local time, which the autumn's clock change or a new
-    // time zone can move back, so it only breaks a tie (B-CORE-7).
+    // Newest first by when each was written, as the list orders them. A name
+    // carries the local time, which the autumn's clock change or a new time
+    // zone can move back, so it only breaks a tie.
     let written = |n: &str| std::fs::metadata(dir.join(n)).and_then(|m| m.modified()).ok();
     let mut ours: Vec<(Option<std::time::SystemTime>, String)> = names(dir)?
         .into_iter()
@@ -339,8 +327,8 @@ fn annotate(dir: &Path, name: &str, about: About) -> Result<()> {
     write_index(dir, &index)
 }
 
-/// The schema version in a database file's header, read without opening it
-/// (so nothing is written next to it). None when it isn't a SQLite database.
+/// The schema version in a database file's header, read without opening it (so
+/// nothing is written next to it).
 pub fn header_version(path: &Path) -> Option<i64> {
     use std::io::Read;
     let mut head = [0u8; 64];
@@ -363,10 +351,9 @@ pub fn check_header(path: &Path) -> Result<i64, Refused> {
             "that database is from a newer UpNext (schema v{version}); this one reads up to v{SCHEMA_VERSION}, so update UpNext first"
         )));
     }
-    // 0 is a SQLite database UpNext never wrote to, or one with a library
-    // from before UpNext numbered its schema, which is refused here like the
-    // other old ones rather than in the restore job. `stage` says what any
-    // other file holds.
+    // 0 is a SQLite database UpNext never wrote to, or one with a library from
+    // before UpNext numbered its schema, which is refused here like the other
+    // old ones rather than in the restore job.
     if (version > 0 && version < BASELINE_VERSION) || (version == 0 && holds_library(path)) {
         return Err(Refused(format!("that database {}", crate::db::too_old(version))));
     }
@@ -381,7 +368,7 @@ fn holds_library(path: &Path) -> bool {
 }
 
 /// A checked copy of a backup or an upload, in the backups folder, ready to
-/// replace the database. The file goes when this does.
+/// replace the database.
 #[derive(Debug)]
 pub struct Staged {
     pub path: PathBuf,
@@ -432,10 +419,8 @@ pub fn clean_work_files(dir: &Path) {
     }
 }
 
-/// Copy `source` into the backups folder and check the copy: a database
-/// this build can read, not damaged, with UpNext's own tables. The copy is
-/// made with `VACUUM INTO`, so whatever `source` was (a file with a
-/// write-ahead log, an upload), the copy is one plain file.
+/// Copy `source` into the backups folder and check the copy: a database this
+/// build can read, not damaged, with UpNext's own tables.
 pub fn stage(source: &Path, dir: &Path) -> Result<Staged> {
     let schema = check_header(source)?;
     let path = work_path(dir)?;
@@ -468,11 +453,7 @@ fn keyless_settings() -> Vec<&'static str> {
     crate::config::secret_keys().chain(["steam_id"]).chain(crate::config::path_keys()).chain(HOUSEHOLD_ADDRESSES).collect()
 }
 
-/// Settings that name the household's own computers and services: its
-/// address from outside, the computer's name on the network, its proxies,
-/// its identity provider and the groups it signs people in by, its own
-/// backlog verdicts service and its own AI server. A copy without keys may
-/// go to someone else.
+/// Settings that name the household's own computers and services.
 const HOUSEHOLD_ADDRESSES: [&str; 9] = [
     "public_url",
     "network_name",
@@ -536,10 +517,7 @@ impl Keys {
     }
 }
 
-/// Bring a staged copy up to this build: upgrade its schema, keep this
-/// install's keys and sign-ins where it has none (a copy without keys, or
-/// a backup from before a key was set), and put this install's API tokens
-/// in place of its own.
+/// Bring a staged copy up to this build.
 pub fn prepare(staged: &Staged, keys: &Keys) -> Result<Kept> {
     let c = Connection::open(&staged.path)?;
     Db::upgrade(&c).context("upgrading it to this build's schema")?;
@@ -572,14 +550,7 @@ pub fn prepare(staged: &Staged, keys: &Keys) -> Result<Kept> {
     Ok(Kept { settings: kept, tokens: keys.tokens.len(), copy_tokens })
 }
 
-/// Leave out of a copy what a download without keys mustn't carry: the API
-/// keys and secrets, the Steam sign-in, the Steam profile (persona name
-/// and avatar), the players' names, PINs and identity provider accounts,
-/// the API tokens' hashes, the connections' secrets, which hold the GOG
-/// and Epic sign-ins, the store accounts' names and ids, and every setting
-/// that names a file or folder or the household's own addresses, and every
-/// job's log line, result and error and every AI call's error
-/// (`strip_messages`).
+/// Leave out of a copy what a download without keys mustn't carry.
 pub fn strip_keys(c: &Connection) -> Result<()> {
     for key in keyless_settings() {
         c.execute("DELETE FROM settings WHERE key=?1", [key])?;
@@ -607,9 +578,9 @@ pub fn strip_keys(c: &Connection) -> Result<()> {
 /// What a copy without keys says in place of an error or a job's result.
 const LEFT_OUT: &str = "(left out of a copy without keys)";
 
-/// Jobs' log lines, results and errors and AI calls' errors are free text that can name the
-/// computer's folders and the household's own hosts, so a copy without keys
-/// leaves them out. A failed job or AI call still reads as failed.
+/// Jobs' log lines, results and errors and AI calls' errors are free text that
+/// can name the computer's folders and the household's own hosts, so a copy
+/// without keys leaves them out.
 fn strip_messages(c: &Connection) -> Result<()> {
     if has_table(c, "jobs")? {
         c.execute(
@@ -635,9 +606,8 @@ fn strip_messages(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Write a copy of the database at `source` without keys and sign-ins to
-/// `out`, which must not exist. `source` is only read, so it may be the
-/// live database while the server runs, and it is never upgraded.
+/// Write a copy of the database at `source` without keys and sign-ins to `out`,
+/// which must not exist. `source` is only read, so it may be the live database.
 pub fn keyless_copy(source: &Path, out: &Path) -> Result<()> {
     let c =
         Connection::open_with_flags(source, OpenFlags::SQLITE_OPEN_READ_ONLY).with_context(|| format!("opening {}", source.display()))?;
@@ -847,8 +817,6 @@ mod tests {
         assert_eq!(exported.meta_get("profile").unwrap(), None);
     }
 
-    /// An upgraded library named player 1 after the Steam persona:
-    /// a copy without keys carries no player's name.
     #[test]
     fn a_copy_without_keys_names_no_player() {
         let dir = tempfile::tempdir().unwrap();
@@ -872,12 +840,6 @@ mod tests {
         assert_eq!(names, [("Player 1".to_string(), false), ("Player 2".to_string(), false)]);
     }
 
-    /// B-CORE-2 (code health review 2026-10-11): the copy "without keys and
-    /// sign-ins", which Settings' export, a backup's download and `upnext
-    /// export` make to share, kept each player's identity provider account
-    /// (often an email address), the files and folders on each connection
-    /// (a Heroic folder in someone's home folder) and the household's own
-    /// addresses. Restored here, this install's own come back.
     #[test]
     fn a_copy_without_keys_has_no_identity_accounts_paths_or_addresses() {
         let dir = tempfile::tempdir().unwrap();
@@ -936,9 +898,6 @@ mod tests {
         }
     }
 
-    /// The settings naming the household's own services, and every job's
-    /// log line, result and error and every AI call's error, which can name folders and hosts, are left
-    /// out too. Restored here, this install's settings come back.
     #[test]
     fn a_copy_without_keys_leaves_out_messages_and_the_households_services() {
         let dir = tempfile::tempdir().unwrap();
@@ -987,9 +946,7 @@ mod tests {
         }
     }
 
-    /// The GOG and Epic sign-ins were files a restore never touched; now in
-    /// the database, this install's are kept for each player the copy has
-    /// who isn't signed in there, and a copy's own sign-in stays its own.
+    /// The GOG and Epic sign-ins were files a restore never touched.
     #[test]
     fn a_restore_keeps_this_installs_sign_ins_where_the_copy_has_none() {
         use crate::signin::{DbSignIn, SignInStore};
@@ -1069,9 +1026,6 @@ mod tests {
         assert_eq!(run(&live, "sync", "after", true), 7, "new jobs come after every kept one");
     }
 
-    /// The bookmarks dragged on this install and its player cookies keep
-    /// working after a restore, and another install's copy brings none of
-    /// its own (L10).
     #[test]
     fn a_restore_keeps_this_installs_own_secrets() {
         let dir = tempfile::tempdir().unwrap();
@@ -1153,10 +1107,6 @@ mod tests {
         std::fs::write(path, bytes).unwrap();
     }
 
-    /// Rotation keeps the backups written last, whatever their names say:
-    /// in the hour the clocks go back, or after a move to a time zone to the
-    /// west, a new backup's local-time name sorts before an older one's, and
-    /// the new one was removed (B-CORE-7).
     #[test]
     fn rotation_keeps_the_newest_backup_when_the_clock_went_back() {
         let dir = tempfile::tempdir().unwrap();

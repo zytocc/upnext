@@ -1,8 +1,6 @@
-// A page open across an upgrade (code health B-WEB-1): its pages load the
-// first time they're opened, by the names of the build that served it, and
-// the new build has other names, so the server answers 404. Loading the page
-// again brings the new build. Once: if the script is still missing after
-// that, the error boundary says so instead of reloading in a loop.
+// A page open across an upgrade: its pages load the first time they're opened,
+// by the names of the build that served it, and the new build has other names,
+// so the server answers 404.
 
 /** When this page last reloaded itself, in this tab. */
 const KEY = 'upnext.reloaded-for-update'
@@ -23,8 +21,8 @@ export function scriptMissing(error: unknown): boolean {
   return /dynamically imported module|Importing a module script failed|Unable to preload CSS|Failed to load module script/i.test(text)
 }
 
-/** Load the page again, unless it did so for the same reason less than a
- *  minute ago or can't remember whether it did. True when it reloads. */
+/** Load the page again, unless it did so for the same reason less than a minute
+ * ago or can't remember whether it did. */
 export function reloadOnce(now = Date.now()): boolean {
   if (underway) return true
   try {

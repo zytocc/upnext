@@ -9,9 +9,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 impl Db {
-    /// Rate a pick of a lineup, or take its rating back (None). A reason
-    /// only goes with Not a fit. Returns false when the lineup has no such
-    /// pick, spares and picks taken off included.
+    /// Rate a pick of a lineup, or take its rating back (None).
     pub fn set_pick_rating(&self, batch_id: &str, title_id: i64, rating: Option<(PickVerdict, Option<MissReason>)>) -> Result<bool> {
         self.with(|c| {
             let found: i64 =
@@ -36,7 +34,6 @@ impl Db {
         })
     }
 
-    /// Rate a game 1 to 5 stars, or clear its rating (None).
     pub fn set_game_rating(&self, p: PlayerId, title_id: i64, stars: Option<u8>) -> Result<()> {
         self.with(|c| {
             match stars {
@@ -82,7 +79,7 @@ impl Db {
     }
 
     /// Forget every rating you gave a game; ratings of picks stay, with your
-    /// reactions. Returns how many went.
+    /// reactions.
     pub fn delete_game_ratings(&self, p: PlayerId) -> Result<usize> {
         self.with(|c| Ok(c.execute("DELETE FROM game_ratings WHERE player_id=?1", params![p])?))
     }

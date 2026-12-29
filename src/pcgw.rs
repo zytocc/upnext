@@ -1,6 +1,5 @@
 //! PCGamingWiki: genres, themes, perspectives, pacing, modes, art styles and
-//! series from a game's infobox taxonomy. No key. The page comes from
-//! Wikidata, the Steam-appid redirect, or an exact title search.
+//! series from a game's infobox taxonomy.
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use anyhow::{Context, Result};
@@ -227,7 +226,6 @@ mod tests {
         assert_eq!(urlencoding_decode("Hades_II%3A_Early"), "Hades II: Early");
     }
 
-    /// A job asked to stop doesn't send the request its throttle was holding.
     #[tokio::test]
     async fn a_stop_sends_nothing() {
         let server = wiremock::MockServer::start().await;

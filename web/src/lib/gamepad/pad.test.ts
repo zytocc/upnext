@@ -117,9 +117,7 @@ describe('PadReader', () => {
   })
 
   it('never reads a trigger the browser put on a stick axis as the stick held up', () => {
-    // WebKitGTK with Microsoft's wireless adapter on Linux: RT moves the left
-    // stick's vertical axis from -1, let go, to 1, pulled, and the axis
-    // rests at -1 once it has been pulled.
+    // WebKitGTK with Microsoft's wireless adapter on Linux.
     const r = new PadReader()
     const p = pad()
     let t = 0

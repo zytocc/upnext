@@ -43,7 +43,7 @@ export function useGog(more: More<GogStatus, typeof keys.gog> = {}) {
   return useQuery({ queryKey: keys.gog, queryFn: api.gog, staleTime: 60_000, ...more })
 }
 
-/** The job running and the last ones. Each caller polls as often as it shows them. */
+/** The job running and the last ones. */
 export function useJobs(more: More<JobsResponse, typeof keys.jobs> = {}) {
   return useQuery({ queryKey: keys.jobs, queryFn: () => api.jobs(), ...more })
 }

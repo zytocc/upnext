@@ -126,7 +126,7 @@ export function useLibraryParams(linuxActive: boolean) {
   const q = useDebounced((params.get('q') ?? '').trim(), 250)
   const viewParam = params.get('view')
 
-  /** Write some params (null/'' removes). Each change is a history entry, so Back undoes it. */
+  /** Write some params (null/'' removes). */
   const update = useCallback(
     (patch: Record<string, string | null>) => {
       setParams((cur) => {

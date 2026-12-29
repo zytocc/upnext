@@ -86,8 +86,7 @@ pub struct Ranked {
 
 /// The top of the ranking: `input.count` picks, then `input.spares` spares,
 /// each one that `screen` lets in (one game per series, the second-chance
-/// limit). `said` steers it away from games like the ones turned down;
-/// `input.seed` varies the jitter, so lineups differ.
+/// limit).
 pub fn lineup(input: &PromptInput, said: &[Said], mut screen: Screen) -> Ranked {
     let steer: Vec<(Steer, &Said)> = said.iter().map(|s| (read(&s.reason), s)).collect();
     let mut request = vec![input.request.trim()];
@@ -119,9 +118,7 @@ pub fn lineup(input: &PromptInput, said: &[Said], mut screen: Screen) -> Ranked 
     scored.sort_by(|a, b| b.1.total.partial_cmp(&a.1.total).unwrap_or(std::cmp::Ordering::Equal));
 
     // A vague request's last pick is a change of pace, outside your lane,
-    // unless an earlier pick already is one. Games passed over for that
-    // slot become spares.
-    // A discovery mode is already a change of pace.
+    // unless an earlier pick already is one.
     let pace = input.profile.filter(|p| input.lens.is_none() && p.wants_change_of_pace(input.request, input.count));
     // A discovery mode's games start their reason with what they are to it.
     let reason = |g: &GameView, s: &Scored| {
@@ -256,9 +253,7 @@ fn budget_said(hours: f64, ranking: &Ranking) -> String {
     }
 }
 
-/// Why a game is in the lineup, from what counted for it: "94% of 12k
-/// Steam reviews positive · 4h main story, about 2 sittings of 2 hours ·
-/// relaxed pace, as asked". A game put down starts with why it stopped.
+/// Why a game is in the lineup, from what counted for it.
 fn reason(g: &GameView, s: &Scored, ranking: &Ranking, sampled_minutes: i64) -> String {
     let mut parts: Vec<String> = vec![];
     if matches!(g.offer(), Some(Offer::Shelved | Offer::SecondChance))

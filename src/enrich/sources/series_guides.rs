@@ -1,5 +1,5 @@
 //! AI series guides (where to start, play order, spin-offs) for series whose
-//! owned games changed or that have none. Off unless asked for: it uses the LLM.
+//! owned games changed or that have none.
 
 use super::{Opt, Pass};
 use crate::db::{AiKind, Failure};

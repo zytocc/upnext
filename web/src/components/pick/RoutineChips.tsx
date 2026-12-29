@@ -4,8 +4,8 @@ import { api } from '../../api'
 import { cx } from '../../lib/format'
 import { ROUTINES_KEY, chosenRoutine, routineSummary, type RoutineChoice } from '../../lib/routines'
 
-/** Under the request on the Pick page: the routines from the Profile as
- *  chips, the one that fits now chosen until another is. Hidden with none. */
+/** Under the request on the Pick page: the routines from the Profile as chips,
+ * the one that fits now chosen until another is. */
 export function RoutineChips({ choice, onChoose }: { choice: RoutineChoice; onChoose: (c: RoutineChoice) => void }) {
   const q = useQuery({ queryKey: ROUTINES_KEY, queryFn: api.routines, staleTime: 60_000 })
   const routines = q.data?.routines ?? []

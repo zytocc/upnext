@@ -1,6 +1,5 @@
-//! What the AI uses: every call is recorded with its tokens (`call`), and
-//! the estimates for each AI feature on this library are made from those
-//! records, or from rates measured by hand until there are enough of them.
+//! What the AI uses: every call's tokens (`call`), and the estimates made from
+//! them, or from rates measured by hand until there are enough.
 
 use crate::config::Config;
 use crate::db::{AiCall, AiKind, AiTotals, AiUsageRow, Db};
@@ -59,8 +58,8 @@ impl Purpose {
 }
 
 /// Make one AI call and record it in `ai_calls`, with its tokens, whether it
-/// worked or not; inside a job, with the job's id. Every AI call goes
-/// through here. A failure to record is logged, never the call's failure.
+/// worked or not; inside a job, with the job's id. A failure to record is
+/// logged, never the call's failure.
 pub async fn call(db: &Db, llm: &dyn LlmBackend, purpose: &Purpose, req: LlmRequest) -> Result<LlmResponse, LlmError> {
     let requested = req.model.clone();
     let meter = llm.plan_meter();
@@ -144,19 +143,12 @@ struct BuiltIn {
     input: u64,
     output: u64,
     items_per_call: f64,
-    /// Through the Claude CLI or the API. A local model's speed is unknown
-    /// until it has made a few calls.
+    /// Through the Claude CLI or the API.
     seconds_per_call: f64,
 }
 
-/// Measured on 2026-09-30 with Sonnet 5.5 through the Claude CLI on a copy
-/// of a library of about 2,000 titles: 3 picks, 3 Help me
-/// decides, 24 random titles' summaries in 4 calls and 16 series guides in 2.
-/// Picks again on 2026-10-01, once they ranked six
-/// spares after three picks: a pick and a call for new spares, about 360
-/// more tokens out than without spares, and three "It's too ___" calls
-/// (3.4k to 6.7k tokens in: the Claude CLI read 3.1k of its own from its
-/// cache on one; 336 to 792 out for an answer of a few ids).
+/// Measured on 2026-09-30 with Sonnet 5.5 through the Claude CLI on a copy of a
+/// library of about 2,000 titles.
 const BUILT_IN: [BuiltIn; 7] = [
     BuiltIn { kind: AiKind::Pick, input: 29_700, output: 660, items_per_call: 1.0, seconds_per_call: 5.9 },
     BuiltIn { kind: AiKind::Decide, input: 1_500, output: 235, items_per_call: 1.0, seconds_per_call: 3.3 },
@@ -167,26 +159,16 @@ const BUILT_IN: [BuiltIn; 7] = [
     HIDDEN_GEMS,
 ];
 
-/// Second Chance's "Now", per game: three runs over a copy of the same
-/// library on 2026-10-02, 15 or 16 games in 4 calls
-/// each, 44k to 48k tokens in and 2.4k to 2.9k out, 6 to 7.5 s a call.
+/// Second Chance's "Now", per game.
 const SECOND_CHANCES: BuiltIn =
     BuiltIn { kind: AiKind::SecondChances, input: 3_000, output: 170, items_per_call: 4.0, seconds_per_call: 6.6 };
 
-/// Hidden gems, per game: not measured yet. The discovery plan's guess for its pool of
-/// about 80 games was 15k tokens in, so about 190 a game with the rules
-/// shared by 40; about 45 tokens out a game (three ratings and a line).
+/// Hidden gems, per game: not measured yet.
 const HIDDEN_GEMS: BuiltIn =
     BuiltIn { kind: AiKind::HiddenGems, input: 200, output: 45, items_per_call: gems::BATCH as f64, seconds_per_call: 30.0 };
 
-/// The same through the Codex CLI, with GPT-6-Luna at Codex's default
-/// effort, on 2026-10-01 on a copy of the same library:
-/// 8 picks, 3 Help me decides, the same 24 titles' summaries in 4 calls and
-/// 16 series guides in 2. Codex adds about 3.2k tokens of its own to every
-/// call, and its tokenizer isn't Claude's. Not measured since picks rank
-/// spares: a pick's output is scaled from three reasons to nine, and
-/// "It's too ___" is about 2.5k of UpNext's own tokens plus Codex's, with
-/// half the Claude CLI's output, as Help me decide has.
+/// The same through the Codex CLI, with GPT-6-Luna at Codex's default effort,
+/// on 2026-10-01 on a copy of the same library.
 const CODEX_BUILT_IN: [BuiltIn; 7] = [
     BuiltIn { kind: AiKind::Pick, input: 20_860, output: 555, items_per_call: 1.0, seconds_per_call: 7.9 },
     BuiltIn { kind: AiKind::Decide, input: 3_720, output: 120, items_per_call: 1.0, seconds_per_call: 6.3 },
@@ -200,8 +182,8 @@ const CODEX_BUILT_IN: [BuiltIn; 7] = [
 ];
 
 /// GPT-6-Luna with an OpenAI key, worked out from `CODEX_BUILT_IN` on
-/// 2026-10-01 without Codex's 3,226 tokens of its own a call, as
-/// no call has been made with a key yet. The times are Codex's.
+/// 2026-10-01 without Codex's 3,226 tokens of its own a call, as no call has
+/// been made with a key yet.
 const OPENAI_KEY_BUILT_IN: [BuiltIn; 7] = [
     BuiltIn { kind: AiKind::Pick, input: 17_630, output: 555, items_per_call: 1.0, seconds_per_call: 7.9 },
     BuiltIn { kind: AiKind::Decide, input: 500, output: 120, items_per_call: 1.0, seconds_per_call: 6.3 },
@@ -286,11 +268,9 @@ pub struct Estimates {
     pub features: Vec<FeatureEstimate>,
 }
 
-/// Each kind's rate for `backend`: this install's calls through it when
-/// there are enough, else the built-in one. Backends count tokens
-/// differently (the Codex CLI adds about 3.2k of its own to every call, a
-/// local model has its own tokenizer), so one backend's calls never stand
-/// in for another's.
+/// Each kind's rate for `backend`: this install's calls through it when there
+/// are enough, else the built-in one. Backends count tokens differently, so one
+/// backend's calls never stand in for another's.
 fn rates(history: &[(AiKind, String, AiTotals)], backend: &str) -> Vec<(AiKind, Rate)> {
     let built_in: &[BuiltIn] = match backend {
         "codex-cli" => &CODEX_BUILT_IN,
@@ -366,9 +346,8 @@ fn new_titles_a_month(first_seen: &[i64], now: i64) -> (f64, Basis) {
     (new as f64 * 30.0 / days, Basis::History)
 }
 
-/// Whether a kind of work goes to the summaries' backend: what is
-/// written with `Config::summary_model`. Series guides reason like picks
-/// do, so they stay with the picks' backend.
+/// Whether a kind of work goes to the summaries' backend: what is written with
+/// `Config::summary_model`.
 pub fn summary_kind(kind: AiKind) -> bool {
     matches!(kind, AiKind::ReviewSummaries | AiKind::SecondChances | AiKind::HiddenGems)
 }
@@ -778,8 +757,6 @@ mod tests {
         );
     }
 
-    /// The Codex CLI has its own built-in rates, and Claude's calls don't
-    /// stand in for its own.
     #[test]
     fn codex_rates_are_its_own() {
         let history = vec![(AiKind::Pick, "claude-cli".to_string(), totals(5, 146_000, 1_500, 0, 20_000))];

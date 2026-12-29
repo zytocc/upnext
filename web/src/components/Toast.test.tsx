@@ -22,7 +22,7 @@ function show(t: Omit<ToastItem, 'id'>) {
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
-describe('toasts (B-WEB-8)', () => {
+describe('toasts', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 

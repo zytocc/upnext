@@ -1,7 +1,5 @@
-//! Players, their store connections and accounts, and their AI accounts as
-//! the API manages them: who sees what, who may change
-//! it, PINs, and removing a player. `players.rs` holds the types and the
-//! rules for what a player sees; this file holds the changes.
+//! Players, their store connections and accounts, and their AI accounts as the
+//! API manages them.
 
 use super::players::{
     AI_KEYS, AI_SECRET_KEYS, COLOURS, CONNECTION_KEYS, LIBRARY_AI, Player, PlayerId, Sharing, ai_offered, first_ai_account, json_map,
@@ -18,10 +16,8 @@ use std::collections::HashMap;
 /// gets: the lowest id when unset.
 pub const DEFAULT_PLAYER: &str = "default_player";
 
-/// The kinds of connection a player can add ("What an account
-/// is"): a Steam account, a GOG or Epic sign-in, a Heroic folder, a Galaxy
-/// database. EA, Ubisoft and games added by hand come with the player's
-/// first connection of their kind.
+/// The kinds of connection a player can add ("What an account is"): a Steam
+/// account, a GOG or Epic sign-in, a Heroic folder, a Galaxy database.
 pub const CONNECTION_KINDS: &[&str] = &["steam", "gog", "epic", "heroic", "galaxy"];
 
 /// A PIN: four to eight digits.
@@ -38,17 +34,13 @@ fn pin_hash(pin: &str) -> Result<String> {
     Ok(hash.map_err(|e| anyhow::anyhow!("hashing a PIN: {e}"))?.to_string())
 }
 
-/// Whether `pin` is the one `hash` was made from. A hash that doesn't parse
-/// matches nothing.
+/// Whether `pin` is the one `hash` was made from.
 fn pin_matches(hash: &str, pin: &str) -> bool {
     use argon2::password_hash::PasswordVerifier;
     argon2::Argon2::default().verify_password(pin.as_bytes(), hash).is_ok()
 }
 
-/// What a player's settings are read from (`Config::with_db_for`): every
-/// stored value as they read it, the AI account those AI values are from,
-/// and whether that is the first AI account, the one the environment's AI
-/// settings and this computer's signed-in CLIs belong to.
+/// What a player's settings are read from (`Config::with_db_for`).
 #[derive(Debug, Clone, Default)]
 pub struct SettingsView {
     pub stored: HashMap<String, String>,
@@ -194,12 +186,10 @@ type AiAccountRow = (i64, i64, Option<String>, String, Option<String>, String);
 impl Db {
     // -- players --------------------------------------------------------------
 
-    /// One player.
     pub fn player(&self, p: PlayerId) -> Result<Option<Player>> {
         self.with(|c| Ok(c.query_row(&format!("SELECT {PLAYER_COLUMNS} FROM players WHERE id=?1"), params![p], player_row).optional()?))
     }
 
-    /// A player by id or by name, as the command line names them.
     pub fn find_player(&self, name_or_id: &str) -> Result<Option<Player>> {
         let wanted = name_or_id.trim();
         let players = self.players()?;
@@ -230,7 +220,6 @@ impl Db {
         })
     }
 
-    /// Make `p` the default player.
     pub fn set_default_player(&self, p: PlayerId) -> Result<()> {
         self.with(|c| {
             c.execute(
@@ -292,11 +281,8 @@ impl Db {
         Ok(hash.is_some_and(|h| pin_matches(&h, pin)))
     }
 
-    /// Remove a player: their own rows, their connections with their
-    /// accounts and copies, their AI accounts, and the tokens bound to them.
-    /// The last player can't be removed. Titles left with no copy stay as
-    /// a sync leaves a removed game's title, out of every library. The
-    /// caller takes the backup.
+    /// Remove a player: their own rows, their connections with their accounts
+    /// and copies, their AI accounts, and the tokens bound to them.
     pub fn remove_player(&self, p: PlayerId) -> Result<()> {
         self.with(|c| {
             let n: i64 = c.query_row("SELECT COUNT(*) FROM players", [], |r| r.get(0))?;
@@ -324,7 +310,7 @@ impl Db {
             if library.is_some() && library_ai_account(&tx)?.is_none() {
                 tx.execute("DELETE FROM settings WHERE key=?1", params![LIBRARY_AI])?;
             }
-            // Their own rows. A lineup's picks, feedback and ratings follow it.
+            // Their own rows.
             for sql in [
                 "DELETE FROM pick_feedback WHERE batch_id IN (SELECT id FROM pick_batches WHERE player_id=?1)",
                 "DELETE FROM pick_ratings WHERE batch_id IN (SELECT id FROM pick_batches WHERE player_id=?1)",
@@ -377,7 +363,6 @@ impl Db {
 
     // -- settings, as Config reads them -----------------------------------------
 
-    /// What player `p`'s settings are read from.
     pub fn settings_view(&self, p: PlayerId) -> Result<SettingsView> {
         self.with(|c| {
             let ai = super::players::ai_account_in_use(c, p)?;
@@ -385,9 +370,7 @@ impl Db {
         })
     }
 
-    /// What the library's own work reads: player 1's settings, whose first
-    /// connections this computer's folders and sign-ins are, with the
-    /// library's AI account in place of theirs.
+    /// What the library's own work reads.
     pub fn library_settings_view(&self) -> Result<SettingsView> {
         let p = PlayerId::FIRST;
         self.with(|c| {
@@ -471,7 +454,6 @@ impl Db {
         })
     }
 
-    /// Every connection `p` owns.
     pub fn connections_of(&self, p: PlayerId) -> Result<Vec<StoreConnection>> {
         self.with(|c| {
             let mut st = c.prepare(
@@ -517,9 +499,8 @@ impl Db {
         })
     }
 
-    /// Add a connection for `p` with `settings` (the keys
-    /// [`CONNECTION_KEYS`] gives its kind). A Steam account starts with its
-    /// own empty library; the next sync fills it.
+    /// Add a connection for `p` with `settings` (the keys [`CONNECTION_KEYS`]
+    /// gives its kind).
     pub fn add_connection(&self, p: PlayerId, kind: &str, settings: &Map<String, Value>) -> Result<i64> {
         if !CONNECTION_KINDS.contains(&kind) {
             bail!("a connection is one of {}", CONNECTION_KINDS.join(", "));
@@ -580,7 +561,6 @@ impl Db {
         })
     }
 
-    /// Rename a store account.
     pub fn rename_account(&self, account: i64, name: &str) -> Result<()> {
         let name = super::clean_name(name);
         if name.is_empty() || name.chars().count() > 60 {
@@ -592,9 +572,8 @@ impl Db {
         })
     }
 
-    /// The owner's part of another player's place in an account: whether
-    /// it is offered to them (for chosen sharing) and whether they play on
-    /// it. Their own switch is kept.
+    /// The owner's part of another player's place in an account: whether it is
+    /// offered to them (for chosen sharing) and whether they play on it.
     pub fn set_account_offer(&self, account: i64, p: PlayerId, offered: Option<bool>, plays_on: Option<bool>) -> Result<()> {
         self.with(|c| {
             c.execute("INSERT OR IGNORE INTO store_account_players(account_id, player_id) VALUES (?1, ?2)", params![account, p])?;
@@ -609,7 +588,7 @@ impl Db {
     }
 
     /// A player's own switch for an account offered to them ("Use these
-    /// games"). Refused for one that isn't offered to them.
+    /// games").
     pub fn set_account_use(&self, account: i64, p: PlayerId, uses: bool) -> Result<()> {
         self.with(|c| {
             if !account_offered(c, p, account)? {
@@ -684,9 +663,8 @@ impl Db {
         self.with(|c| Ok(c.query_row("SELECT owner_id FROM ai_accounts WHERE id=?1", params![id], |r| r.get(0)).optional()?.map(PlayerId)))
     }
 
-    /// Add an AI account for `p` with a backend (or none, for the built-in
-    /// one) and settings, and keys from `secrets`. It isn't used by anyone
-    /// until chosen, but a player with no AI account starts using it.
+    /// Add an AI account for `p` with a backend (or none, for the built-in one)
+    /// and settings, and keys from `secrets`.
     pub fn add_ai_account(
         &self,
         p: PlayerId,
@@ -732,8 +710,7 @@ impl Db {
         })
     }
 
-    /// Remove an AI account. Whoever used it has none until they choose
-    /// another; the library's AI work stops until its owner offers one.
+    /// Remove an AI account.
     pub fn remove_ai_account(&self, id: i64) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -809,9 +786,8 @@ fn connection_settings(kind: &str, settings: &Map<String, Value>) -> Result<Map<
     Ok(out)
 }
 
-/// Remove connection `id`, its accounts, their copies with what points at
-/// them, and other players' parts in them. Foreign keys are checked at the
-/// caller's commit.
+/// Remove connection `id`, its accounts, their copies with what points at them,
+/// and other players' parts in them.
 fn remove_connection_in(c: &Connection, id: i64) -> Result<()> {
     let accounts = "SELECT id FROM store_accounts WHERE connection_id=?1";
     let copies = format!("SELECT id FROM games WHERE account_id IN ({accounts})");

@@ -17,14 +17,8 @@ pub struct Dirs {
 
 impl Dirs {
     /// The platform's folders for UpNext (`directories`; on Linux the XDG
-    /// ones: `~/.local/share/upnext`, `~/.config/upnext`, `~/.cache/upnext`).
-    /// On Windows all three are under `%LOCALAPPDATA%\upnext` (`data`,
-    /// `config`, `cache`): the local folders, not the roaming ones, so a
-    /// roaming profile doesn't copy the database from PC to PC. Elsewhere the
-    /// local folders are the usual ones.
-    /// The Microsoft Store's copy uses `%LOCALAPPDATA%\upnext-store`
-    /// instead (`msix`).
-    /// Without a home folder, `data`, `.` and `cache` under the current one.
+    /// ones). On Windows all three are under `%LOCALAPPDATA%\upnext`, so a
+    /// roaming profile doesn't copy the database from PC to PC.
     pub fn standard() -> Self {
         if let Some(package) = crate::msix::get() {
             return Self::under(&package.home);
@@ -43,13 +37,9 @@ impl Dirs {
 
 /// Where loading reads the variables from, and adds a `.env` file's to.
 enum Env {
-    /// The process's environment. A `.env` file's variables are added to it,
-    /// so the code that reads one later (`UPNEXT_PLAYER`, `CODEX_HOME`) and
-    /// the programs UpNext starts see them too.
+    /// The process's environment.
     Process,
-    /// A map of its own, for tests. Every test running at the same time
-    /// shares the process's environment, so a test that added its `.env`
-    /// file's variables to it changed what the others read.
+    /// A map of its own, for tests.
     #[cfg(test)]
     Vars(std::collections::HashMap<String, String>),
 }
@@ -89,12 +79,9 @@ impl Env {
     }
 }
 
-/// The user name from the environment (`USER`, `LOGNAME`, or Windows'
-/// `USERNAME`) as a player's name: one in lower case gets a capital, and
-/// one nobody would call themselves is left out (root, the service and
-/// system accounts, Windows' `NAME$` machine accounts, and the shared
-/// logins that devices and images come with, such as the Steam Deck's
-/// `deck`). None in a container, whose user is the image's.
+/// The user name from the environment as a player's name, with a capital. None
+/// for root, service and shared accounts, or in a container, whose user is the
+/// image's.
 fn login_name(container: bool, var: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     const NOT_A_NAME: [&str; 17] = [
         "root",
@@ -143,10 +130,8 @@ fn default_galaxy_db() -> Option<PathBuf> {
 }
 
 impl Config {
-    /// Every setting at its built-in default, with the paths in the
-    /// platform's standard folders. Reads no file, and no environment
-    /// variable but `HOME` and the XDG ones; tests start from this and move the
-    /// paths into a temporary folder (`testutil::offline_config`).
+    /// Every setting at its built-in default, with the paths in the platform's
+    /// standard folders.
     pub fn built_in() -> Self {
         Self::built_in_at(Dirs::standard())
     }
@@ -164,10 +149,8 @@ impl Config {
         c
     }
 
-    /// The built-in defaults, then `.env` and the environment. The `.env`
-    /// read is the one in the config dir; debug builds read `./.env` first
-    /// (it wins), so a checkout can keep its own. An installed UpNext never
-    /// reads the `.env` of whatever folder it was started from.
+    /// The built-in defaults, then `.env` and the environment. An installed
+    /// UpNext never reads the `.env` of whatever folder it was started from.
     pub fn load() -> Result<Self> {
         let mut dirs = Dirs::standard();
         if let Some(d) = Env::Process.get("UPNEXT_CONFIG_DIR") {
@@ -237,9 +220,8 @@ impl Config {
         Ok(c)
     }
 
-    /// Put a `.env` file's variables into the environment, the ones it
-    /// doesn't already have, and remember which came from it. A missing file
-    /// is fine; one that doesn't parse is an error, with its path.
+    /// Put a `.env` file's variables into the environment, the ones it doesn't
+    /// already have, and remember which came from it.
     fn read_env_file(&mut self, env: &mut Env, path: &std::path::Path) -> Result<()> {
         if !path.is_file() {
             return Ok(());
@@ -258,9 +240,8 @@ impl Config {
         Ok(())
     }
 
-    /// Overlay app settings stored in the database (they win over `.env`),
-    /// as the default player reads them. A stored value that doesn't parse
-    /// is skipped.
+    /// Overlay app settings stored in the database (they win over `.env`), as
+    /// the default player reads them.
     pub fn with_db(self, db: &crate::db::Db) -> Result<Self> {
         let p = db.default_player()?;
         self.with_db_for(db, p)
@@ -273,9 +254,8 @@ impl Config {
         self.overlay(db, p, Some(p), view)
     }
 
-    /// The settings the library's own work runs with (summaries, review
-    /// tags, series guides, hidden gems, enrich and sync): player 1's, with
-    /// the library's AI account in place of theirs.
+    /// The settings the library's own work runs with: player 1's, with the
+    /// library's AI account in place of theirs.
     pub fn for_library(self, db: &crate::db::Db) -> Result<Self> {
         let view = db.library_settings_view()?;
         self.overlay(db, PlayerId::FIRST, None, view)
@@ -329,11 +309,8 @@ impl Config {
         Ok(self)
     }
 
-    /// Player `p`'s settings when theirs can't be read (the database busy
-    /// or failing): the environment's, still as `p`, so their requests
-    /// read and save their own library, and for anyone but player 1 without
-    /// this computer's folders or the first AI account, which are player
-    /// 1's. Falling back to player 1's settings would answer them with
+    /// Player `p`'s settings when theirs can't be read (the database busy or
+    /// failing). Falling back to player 1's settings would answer them with
     /// player 1's games and history.
     pub fn unread_for(self, db: &crate::db::Db, p: PlayerId) -> Self {
         if p == PlayerId::FIRST {
@@ -443,8 +420,6 @@ mod tests {
         assert_eq!(db.sampled_minutes(), Config::built_in().sampled_minutes);
     }
 
-    /// The config dir's `.env` can move the data dir, and the database and
-    /// GOG token follow it. `config list` and `doctor` name the file.
     #[test]
     fn the_config_dirs_env_file_moves_the_data() {
         let dir = tempfile::tempdir().unwrap();
@@ -462,10 +437,9 @@ mod tests {
         assert_eq!(c.env_files_read, [file]);
     }
 
-    /// The environment wins over the `.env` files, and the first file over
-    /// the later ones. A test's files go into a map of its own, never into
-    /// the process's environment, which every test running at the same time
-    /// reads: two tests that each put their file there raced.
+    /// The environment wins over the `.env` files, and the first file over the
+    /// later ones. A test's files go into a map of its own, since tests share
+    /// the process's environment.
     #[test]
     fn the_environment_wins_over_env_files_and_the_first_file_wins() {
         let dir = tempfile::tempdir().unwrap();
@@ -482,10 +456,8 @@ mod tests {
         assert_eq!(std::env::var_os("UPNEXT_LOAD_TEST_ONLY"), None, "but not to the process's environment");
     }
 
-    /// A second copy started with its own `UPNEXT_DATA_DIR` keeps its
-    /// webview data there, not in the installed copy's cache folder (Windows
-    /// retest); `UPNEXT_CACHE_DIR` still wins, and with neither set nothing
-    /// moves.
+    /// A second copy started with its own `UPNEXT_DATA_DIR` keeps its webview
+    /// data there, not in the installed copy's cache folder.
     #[test]
     fn a_moved_data_folder_takes_the_webview_data_with_it() {
         let dir = tempfile::tempdir().unwrap();

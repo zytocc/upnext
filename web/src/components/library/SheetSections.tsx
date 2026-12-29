@@ -108,8 +108,8 @@ export function Vibes({ game }: { game: GameView }) {
   )
 }
 
-/** How it plays, from the review tags: the moods, the scales the reviews
- *  speak to, and the skills it asks for. Hidden when reviews say none of it. */
+/** How it plays, from the review tags: the moods, the scales the reviews speak
+ * to, and the skills it asks for. */
 export function HowItPlays({ game }: { game: GameView }) {
   const { data: vocab } = useReviewVocabulary()
   const tags = game.review_tags
@@ -130,8 +130,7 @@ export function HowItPlays({ game }: { game: GameView }) {
   )
 }
 
-/** The searchable tags as a sentence, with a per-source breakdown. RAWG's label links its page, as its terms ask
- *  wherever its data shows; the sheet's "Info from" line links it too. */
+/** The searchable tags as a sentence, with a per-source breakdown. */
 export function Tags({ game }: { game: GameView }) {
   const [bySource, setBySource] = useState(false)
   const [all, setAll] = useState(false)
@@ -297,9 +296,7 @@ function Review({ r }: { r: ReviewText }) {
   )
 }
 
-/** The most helpful player reviews, folded away until asked for. A game whose
- *  summary came from UpNext's shared data has none stored, so opening the
- *  list fetches them. */
+/** The most helpful player reviews, folded away until asked for. */
 export function PlayerReviews({ game }: { game: GameView }) {
   const list = game.review_texts ?? []
   const onDemand = list.length === 0 && !!game.seed_date

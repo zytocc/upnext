@@ -1,9 +1,7 @@
-//! The API's contract: an OpenAPI 3.1 document made from the
-//! handlers' `#[utoipa::path]`s, served at `/api/v1/openapi.json`. A copy is
-//! committed as docs/openapi.json, and the tests keep it current.
-//!
-//! Who may call each operation comes from the guard itself
-//! (`access::refused_for`), so the document and the guard can't disagree.
+//! The API's contract: an OpenAPI 3.1 document made from the handlers'
+//! `#[utoipa::path]`s, served at `/api/v1/openapi.json` and committed as
+//! docs/openapi.json. Who may call each operation comes from the guard itself
+//! (`access::refused_for`).
 
 use super::access::{self, refused_for};
 use super::{
@@ -298,10 +296,8 @@ fn operations(item: &mut PathItem) -> impl Iterator<Item = (Method, &mut Operati
     .filter_map(|(m, op)| op.as_mut().map(|op| (m, op)))
 }
 
-/// The operations that answer the same whoever asks: the
-/// household's backups, devices, the network, jobs, seed data and setup,
-/// and the players themselves. Every other operation answers for one player, so it takes the
-/// `UpNext-Player` parameter; a test checks this list against the handlers.
+/// The operations that answer the same whoever asks: the household's backups,
+/// devices, the network, jobs, seed data and setup, and the players themselves.
 const SHARED: &[(&str, &str)] = &[
     ("GET", "/health"),
     ("GET", "/openapi.json"),

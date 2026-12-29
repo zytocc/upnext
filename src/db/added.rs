@@ -1,7 +1,5 @@
-//! Games added by hand from no store: one copy at a time in the player's
-//! own account for the `other` source (`crate::added` checks what's typed).
-//! Unlike the stores' lists (`crate::manual`), nothing replaces them: a
-//! game stays until the player removes it.
+//! Games added by hand from no store: one copy at a time in the player's own
+//! account for the `other` source (`crate::added` checks what's typed).
 
 use super::players::own_connection;
 use super::sync::account_for;
@@ -49,8 +47,7 @@ pub struct OwnGame {
     pub steam_matched: bool,
 }
 
-/// The tables a title's look-ups by name filled. A game renamed or kept from
-/// look-ups loses them, when no other copy shares its title.
+/// The tables a title's look-ups by name filled.
 const LOOKED_UP: [&str; 6] = ["steam_match", "xref", "igdb_meta", "rawg_meta", "pcgw_meta", "hltb"];
 
 /// The covers the libretro pass sets, which a new name or place drops so
@@ -58,9 +55,8 @@ const LOOKED_UP: [&str; 6] = ["steam_match", "xref", "igdb_meta", "rawg_meta", "
 const LIBRETRO_ART: &str = "https://thumbnails.libretro.com/";
 
 impl Db {
-    /// Add a game from no store to `owner`'s library: a copy in their
-    /// account for `other`, made with their `manual` connection when they
-    /// have none. The copy's id and the title it joined.
+    /// Add a game from no store to `owner`'s library: a copy in their account
+    /// for `other`, made with their `manual` connection when they have none.
     pub fn add_own_game(&self, owner: PlayerId, g: &AddedGame) -> Result<(i64, i64)> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -108,10 +104,7 @@ impl Db {
         })
     }
 
-    /// Change a game `owner` added. A new name or a switch to keep it from
-    /// look-ups drops its Steam match and, when it's the title's only copy,
-    /// what the look-ups found, so a new name is looked up afresh. None when
-    /// it isn't one of theirs.
+    /// Change a game `owner` added.
     pub fn edit_own_game(&self, owner: PlayerId, copy_id: i64, g: &AddedGame) -> Result<Option<i64>> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -168,9 +161,8 @@ impl Db {
         })
     }
 
-    /// Take a game `owner` added out of the library, as a sync takes out a
-    /// game its store no longer reports: the title's status, ratings and
-    /// diary stay with it. Whether it was one of theirs.
+    /// Take a game `owner` added out of the library, as a sync takes out a game
+    /// its store no longer reports.
     pub fn remove_own_game(&self, owner: PlayerId, copy_id: i64) -> Result<bool> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -198,9 +190,9 @@ impl Db {
         self.with(|c| Ok(c.query_row(&format!("{OWN_SELECT} AND g.id=?3"), params![owner, OTHER, copy_id], own_game).optional()?))
     }
 
-    /// The games added by hand that the libretro pass may find a cover for:
-    /// no cover yet, looked up, a place they're from, and no Steam app (whose
-    /// art Steam gives). (copy id, name, where it's from.)
+    /// The games added by hand that the libretro pass may find a cover for: no
+    /// cover yet, looked up, a place they're from, and no Steam app (whose art
+    /// Steam gives).
     pub fn added_without_cover(&self) -> Result<Vec<(i64, String, String)>> {
         self.with(|c| {
             let mut st = c.prepare(
@@ -222,9 +214,8 @@ impl Db {
         })
     }
 
-    /// The games added by hand that Wikidata linked to an item, that no
-    /// Steam app describes and that it wasn't asked about yet: (copy id,
-    /// the item's QID).
+    /// The games added by hand that Wikidata linked to an item, that no Steam
+    /// app describes and that it wasn't asked about yet.
     pub fn added_without_facts(&self) -> Result<Vec<(i64, String)>> {
         self.with(|c| {
             let mut st = c.prepare(
@@ -238,9 +229,9 @@ impl Db {
         })
     }
 
-    /// Record what Wikidata says of a game added by hand: its genres (an
-    /// empty list when it names none, so it isn't asked again) and when it
-    /// first came out ("2009-02-05"), each only where the copy has none.
+    /// Record what Wikidata says of a game added by hand: its genres and when
+    /// it first came out, each only where the copy has none. An empty list
+    /// means it named none, so it isn't asked again.
     pub fn put_added_facts(&self, copy_id: i64, genres: &[String], released: Option<&str>) -> Result<()> {
         self.with(|c| {
             c.execute(

@@ -1,7 +1,5 @@
-//! `seed apply|status|remove`: UpNext's shared game data from the
-//! terminal, for installs without the first-run wizard. `seed build|fetch|
-//! generate|export` make it, in a database of its own (docs/dev/RELEASE.md
-//! has the steps).
+//! `seed apply|status|remove`: UpNext's shared game data from the terminal, for
+//! installs without the first-run wizard.
 
 use super::format::{dim, green, red};
 use super::open_db;

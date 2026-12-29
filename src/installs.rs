@@ -1,7 +1,6 @@
-//! What Windows' registry says is installed, for the launchers that keep
-//! their games' records there: the EA app and Ubisoft Connect. Reading is
-//! Windows only; everywhere else there is nothing to read, and the readers
-//! take these lists as plain data so their tests run anywhere.
+//! What Windows' registry says is installed, for the EA app and Ubisoft
+//! Connect. Reading is Windows only; the readers take plain lists, so their
+//! tests run anywhere.
 
 use std::path::PathBuf;
 
@@ -31,9 +30,9 @@ pub fn uninstall_entries() -> Vec<UninstallEntry> {
     if cfg!(test) { vec![] } else { read_uninstall_entries() }
 }
 
-/// The subkeys of `path` under HKLM, in the 32-bit view (where 32-bit
-/// launchers write, `WOW6432Node` on 64-bit Windows) and then the 64-bit
-/// one, with the string `value` each holds: `(subkey, value)`.
+/// The subkeys of `path` under HKLM, in the 32-bit view (where 32-bit launchers
+/// write, `WOW6432Node` on 64-bit Windows) and then the 64-bit one, with the
+/// string `value` each holds.
 pub fn machine_subkey_values(path: &str, value: &str) -> Vec<(String, String)> {
     if cfg!(test) { vec![] } else { read_machine_subkey_values(path, value) }
 }

@@ -74,8 +74,8 @@ export function routineWhen(r: Pick<Routine, 'days' | 'times'>): string {
   return upperFirst(text)
 }
 
-/** The routine in a line: "Weekend evenings · with friends · at a desk · keyboard and mouse · 2h".
- *  `anyTime` stands in for a routine with no days or times; "" leaves it out. */
+/** The routine in a line: "Weekend evenings · with friends · at a desk ·
+ * keyboard and mouse · 2h". */
 export function routineSummary(r: Routine, anyTime = 'Any time, chosen by hand'): string {
   const label = <T extends string>(list: { value: T; label: string }[], v: T | null | undefined) => list.find((x) => x.value === v)?.label
   const parts = [

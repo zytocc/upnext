@@ -32,9 +32,8 @@ export const STATUS_CHOICES: { value: StatusChoice; label: string; statuses?: St
   { value: 'not_game', label: 'Not a game', statuses: ['not_game'] },
 ]
 
-/** The store choices: any library, UpNext's own stores, then any other
- *  the library has games from (Galaxy's EA app or Xbox copies). "Library",
- *  not "store": it chooses which of your libraries, not a shop. */
+/** The store choices: any library, UpNext's own stores, then any other the
+ * library has games from (Galaxy's EA app or Xbox copies). */
 export function storeChoices(bySource: Record<string, number> | undefined): { value: string; label: string }[] {
   return [{ value: '', label: 'any library' }, ...libraryStores(bySource, true).map((s) => ({ value: s, label: storeName(s) }))]
 }

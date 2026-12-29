@@ -8,9 +8,7 @@ import { steamIdText } from './accountText'
 import type { SaveFn } from './useSettingsSave'
 import { errorText } from '../../lib/errors'
 
-/** Steam's sign-in, Web API key and SteamID. `inWizard`: open from the
- *  start, and the sign-in comes back to the setup wizard, or with
- *  `then="player"` to a player's own setup. */
+/** Steam's sign-in, Web API key and SteamID. */
 export function SteamRow({
   s,
   save,
@@ -32,9 +30,8 @@ export function SteamRow({
   const tested = test && 'ok' in test
   const keyText = tested ? 'API key works' : s.steam_api_key_set ? 'key saved' : 'no API key'
 
-  // Who the account is goes on a line of its own under the row, the row's
-  // full width: beside Change it ran over the name, since a persona can be
-  // any length (Windows retest). The right side keeps the short key status.
+  // Who the account is goes on a line of its own under the row: beside Change
+  // it ran over the name, since a persona can be any length.
   const who = steamIdText(s)
   const status = s.steam_id ? (
     <Status

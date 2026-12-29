@@ -1,13 +1,7 @@
-//! Routines: named sessions that put together
-//! what the habits keep apart, when, who with, where, on what and for how
-//! long ("Friday with friends: evenings, with friends, at a desk, on
-//! keyboard and mouse, 2 hours"), so a pick can know that this session is
-//! no time for a single-player, controller-only, 8-hour RPG.
-//!
-//! Routines are edited on the Profile, in their own section after Habits. The Pick page offers
-//! them as chips, with the one that fits the time chosen to start with; the
-//! chosen one goes with the request (`PickRequest::routine_id`), is kept
-//! with the lineup, and reaches the prompt ("This session") and the ranking.
+//! Routines: named sessions of when, who with, where, on what and for how long
+//! ("Friday with friends"). They're edited on the Profile and offered as chips
+//! on the Pick page. The chosen one goes with the request
+//! (`PickRequest::routine_id`) and reaches the prompt and the ranking.
 
 use crate::db::GameView;
 use anyhow::{Result, bail};
@@ -198,10 +192,7 @@ pub struct Routines {
     pub now: Option<i64>,
 }
 
-/// Check a routine before it's saved: a name of its own, days and times
-/// each once and in order, a length from a quarter of an hour to half a
-/// day. `others` are the routines saved already, without the one `body`
-/// replaces.
+/// Check a routine before it's saved.
 pub fn check(mut body: RoutineBody, others: &[Routine]) -> Result<RoutineBody> {
     if others.len() >= MAX_ROUTINES {
         bail!("keep to {MAX_ROUTINES} routines; delete one to make room");
@@ -232,9 +223,7 @@ pub fn check(mut body: RoutineBody, others: &[Routine]) -> Result<RoutineBody> {
     Ok(body)
 }
 
-/// The day and time of day at `t`, local time. The small hours count as
-/// the night before, so a Friday late-night routine still fits at 1 am on
-/// Saturday.
+/// The day and time of day at `t`, local time.
 pub fn slot(t: i64) -> (Day, Time) {
     let Some(local) = chrono::DateTime::from_timestamp(t, 0).map(|d| d.with_timezone(&chrono::Local)) else {
         return (Day::Mon, Time::Evenings);
@@ -250,7 +239,6 @@ impl Routine {
         !self.days.is_empty() || !self.times.is_empty()
     }
 
-    /// Whether it's for this day and time of day.
     pub fn fits(&self, day: Day, time: Time) -> bool {
         self.timed() && (self.days.is_empty() || self.days.contains(&day)) && (self.times.is_empty() || self.times.contains(&time))
     }
@@ -460,9 +448,7 @@ impl<'a> Marks<'a> {
         has(self.categories, ALONE) || has(self.tags, ALONE) || has(self.themes, ALONE)
     }
 
-    /// Whether people can play it together: Some(true) when its tags, store
-    /// categories or IGDB modes say co-op or multiplayer, Some(false) when
-    /// they say single-player and nothing else, None when nothing says.
+    /// Whether people can play it together.
     pub fn plays_together(&self) -> Option<bool> {
         if has(self.categories, TOGETHER) || has(self.top_tags(TOP_TAGS), TOGETHER) || has(self.themes, TOGETHER) {
             Some(true)
@@ -479,9 +465,8 @@ impl<'a> Marks<'a> {
         !self.alone() && (has(self.categories, ONLINE) || has(self.top_tags(5), ONLINE))
     }
 
-    /// How well it plays on a controller, from Steam's store categories
-    /// (which carry its `controller_support`) and the "Controller" tag; None
-    /// when Steam's details weren't fetched and no tag says.
+    /// How well it plays on a controller, from Steam's store categories (which
+    /// carry its `controller_support`) and the "Controller" tag.
     pub fn pad(&self) -> Option<Pad> {
         if has(self.categories, &["full controller support"]) {
             Some(Pad::Full)
@@ -540,7 +525,6 @@ mod tests {
 
     #[test]
     fn the_routine_for_now_is_the_narrowest_that_fits() {
-        // 2026-10-09 is a Friday.
         let friday_evening = at(2026, 10, 9, 20);
         let small_hours = at(2026, 10, 10, 1);
         let saturday_morning = at(2026, 10, 10, 9);

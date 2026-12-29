@@ -160,8 +160,6 @@ mod tests {
         assert!(matches!(&err, DecideError::Failed(m) if m.contains("usable answer")), "{err:?}");
     }
 
-    /// Two games, both there, a request no longer than a pick's (B-AI-7),
-    /// and an AI to ask, or no call is made.
     #[tokio::test]
     async fn what_is_refused_before_any_call() {
         let (_dir, db, cfg) = library();

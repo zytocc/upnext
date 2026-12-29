@@ -15,9 +15,7 @@ import { errorText } from '../../lib/errors'
 
 const SUBSCRIPTION = ['claude-cli', 'codex-cli', 'copilot-cli']
 
-/** The wizard's "in parts": games a day for a big first run. A daily
- *  schedule runs every 24 hours from when it's set, so it says "a day",
- *  not "a night". */
+/** The wizard's "in parts": games a day for a big first run. */
 const PART = 300
 
 /** 6. Which AI: a subscription through its CLI, an API key, or another provider. */
@@ -111,9 +109,7 @@ export function AiStep({ setup, s, save, next, back }: StepProps) {
   )
 }
 
-/** Why the chosen AI can't run yet, each way out on its own line. A missing
- *  key is said in the wizard's words, since the key field is on this
- *  screen; anything else is the server's reason, its commands shown as code. */
+/** Why the chosen AI can't run yet, each way out on its own line. */
 export function AiNotReady({ backend, error }: { backend: string; error: string }) {
   const key = BACKEND_KEY[backend]
   const name = BACKEND_LABEL[backend] ?? backend
@@ -355,7 +351,6 @@ export function AiJobsStep({ s, next, back }: StepProps) {
                 desc={
                   <>
                     {f.what}
-                    {/* Summaries on an AI of their own. */}
                     {est && est.backend !== s.llm_backend && <> The summaries' AI: {BACKEND_LABEL[est.backend] ?? est.backend}.</>}
                     {once && <> First run: {once}.</>}
                     {month && <> A month: {month}.</>}

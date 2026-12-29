@@ -44,8 +44,8 @@ pub fn offline_config(dir: &Path) -> Config {
 }
 
 /// A Steam client folder under `dir` whose `appinfo.vdf` is 20 bytes with a
-/// string table that claims 0xFFFFFFFF strings;
-/// `packageinfo.vdf` and the login are sound. Returns the folder.
+/// string table that claims 0xFFFFFFFF strings; `packageinfo.vdf` and the login
+/// are sound.
 pub fn damaged_steam_folder(dir: &Path) -> PathBuf {
     let steam = dir.join("damaged-steam");
     std::fs::create_dir_all(steam.join("appcache")).unwrap();
@@ -69,8 +69,6 @@ pub fn damaged_steam_folder(dir: &Path) -> PathBuf {
 pub type Answer = Box<dyn FnOnce(&crate::llm::LlmRequest) -> Result<serde_json::Value, crate::llm::LlmError> + Send>;
 
 /// A model that answers from a script, in order, and keeps every request.
-/// Each call reports 100 tokens in and 10 out. It panics when the script
-/// runs out: a test that makes a call it didn't plan for fails.
 pub struct ScriptedLlm {
     answers: std::sync::Mutex<std::collections::VecDeque<Answer>>,
     pub asked: std::sync::Mutex<Vec<crate::llm::LlmRequest>>,

@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { askedInAddress } from './bigscreen'
 
 describe('big screen', () => {
-  // The module reads the address and storage once, as it loads: each test
-  // that imports it loads it afresh, whatever ran before (the static import
-  // above loaded it with the address the file started with).
+  // The module reads the address and storage once, as it loads: each test that
+  // imports it loads it afresh, whatever ran before.
   beforeEach(() => {
     vi.resetModules()
   })

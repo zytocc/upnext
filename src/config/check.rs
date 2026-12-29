@@ -1,4 +1,4 @@
-//! Checks for values typed in the app. Each returns the value to store.
+//! Checks for values typed in the app.
 
 use super::DEFAULT_OPENAI_BASE_URL;
 use anyhow::{Result, anyhow, bail};
@@ -8,7 +8,6 @@ pub fn any(_key: &str, v: &str) -> Result<String> {
 }
 
 /// Galaxy's names for its integrations, comma-separated: `origin,xboxone`.
-/// "ea" and "xbox" are taken for those two; GOG's own games can't be left out.
 pub fn galaxy_skip(_key: &str, v: &str) -> Result<String> {
     let mut out: Vec<String> = vec![];
     for p in v.split(',').map(|p| p.trim().to_lowercase()).filter(|p| !p.is_empty()) {
@@ -150,10 +149,8 @@ pub fn openai_base_url(_key: &str, v: &str) -> Result<String> {
     Ok(v.trim_end_matches('/').to_string())
 }
 
-/// The verdicts service's address: https://, a host, maybe a port and a
-/// path, with no query. Saved without a trailing `/`. Plain http:// only
-/// to this computer (tests, a local `workerd`): the snapshot has no
-/// signature, so the https connection is all that says where it came from.
+/// The verdicts service's address: https://, a host, maybe a port and a path,
+/// with no query.
 pub fn verdicts_url(_key: &str, v: &str) -> Result<String> {
     let ok = reqwest::Url::parse(v).ok().filter(|u| {
         let local = matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
@@ -181,10 +178,9 @@ pub fn network_name(_key: &str, v: &str) -> Result<String> {
     Ok(name)
 }
 
-/// The identity provider's issuer: https://, or plain http:// to this
-/// computer or its network (a provider in the same homelab, or a test's
-/// mock), with no query. Kept as typed, trailing `/` and all, since the
-/// ID token's `iss` must be exactly the provider's own.
+/// The identity provider's issuer: https://, or plain http:// to this computer
+/// or its network, with no query. Kept as typed, trailing `/` and all, since
+/// the ID token's `iss` must be exactly the provider's own.
 pub fn oidc_issuer(_key: &str, v: &str) -> Result<String> {
     let ok = reqwest::Url::parse(v).ok().filter(|u| {
         (u.scheme() == "https" || (u.scheme() == "http" && super::is_local_server(v)))

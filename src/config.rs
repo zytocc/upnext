@@ -1,17 +1,7 @@
-//! Runtime configuration. Every setting is one row in [`SETTINGS`]: its key,
-//! the environment variable (or `.env` line) that sets it, its default,
-//! whether the app can change it (stored in the database, where it wins over
-//! the environment), whether it is secret, and the `Config` field it fills.
-//! Loading, the in-app overlay, validation, `config list` and the export all
-//! walk that table. The table and the lookups that walk it are in
-//! `settings`, the checks for a value typed in the app in `check`, loading
-//! and the overlay in `load`, the `public_url` setting and local addresses
-//! in `address`, and finding the AI CLIs in `programs`.
-//!
-//! Paths follow the platform's per-user folders ([`Dirs`]): on Linux the
-//! database and backups live in `~/.local/share/upnext`, `.env` is
-//! read from `~/.config/upnext`, and `~/.cache/upnext` is the AI CLI's
-//! working directory. An installed UpNext works the same from any folder.
+//! Runtime configuration. Every setting is one row in [`SETTINGS`], and
+//! loading, the in-app overlay, validation, `config list` and the export all
+//! walk that table. A value set in the app wins over the environment. Paths
+//! follow the platform's per-user folders ([`Dirs`]).
 
 mod address;
 mod check;
@@ -31,14 +21,13 @@ use std::path::{Path, PathBuf};
 
 /// Build with [`Config::load`] (built-in defaults, then `.env` and the
 /// environment) and [`Config::with_db`] (then the app's settings), or
-/// [`Config::built_in`] for defaults alone. Its Debug shows a secret
-/// setting only as set or not.
+/// [`Config::built_in`] for defaults alone.
 #[derive(Clone, Default)]
 pub struct Config {
     pub steam_api_key: Option<String>,
     pub steam_id: Option<String>,
     pub db_path: PathBuf,
-    /// Model alias passed to `claude -p --model`. `None` means the CLI default.
+    /// Model alias passed to `claude -p --model`.
     pub model: Option<String>,
     /// Games with fewer minutes than this are "sampled"; at/above are "played".
     pub sampled_minutes: i64,
@@ -54,7 +43,7 @@ pub struct Config {
     pub pattern_half_life_days: i64,
     /// Games a pattern needs on its side before the profile shows it.
     pub pattern_min_games: i64,
-    /// The play diary: note what you play, hour by hour. Off until you turn it on.
+    /// The play diary: note what you play, hour by hour.
     pub play_diary: bool,
     /// Hidden gems: the share of Steam reviews positive, in percent,
     /// and how many reviews, a game needs to be trusted.
@@ -68,31 +57,28 @@ pub struct Config {
     pub new_to_you_max_hours: i64,
     /// A genre is unfamiliar under this share of your played hours, in percent.
     pub unfamiliar_share: i64,
-    /// The recommended wishlist: suggestions of games you don't
-    /// own, your Steam wishlist, and the data fetched for them. On by default.
+    /// The recommended wishlist: suggestions of games you don't own, your Steam
+    /// wishlist, and the data fetched for them.
     pub wishlist: bool,
     /// Cap on candidate lines sent to the LLM.
     pub max_candidates: usize,
     pub host: String,
     pub port: u16,
-    /// The address other devices reach UpNext at, such as
-    /// `http://den.lan:8787` or `https://upnext.example.org`: it
-    /// widens the hosts and origins the server answers, and is where Steam
-    /// sends a sign-in back to. See [`PublicUrl`].
+    /// The address other devices reach UpNext at, such as `http://den.lan:8787`
+    /// or `https://upnext.example.org`.
     pub public_url: Option<String>,
-    /// Settings, "Allow other devices": listen on every address
-    /// instead of loopback. Off until turned on; a `host` beyond loopback
-    /// (`UPNEXT_HOST`, a container) listens there whatever this says.
+    /// Settings, "Allow other devices": listen on every address instead of
+    /// loopback.
     pub allow_other_devices: bool,
-    /// Settings, "Announce on the network": say over mDNS that
-    /// UpNext is here, so a phone or another computer finds it without an
-    /// address, whenever other devices may use it. On by default.
+    /// Settings, "Announce on the network": say over mDNS that UpNext is here,
+    /// so a phone or another computer finds it without an address, whenever
+    /// other devices may use it.
     pub announce: bool,
     /// The computer's name on the network, in that announcement and on the
     /// computer's Allow dialog; the host name when unset.
     pub network_name: Option<String>,
-    /// A certificate (PEM, the chain) and its private key for HTTPS on the
-    /// same port as plain HTTP. Both or neither.
+    /// A certificate (PEM, the chain) and its private key for HTTPS on the same
+    /// port as plain HTTP.
     pub tls_cert: Option<PathBuf>,
     pub tls_key: Option<PathBuf>,
     /// A folder with a built web UI to serve instead of the one built into
@@ -107,10 +93,8 @@ pub struct Config {
     /// Which LLM backend to use: `claude-cli` (default), `codex-cli`,
     /// `copilot-cli`, `api-key`, `openai-key` or `openai`.
     pub llm_backend: String,
-    /// Which backend writes review summaries and the other bulk work
-    /// (second chances, hidden gems): "same" (as `llm_backend`, the
-    /// default) or one of `LLM_BACKENDS`, with that backend's own address,
-    /// key and models. See [`Config::summary_backend`].
+    /// Which backend writes review summaries and the other bulk work (second
+    /// chances, hidden gems).
     pub digest_backend: String,
     /// Path to the `claude` binary (default: `claude`, resolved via PATH).
     pub claude_bin: String,
@@ -141,16 +125,13 @@ pub struct Config {
     pub galaxy_skip: Option<String>,
     /// Sync games hidden in the Steam client too (off: they're left out).
     pub steam_include_hidden: bool,
-    /// Where the GOG sign-in was kept before schema v34. A sign-in
-    /// found there moves into the database the first time it's read.
+    /// Where the GOG sign-in was kept before schema v34.
     pub gog_token_path: PathBuf,
-    /// Model for review digests (cheaper than the pick model). `None` = CLI default.
+    /// Model for review digests (cheaper than the pick model).
     pub digest_model: Option<String>,
     pub igdb_client_id: Option<String>,
     pub igdb_client_secret: Option<String>,
-    /// Anthropic API key for the `api-key` backend.
     pub anthropic_api_key: Option<String>,
-    /// OpenAI API key for the `openai-key` backend.
     pub openai_key: Option<String>,
     /// Model for picks, series guides and Help me decide on `openai-key`.
     pub openai_key_model: Option<String>,
@@ -166,9 +147,7 @@ pub struct Config {
     /// Cheaper model on the same server for review summaries (default: `openai_model`).
     pub openai_digest_model: Option<String>,
     pub openai_api_key: Option<String>,
-    /// Whether the OpenAI-compatible server's model thinks before it
-    /// answers: "auto" (off on a server on this computer or network, the
-    /// model's own default elsewhere), "off", or "on" (the model's default).
+    /// Whether the OpenAI-compatible server's model thinks before it answers.
     pub openai_thinking: String,
     /// RAWG API key (free, per user): tags/genres/ratings for any game.
     pub rawg_api_key: Option<String>,
@@ -193,26 +172,21 @@ pub struct Config {
     /// On Windows, the app starts at sign-in with only its tray icon
     /// (`autostart`, the Run key).
     pub start_with_windows: bool,
-    /// Backlog verdicts: the service's address, the base of its
-    /// endpoint and its snapshot. The project's own service
-    /// (`verdicts::DEFAULT_URL`) unless set; tests' configs have none.
+    /// Backlog verdicts: the service's address, the base of its endpoint and
+    /// its snapshot.
     pub verdicts_url: Option<String>,
-    /// After a mark that ends something, offer "Tell other backlog players
-    /// how it went?" ("Don't ask again" turns it off). Each player's own.
+    /// After a mark that ends something, offer "Tell other backlog players how
+    /// it went?"
     pub verdicts_ask: bool,
     /// Download other players' backlog verdicts daily and show them on game
-    /// pages, pick cards and the library. Off until the
-    /// wizard or Settings turns it on.
+    /// pages, pick cards and the library.
     pub verdicts_receive: bool,
-    /// Let the AI read other backlog players' verdicts: their points in the
-    /// ranking that chooses picks' candidates, the `bv` lines in picks, "too"
-    /// and Help me decide, and Second Chance's line. One switch, so with it
-    /// off the AI is given what it would be with none kept (`docs/verdicts/snapshot.md`).
-    /// On by default since the A/B on the mock library.
+    /// Let the AI read other backlog players' verdicts. One switch, so with it
+    /// off the AI is given what it would be with none kept
+    /// (`docs/verdicts/snapshot.md`).
     pub verdicts_prompt: bool,
-    /// Signing in through an identity provider: its
-    /// issuer address (`https://sso.den.example.org`), found by discovery.
-    /// Off while unset.
+    /// Signing in through an identity provider: its issuer address
+    /// (`https://sso.den.example.org`), found by discovery.
     pub oidc_issuer: Option<String>,
     /// UpNext's client id at the provider.
     pub oidc_client_id: Option<String>,
@@ -224,30 +198,26 @@ pub struct Config {
     /// A first sign-in from an account no player is linked to makes a
     /// player for it. On by default; off, a player must be linked first.
     pub oidc_auto_provision: bool,
-    /// Groups, comma-separated, one of which the ID token's `groups` claim
-    /// must hold. Unset: whoever the provider lets sign in to this client.
+    /// Groups, comma-separated, one of which the ID token's `groups` claim must
+    /// hold.
     pub oidc_allowed_groups: Option<String>,
-    /// Proxies whose forwarding headers UpNext believes, addresses and
-    /// ranges, comma-separated (`127.0.0.1, 172.16.0.0/12`). Unset: none.
+    /// Proxies whose forwarding headers UpNext believes, addresses and ranges,
+    /// comma-separated (`127.0.0.1, 172.16.0.0/12`).
     pub trusted_proxies: Option<String>,
-    /// "The proxy does the login": a request from a listed proxy needs no
-    /// token and lands on "Who's playing?". Off by default.
+    /// "The proxy does the login": a request from a listed proxy needs no token
+    /// and lands on "Who's playing?".
     pub trusted_proxy_login: bool,
     /// Where each setting that isn't at its default came from.
     sources: BTreeMap<&'static str, Source>,
     /// The `.env` file each variable set there came from (not the ones the
     /// environment already had).
     env_files: BTreeMap<String, PathBuf>,
-    /// The `.env` files read, in the order they were read.
     pub env_files_read: Vec<PathBuf>,
     /// Running in UpNext's container image (`UPNEXT_CONTAINER=1`):
     /// nobody is "this computer", so the server prints a pairing code to
     /// its log, and the UI says how to get one.
     pub container: bool,
-    /// The folders holding other users' home folders, when set: setup
-    /// looks there for their Steam and Heroic (`other_users::homes`) in
-    /// place of next to this user's own home. Not a setting: nothing loads
-    /// it from the environment or a `.env`, so only tests set it.
+    /// The folders holding other users' home folders, when set.
     pub users_dirs: Option<Vec<PathBuf>>,
     /// Install Claude Code from Anthropic when `serve` starts, if it isn't
     /// found (`UPNEXT_INSTALL_CLAUDE=1`): how a container uses a
@@ -259,12 +229,9 @@ pub struct Config {
     pub run_mode: String,
     /// The user name UpNext runs under, written as a name ("sam" is "Sam"),
     /// which the wizard offers as the first player's name when Steam gives
-    /// none. None for root and the accounts services and devices
-    /// come with, and in a container, whose user is the image's. Read from
-    /// the environment by `load` only, so tests leave it unset.
+    /// none.
     pub login_name: Option<String>,
-    /// Whose settings these are: the player a request or command
-    /// acts for. None for the library's own work, and before `with_db`.
+    /// Whose settings these are: the player a request or command acts for.
     pub player: Option<PlayerId>,
     /// The AI account the AI settings came from, when they came from one.
     pub ai_account: Option<i64>,
@@ -289,19 +256,13 @@ pub struct Config {
     pub cli_player: Option<String>,
 }
 
-/// The Anthropic API key's own models, per feature, when the setting was
-/// never chosen (decided 2026-10-09, after measuring both on a real
-/// library): picks, series guides and "Help me decide" on Sonnet 5.5,
-/// which got the player's own history right where Haiku slipped, and review
-/// summaries on Haiku 5.5, close to Sonnet's at a twentieth of the price.
-/// The Claude CLI's default stays "sonnet" for both.
+/// The Anthropic API key's own models, per feature, when the setting was never
+/// chosen.
 pub const API_KEY_PICK_MODEL: &str = "sonnet";
 pub const API_KEY_SUMMARY_MODEL: &str = "haiku";
 
-/// A setting from the environment or a `.env` file whose value doesn't
-/// parse, as the context of the error `Config::load` returns. The app's error
-/// window looks for it to say where to fix the value, where starting again
-/// wouldn't help.
+/// A setting from the environment or a `.env` file whose value doesn't parse,
+/// as the context of the error `Config::load` returns.
 #[derive(Debug)]
 pub struct BadSetting {
     pub var: &'static str,
@@ -359,8 +320,7 @@ pub const LLM_BACKENDS: [&str; 6] = ["claude-cli", "codex-cli", "copilot-cli", "
 /// Values accepted for `digest_backend`: "same" as picks, or a backend of its own.
 pub const DIGEST_BACKENDS: [&str; 7] = ["same", "claude-cli", "codex-cli", "copilot-cli", "api-key", "openai-key", "openai"];
 
-/// Values accepted for `codex_effort`, least to most. A model takes some of
-/// them (`codex debug models` lists which).
+/// Values accepted for `codex_effort`, least to most.
 pub const CODEX_EFFORTS: [&str; 6] = ["low", "medium", "high", "xhigh", "max", "ultra"];
 
 /// Values accepted for `openai_key_effort`, least to most: the efforts
@@ -372,12 +332,10 @@ pub const DEFAULT_OPENAI_BASE_URL: &str = "http://localhost:11434/v1";
 
 pub const DEFAULT_OPENAI_KEY_URL: &str = "https://api.openai.com/v1";
 
-/// Where the app's windows keep their webview data: the cache folder when
-/// one was chosen (`UPNEXT_CACHE_DIR`), else `cache` in the data folder when
-/// that was moved (`UPNEXT_DATA_DIR`), else the platform's cache folder,
-/// `standard`. A second copy beside an installed one usually moves only its
-/// data, and the two then shared WebView2's folder, which it refuses while
-/// the other copy runs (Windows retest).
+/// Where the app's windows keep their webview data. A second copy beside an
+/// installed one usually moves only its data, and the two then shared
+/// WebView2's folder, which it refuses while the other copy runs (Windows
+/// retest).
 pub fn webview_cache(cache: Option<&Path>, data: Option<&Path>, standard: &Path) -> PathBuf {
     match (cache, data) {
         (Some(cache), _) => cache.into(),
@@ -389,10 +347,8 @@ pub fn webview_cache(cache: Option<&Path>, data: Option<&Path>, standard: &Path)
 /// How a flag may be spelled, for the error when it isn't.
 const FLAG_SPELLINGS: &str = "true or false (or 1 or 0, on or off, yes or no)";
 
-/// A yes-or-no setting as the environment, a `.env` file or the app spells
-/// it, in any case: true or false, 1 or 0, on or off, yes or no. Anything
-/// else is `None`, an error to whoever reads it, rather than a quiet "no"
-/// (B-CORE-4).
+/// A yes-or-no setting as the environment, a `.env` file or the app spells it,
+/// in any case.
 pub fn parse_flag(v: &str) -> Option<bool> {
     match v.trim().to_ascii_lowercase().as_str() {
         "true" | "1" | "on" | "yes" => Some(true),
@@ -457,7 +413,7 @@ impl Config {
 
     /// Where a setting's value came from, for people: "env UPNEXT_DB",
     /// "/home/you/.config/upnext/.env", "app", "steam client", "default" or
-    /// "none". [`Config::source`] says "env" for both of the first two.
+    /// "none".
     pub fn origin(&self, key: &str) -> String {
         match (self.source(key), SETTINGS.iter().find(|s| s.key == key).and_then(|s| s.env)) {
             ("env", Some(var)) => match self.env_files.get(var) {
@@ -503,8 +459,7 @@ impl Config {
         crate::taste::TasteRules { half_life_days: self.pattern_half_life_days, min_games: self.pattern_min_games.max(1) as usize }
     }
 
-    /// The folder the database is in; the backups go next to it. The data dir, unless `UPNEXT_DB` puts the database elsewhere.
-    /// "app", "service" or "serve": how the server was started.
+    /// The folder the database is in; the backups go next to it.
     pub fn run_mode(&self) -> &str {
         if self.run_mode.is_empty() { "serve" } else { &self.run_mode }
     }
@@ -519,9 +474,8 @@ impl Config {
         self.db_dir().join("epic_token.json")
     }
 
-    /// The `claude` program to run: as set when it's a path or on `PATH`,
-    /// else where its installer puts it (a service doesn't get the login
-    /// shell's `PATH`, so `~/.local/bin` is often missing from it).
+    /// The `claude` program to run: as set when it's a path or on `PATH`, else
+    /// where its installer puts it.
     pub fn claude_program(&self) -> String {
         find_program(&self.claude_bin).map(|(p, _)| p.display().to_string()).unwrap_or_else(|| self.claude_bin.clone())
     }
@@ -550,20 +504,15 @@ impl Config {
     }
 
     /// The Claude model setting `key` (`value`) for the Anthropic API key
-    /// backend: none when it was never chosen, so the key's own default for
-    /// the feature applies (`API_KEY_PICK_MODEL`, `API_KEY_SUMMARY_MODEL`)
-    /// rather than the Claude CLI's default alias, "sonnet". A model chosen
-    /// in the app or the environment is kept.
+    /// backend: none when it was never chosen, so the key's own default for the
+    /// feature applies (`API_KEY_PICK_MODEL`, `API_KEY_SUMMARY_MODEL`) rather
+    /// than the Claude CLI's default alias, "sonnet".
     fn chosen(&self, key: &str, value: &Option<String>) -> Option<String> {
         value.clone().filter(|_| self.source(key) != "default")
     }
 
     /// What to tell the OpenAI-compatible server about thinking: `Some(false)`
-    /// turns it off (`chat_template_kwargs.enable_thinking`, which vLLM and
-    /// llama.cpp pass to the model's chat template, as Qwen's reads it), and
-    /// None leaves the model's default. "auto" turns it off only for a server
-    /// on this computer or network: a hosted API may refuse a field it
-    /// doesn't know.
+    /// turns it off, and None leaves the model's default.
     pub fn openai_thinking(&self) -> Option<bool> {
         match self.openai_thinking.as_str() {
             "off" => Some(false),
@@ -653,9 +602,6 @@ mod tests {
         assert!(shown.contains("oidc_client_secret: \"<set>\""), "the identity provider's secret: {shown}");
     }
 
-    /// When a bad setting stops the app, its error window finds the same
-    /// folder from the environment, so WebView2 starts beside a copy that
-    /// holds the default one.
     #[test]
     fn the_error_window_finds_the_webview_data_without_the_settings() {
         let standard = Dirs::standard().cache;
@@ -674,10 +620,6 @@ mod tests {
         assert_eq!(Config::webview_cache_unloaded(env(&[("UPNEXT_PORT", "abc")])), standard);
     }
 
-    /// With an Anthropic API key, models left at their defaults are the
-    /// key's own per feature, Sonnet 5.5 for picks and Haiku 5.5 for
-    /// summaries, while one chosen is kept; the Claude CLI keeps "sonnet"
-    /// for both.
     #[test]
     fn the_api_key_has_default_models_of_its_own() {
         use crate::llm::api_key::resolve_model;
@@ -695,10 +637,6 @@ mod tests {
         assert_eq!(c.pick_model().as_deref(), Some(API_KEY_PICK_MODEL), "\"default\" chosen in Settings");
     }
 
-    /// Summaries follow the picks' backend until `digest_backend` names one
-    /// of its own, and then take that backend's summaries model and its
-    /// defaults: Haiku 5.5 with an Anthropic API key beside a Claude
-    /// subscription for picks, say.
     #[test]
     fn summaries_can_have_a_backend_of_their_own() {
         use crate::llm::api_key::resolve_model;
@@ -726,8 +664,6 @@ mod tests {
         assert!(validate_setting("digest_backend", "gpt").is_err());
     }
 
-    /// A value that doesn't parse names where it came from, and the advice
-    /// says where to fix it, for the app's error window.
     #[test]
     fn a_bad_setting_says_where_it_was_set() {
         let from_file = BadSetting { var: "UPNEXT_PORT", value: "abc".into(), file: Some(PathBuf::from("/home/you/.config/upnext/.env")) };

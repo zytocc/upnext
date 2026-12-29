@@ -1,11 +1,7 @@
-//! UpNext's Steam copy (`contrib/steam/`). Steam installs
-//! it in a Steam library folder, lists it and starts it, so two things
-//! UpNext does for a copy installed any other way are left out: "Add to
-//! Steam" would give Steam a second entry for UpNext, and `install-desktop`
-//! a launcher entry, both of which on Linux would run the program without
-//! the launcher that sets up its bundled libraries. Steam has its own "Add
-//! desktop shortcut" for that. The depot scripts put `steam-copy.txt`
-//! beside the programs, which is how UpNext knows.
+//! UpNext's Steam copy (`contrib/steam/`). Steam lists and starts it, so "Add
+//! to Steam" and `install-desktop` are left out: on Linux both would skip the
+//! launcher that sets up its bundled libraries. `steam-copy.txt` beside the
+//! programs is how UpNext knows.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

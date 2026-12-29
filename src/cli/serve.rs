@@ -32,9 +32,7 @@ pub async fn install_claude(cfg: &Config) -> Result<()> {
 }
 
 /// The server inside `upnext app`, on a port it already holds, until `stop`
-/// (the window closing). `cfg`'s host and port are the listener's.
-/// `on_request` runs when a device asks to be allowed, for the
-/// window to get the person's attention.
+/// (the window closing).
 #[cfg(feature = "desktop")]
 pub(crate) async fn serve_in_app(
     mut cfg: Config,

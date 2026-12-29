@@ -1,8 +1,6 @@
 //! Box art for games added by hand, from libretro's thumbnail server (the
-//! covers RetroArch shows). No key. Each system's `Named_Boxarts` folder is
-//! a plain file listing; a game's cover is the file named after it, with the
-//! region in brackets: "Demon's Souls (USA).png". The images are linked, as
-//! every cover is, never copied.
+//! covers RetroArch shows). The images are linked, as every cover is, never
+//! copied.
 
 use crate::http::{Backoff, RateLimiter, base_url, send_with_backoff};
 use crate::names::name_key;
@@ -14,9 +12,7 @@ use std::time::Duration;
 pub const BASE: &str = "https://thumbnails.libretro.com";
 
 /// The systems "where it's from" names, by the words that name them: an
-/// emulator, the console, or its short name. Longer phrases come first, so
-/// "wii u" is read before "wii" and "playstation 2" before "playstation".
-/// The system names are libretro's folders. Switch games have none.
+/// emulator, the console, or its short name.
 const SYSTEMS: &[(&str, &[&str])] = &[
     ("xbox 360", &["Microsoft - Xbox 360"]),
     ("xenia", &["Microsoft - Xbox 360"]),
@@ -119,9 +115,8 @@ pub fn systems_for(from: &str) -> Vec<&'static str> {
 }
 
 /// What a box art name matches by: the name without its brackets ("(USA)",
-/// "[b]"), the article libretro puts last put first again, as `name_key`
-/// reads it. "Legend of Zelda, The - Ocarina of Time (USA)" and "The Legend
-/// of Zelda: Ocarina of Time" match.
+/// "[b]"), the article libretro puts last put first again, as `name_key` reads
+/// it.
 pub fn match_key(name: &str) -> String {
     let mut plain = String::new();
     let mut depth = 0;

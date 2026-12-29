@@ -17,17 +17,8 @@ const TAGS = 3
 
 const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** A pick's art. It opens the game page, and says so: a pointer, a slight
- *  zoom and "Details" on hover. Resting the mouse on it for a second starts
- *  a preview inside the same frame: the game's screenshots fade in one
- *  after another, with its top tags along the bottom and a row of dots to
- *  pick one. Moving the mouse away ends it, so it never covers the buttons
- *  below and there is nothing to close. With reduced motion the pictures
- *  don't change on their own; the dots show them one at a time. Keyboard
- *  users get the same through a "Preview" button that shows when it has
- *  focus, with the arrow keys to step. Phones and the big screen have no
- *  hover, so a tap still just opens the page. The title stays the
- *  keyboard's way to the page, so the art itself isn't a tab stop. */
+/** A pick's art. Moving the mouse away ends it, so it never covers the buttons
+ * below and there is nothing to close. */
 export function PickArt({
   game,
   onOpen,
@@ -38,8 +29,8 @@ export function PickArt({
   className?: string
 }) {
   // Armed on the first visit of the mouse or the keyboard: from then on the
-  // full game (a pick carries it without screenshots) is fetched and its
-  // screenshots stay in the frame, hidden, so they can fade out as well as in.
+  // full game is fetched and its screenshots stay in the frame, hidden, so they
+  // can fade out as well as in.
   const [armed, setArmed] = useState(false)
   const [peek, setPeek] = useState(false)
   // Set once the user picks a screenshot, which stops the slideshow there.

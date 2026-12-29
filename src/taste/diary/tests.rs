@@ -38,7 +38,6 @@ fn two_readings_an_hour_apart_give_what_was_played() {
     assert!(changes(Some(&before), &reading(t + H, &[(620, 1200, 0)])).is_empty());
 }
 
-/// Rows for a session of `hours` hours from `start`, an hour of `minutes` each.
 fn session(title: i64, start: i64, hours: i64, minutes: i64) -> Vec<DiaryRow> {
     (0..hours)
         .map(|i| DiaryRow {

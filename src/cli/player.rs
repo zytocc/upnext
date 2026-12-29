@@ -56,8 +56,7 @@ pub fn rename(cfg: &Config, which: &str, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Remove a player and only what is theirs, after a backup. Asks first
-/// unless `yes`.
+/// Remove a player and only what is theirs, after a backup.
 pub fn remove(cfg: &Config, which: &str, yes: bool) -> Result<()> {
     let (db, cfg) = open_db(cfg)?;
     let p = named(&db, which)?;

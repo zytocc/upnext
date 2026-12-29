@@ -1,7 +1,5 @@
-// Players: who's playing in this browser, and what the
-// browser remembers about it. The server knows who a request is for from
-// the player cookie it sets; the browser only remembers whom it chose and
-// whether to ask again, so it knows when to show "Who's playing?".
+// Players: who's playing in this browser, and what the browser remembers about
+// it. The server knows who a request is for from the player cookie it sets.
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -70,11 +68,8 @@ export function remember(id: number) {
   write(session, CHOSEN, '1')
 }
 
-/** Whether "Who's playing?" shows: with two or more players, until this
- *  browser has chosen one; again when the one it chose is gone or isn't who
- *  the server answers for (its cookie was cleared); and on each new window
- *  with Ask each time on. Never on a device bound to one player. With one
- *  player, only when nobody is chosen: their PIN is asked for. */
+/** Whether "Who's playing?" shows: with two or more players, until this browser
+ * has chosen one. Never on a device bound to one player. */
 export function pickerNeeded(state: PlayersResponse | undefined, m: Memory): boolean {
   if (!state || state.bound || state.players.length === 0) return false
   if (state.current == null) return true
@@ -100,11 +95,8 @@ export function usePlayers() {
   }
 }
 
-/** A number that changes each time this browser switches from one player
- *  to another, and not when the players first load. As a page's key, it
- *  gives the page fresh state for whoever plays now: the query cache starts
- *  over on a switch, but a request typed or a reason given stayed on the
- *  page and went with the next player's picks (code health B-WEB-2). */
+/** A number that changes each time this browser switches from one player to
+ * another, and not when the players first load. */
 export function usePlayerSwitches(): number {
   const id = usePlayers().current?.id ?? null
   const [seen, setSeen] = useState({ id, switches: 0 })
@@ -114,8 +106,7 @@ export function usePlayerSwitches(): number {
   return seen.switches
 }
 
-/** Play as someone in this browser. Every answer from before was someone
- *  else's, so all of it is fetched again. */
+/** Play as someone in this browser. */
 export function useChoosePlayer(onDone?: (p: Player) => void) {
   const qc = useQueryClient()
   return useMutation({
@@ -189,10 +180,8 @@ export function hiddenText(scope: HideScope): string {
   return scope === 'me' ? 'Hidden from you' : scope === 'others' ? 'Hidden from everyone else' : 'Hidden from everyone'
 }
 
-/** Who still sees a game hidden from the others, and why: "Sam has their
- *  own copy, so they'll still see it. Kit still sees it through someone
- *  else's shared account." Null when nobody does, and always for a game
- *  hidden only from you, which nobody else's view loses. */
+/** Who still sees a game hidden from the others, and why: "Sam has their own
+ * copy, so they'll still see it. */
 export function stillSeenText(scope: HideScope, answer: Pick<HideAnswer, 'still_seen_by' | 'through_shared'>): string | null {
   if (scope === 'me') return null
   const shared = answer.through_shared

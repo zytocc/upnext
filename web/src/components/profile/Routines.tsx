@@ -139,7 +139,7 @@ function Chips<T extends string | number>({
   )
 }
 
-/** Adding or changing a routine. Only the name is needed; every part left out means "any" or "not said". */
+/** Adding or changing a routine. */
 function RoutineForm({
   initial,
   busy,

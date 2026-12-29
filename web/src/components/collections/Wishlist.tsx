@@ -85,9 +85,8 @@ function AddByName({ onAdd }: { onAdd: (name: string) => Promise<boolean> }) {
   )
 }
 
-/** Lists, Wishlist: suggested games you don't own, from your
- *  series, and the wishlist itself, Steam's included. It's not a store, so
- *  there are no links, prices or sales. */
+/** Lists, Wishlist: suggested games you don't own, from your series, and the
+ * wishlist itself, Steam's included. */
 export function Wishlist({
   data,
   running,

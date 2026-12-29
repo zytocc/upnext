@@ -1,6 +1,4 @@
-/** What a gamepad's buttons do in big screen. Every action is also
- *  a key, so a keyboard, a TV remote or Steam Input's keyboard template does
- *  the same. */
+/** What a gamepad's buttons do in big screen. */
 export type PadAction =
   | 'up'
   | 'down'
@@ -53,12 +51,9 @@ const PRESSED = 0.5
 /** Within this of the middle, a stick is at its center. */
 const CENTRE = 0.25
 /** How long a stick has to stay still at its center before it may lean the
- *  other way: a trigger read as a stick's axis passes the center on its way
- *  back to -1 far quicker than this. */
+ * other way. */
 export const SETTLE = 100
-/** Still means within this of where it came to the center. A stick let go
- *  springs there and stays; a trigger let go slowly keeps moving through
- *  it, unless it takes over four seconds to let go. */
+/** Still means within this of where it came to the center. */
 const STILL = 0.05
 
 const REPEATS: ReadonlySet<PadAction> = new Set(['up', 'down', 'left', 'right', 'pageUp', 'pageDown'])
@@ -74,9 +69,7 @@ export interface PadState {
   axes: ReadonlyArray<number>
 }
 
-/** The actions one pad holds down right now. `leans` says whether the left
- *  stick's axis (0 across, 1 down) counts as leaning at its value; by
- *  default it always does. */
+/** The actions one pad holds down right now. */
 export function held(pad: PadState, leans: (axis: number, value: number) => boolean = () => true): Set<PadAction> {
   const out = new Set<PadAction>()
   pad.buttons.forEach((b, i) => {
@@ -94,24 +87,16 @@ export function held(pad: PadState, leans: (axis: number, value: number) => bool
   return out
 }
 
-/** Turns what the pads hold, read once per animation frame, into actions:
- *  one when a button goes down, then repeats for directions and pages held
- *  past `REPEAT_AFTER`. A button held through a page change doesn't act again
- *  until it's let go. */
+/** Turns what the pads hold, read once per animation frame, into actions. */
 export class PadReader {
   /** For each action held: when it next repeats (Infinity when it doesn't). */
   private down = new Map<PadAction, number>()
-  /** Each stick axis of each pad: the side it may lean to (1 or -1), 0 when
-   *  it rested at its center and may lean either way, null until it has; and
-   *  since when, and where, it has been still at its center. */
+  /** Each stick axis of each pad. */
   private sticks = new Map<string, { side: -1 | 0 | 1 | null; centred: { since: number; at: number } | null }>()
 
-  /** Whether a stick's axis at `value` leans that way. An axis counts only
-   *  once it has been seen at its center, and leaning across to the other
-   *  side counts only after it has stayed still there `SETTLE`. A pad whose layout
-   *  the browser got wrong can put a trigger on a stick's axis, at -1 when
-   *  let go (WebKitGTK with Microsoft's wireless adapter on Linux): that
-   *  axis then never reads as a stick held up. */
+  /** Whether a stick's axis at `value` leans that way. A pad with a wrong
+   * layout can put a trigger on a stick's axis, at -1 when let go; that axis
+   * then never reads as a stick held up. */
   private leans(key: string, value: number, now: number): boolean {
     let s = this.sticks.get(key)
     if (!s) {
@@ -168,10 +153,8 @@ export class PadReader {
 /** Whose button names to show. */
 export type PadStyle = 'xbox' | 'playstation' | 'deck'
 
-/** The pad's maker, from the id the browser gives it: Sony's pads get
- *  PlayStation shapes and Valve's the Steam Deck's names; everything else,
- *  Steam Input's virtual pad included, gets Xbox letters. Chromium puts the
- *  USB vendor id in the name (054c Sony, 28de Valve); Firefox starts with it. */
+/** The pad's maker, from the USB vendor id in the browser's name for it (054c
+ * Sony, 28de Valve). Chromium puts it in the name; Firefox starts with it. */
 export function padStyle(id: string): PadStyle {
   const s = id.toLowerCase()
   if (/sony|playstation|dualshock|dualsense|\b054c\b/.test(s)) return 'playstation'

@@ -1,6 +1,5 @@
 //! A `tracing` layer that keeps UpNext's warnings and errors where the UI can
-//! show them: in the log of the job that raised them, and in a buffer of the
-//! process's recent ones (`GET /api/logs`) for failures outside any job.
+//! show them.
 
 use crate::db::{Level, now};
 use serde::Serialize;

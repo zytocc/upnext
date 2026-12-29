@@ -1,6 +1,5 @@
 //! Which job and which lane the running code belongs to, as Tokio task-local
-//! values, so code far below the job (the HTTP backoff, a `tracing` warning)
-//! can report to it without being handed it.
+//! values, so code far below the job can report to it without being handed it.
 
 use super::live::{LiveJob, Wait};
 use std::future::Future;
@@ -32,7 +31,6 @@ pub fn stop_asked() -> bool {
 }
 
 /// A service made a request wait: tell the job, whose lane then says so.
-/// False outside a job, where the caller should log it itself.
 pub fn waiting(wait: &Wait) -> bool {
     JOB.try_with(|j| j.waiting(current_lane(), wait)).is_ok()
 }

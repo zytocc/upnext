@@ -15,12 +15,7 @@ data class Scanned(val address: String, val code: String?)
 
 /** Addresses as people type them and as UpNext's QR codes carry them. */
 object Addresses {
-    /**
-     * The address someone typed, as `scheme://host[:port]`, or null when it
-     * isn't one. The same rules as the desktop window's (`network::address_of`
-     * in the server): `den.lan` is `http://den.lan:8787`, a port or a scheme
-     * given is kept, and a path or query means it isn't an UpNext address.
-     */
+    /** The address someone typed, as `scheme://host[:port]`, or null when it isn't one. */
     fun fromTyped(typed: String): String? {
         val trimmed = typed.trim().trimEnd('/')
         if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
@@ -31,12 +26,8 @@ object Addresses {
         return origin(uri, port)
     }
 
-    /**
-     * A QR code from Settings › Devices and API: the address, with the code
-     * in its fragment when one was waiting (`http://den.lan:8787/#pair=042917`,
-     * or `/setup#pair=…` from big screen's first run). Null for anything
-     * else, such as another app's QR code.
-     */
+    /** A QR code from Settings › Devices and API: the address, with the code in
+     * its fragment when one was waiting. */
     fun fromQr(text: String): Scanned? {
         val uri = parse(text.trim()) ?: return null
         if (!uri.rawPath.isNullOrEmpty() && !uri.rawPath.startsWith("/")) return null
@@ -48,14 +39,7 @@ object Addresses {
         return Scanned(address, code)
     }
 
-    /**
-     * Whether the phone may talk to a host with these addresses over plain
-     * HTTP: only when every one is private (the home network's ranges,
-     * Tailscale's 100.64.0.0/10, link-local, or the phone itself), the rule
-     * the server takes a token by over plain HTTP (`listen::is_private`).
-     * Anything else is reached with https://, since anyone on the way could
-     * read a token sent in the clear.
-     */
+    /** Whether the phone may talk to a host with these addresses over plain HTTP. */
     fun plainHttpAllowed(addresses: List<InetAddress>): Boolean = addresses.isNotEmpty() && addresses.all(::isPrivate)
 
     fun isPrivate(ip: InetAddress): Boolean = when (ip) {
@@ -71,16 +55,9 @@ object Addresses {
         else -> false
     }
 
-    /**
-     * Whether a typed or scanned address may be on this network, which an
-     * app that targets Android 17 needs the Nearby devices permission to
-     * reach, unless the system's picker found it. An IP address is judged by
-     * its range: the home network's ranges and link-local count, while the
-     * phone itself and Tailscale's 100.64.0.0/10 (a VPN, which the rule
-     * leaves out) don't. A name may resolve to an address at home, and
-     * looking it up here would be a second lookup before the one the
-     * connection makes, so a name counts.
-     */
+    /** Whether an address may be on this network, which needs the Nearby
+     * devices permission on Android 17. A name counts, since it may resolve to
+     * an address at home. */
     fun mayBeOnThisNetwork(address: String): Boolean {
         val host = parse(address)?.host?.removePrefix("[")?.removeSuffix("]") ?: return false
         val literal = IPV4.matches(host) || (host.contains(':') && host.all { it.isLetterOrDigit() || it == ':' || it == '.' || it == '%' })

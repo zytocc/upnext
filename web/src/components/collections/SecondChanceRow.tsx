@@ -23,9 +23,8 @@ function year(unix: number | null): number | null {
   return unix ? new Date(unix * 1000).getFullYear() : null
 }
 
-/** One abandoned game on the Second Chance page: Then (why you stopped)
- *  beside Now (what reviews written since say about it, by the AI), a reply
- *  that goes with your reasons, and the three answers. */
+/** One abandoned game on the Second Chance page: Then (why you stopped) beside
+ * Now, a reply that goes with your reasons, and the three answers. */
 export function SecondChanceRow({
   entry,
   reasons,

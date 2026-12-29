@@ -1,9 +1,6 @@
 //! Review tags: what players say a game is like, drawn from their reviews by
-//! the same model call that writes the review digest (`digest.rs`).
-//!
-//! The vocabulary is fixed and lives only here: the prompt, the reply schema,
-//! validation and the plain labels are all built from these tables. Fixed
-//! values are what make filters, pre-ranking and the picks prompt dependable.
+//! the same model call that writes the digest (`digest.rs`). The prompt, the
+//! reply schema, validation and the labels are all built from these tables.
 //! Changing a table changes the prompt, so bump `digest::DIGEST_VERSION`.
 
 use serde::{Deserialize, Serialize};
@@ -184,9 +181,7 @@ pub const ASPECTS: &[&str] = &[
     "monetization",
 ];
 
-/// Scales a title gets at most, the best-supported first. Without a cap
-/// GPT-6-Luna set about 7 a title where Sonnet 5.5 set 3.5, and
-/// Sonnet stayed within 5 for 97% of the library.
+/// Scales a title gets at most, the best-supported first.
 pub const MAX_SCALES: usize = 5;
 pub const MAX_ASPECTS: usize = 8;
 pub const MAX_NOTES: usize = 3;
@@ -266,8 +261,7 @@ fn find<'a>(values: &'a [(&'static str, &'static str)], v: &str) -> Option<&'a (
 }
 
 impl Reply {
-    /// The tag fields of one reply item. A field that is missing counts as
-    /// empty; anything that is not a list of strings counts as unknown.
+    /// The tag fields of one reply item.
     pub fn from_json(item: &Value) -> (Reply, usize) {
         let mut bad = 0;
         let mut list = |field: &str| -> Vec<String> {
@@ -331,8 +325,8 @@ impl Reply {
             }
         }
 
-        // Take the verdict lists in turn, so the cap doesn't only ever cut
-        // the complaints. An aspect under two verdicts is divisive.
+        // Take the verdict lists in turn, so the cap doesn't only ever cut the
+        // complaints.
         let lists = [(&self.praised, Verdict::Praised), (&self.criticized, Verdict::Criticized), (&self.divisive, Verdict::Divisive)];
         let longest = lists.iter().map(|(l, _)| l.len()).max().unwrap_or(0);
         let mut aspects: Vec<Aspect> = vec![];
@@ -395,8 +389,7 @@ impl ReviewTags {
         }
     }
 
-    /// Whether players judged this aspect that way. A divisive aspect counts
-    /// as neither praised nor criticized.
+    /// Whether players judged this aspect that way.
     pub fn judged(&self, aspect: &str, verdict: Verdict) -> bool {
         self.aspects.iter().any(|a| a.verdict == verdict && key(&a.aspect) == key(aspect))
     }
@@ -413,8 +406,6 @@ impl ReviewTags {
 
     /// Plain labels for the merged, searchable tag list: moods, then scales in
     /// vocabulary order, then skills ("Relaxing", "Easy", "Short sessions").
-    /// Aspects are judgments and notes are free text, so neither is a
-    /// search term; they go with the review summary.
     pub fn labels(&self) -> Vec<String> {
         let label = |values: &[(&'static str, &'static str)], v: &str| find(values, v).map(|(_, l)| l.to_string());
         let mut out: Vec<String> = self.mood.iter().filter_map(|m| label(MOOD.values, m)).collect();
@@ -452,8 +443,7 @@ pub fn facet_label(facet: &str) -> Option<&'static str> {
 }
 
 /// The vocabulary for the UI (`GET /api/review-tags`), with how many of the
-/// given titles have each value. `known` counts the titles with any value
-/// of a scale or set, so a filter can say how much of the library it covers.
+/// given titles have each value.
 pub fn vocabulary<'a>(tagged: impl Iterator<Item = &'a ReviewTags>) -> Value {
     let tagged: Vec<&ReviewTags> = tagged.collect();
     let values = |vs: &[(&str, &str)], has: &dyn Fn(&ReviewTags, &str) -> bool| {
@@ -496,7 +486,6 @@ pub fn facet_values() -> Vec<String> {
     scales.chain(sets).collect()
 }
 
-/// The vocabulary as the prompt states it.
 pub fn prompt_vocabulary() -> String {
     let values = |vs: &[(&str, &str)]| vs.iter().map(|(v, _)| *v).collect::<Vec<_>>().join(", ");
     let mut s = format!(
@@ -522,9 +511,7 @@ pub fn prompt_vocabulary() -> String {
     s
 }
 
-/// Request words that ask for a facet, for the picks pre-ranking. A word
-/// matches a request word that starts with it ("relax" matches "relaxing").
-/// A two-word entry matches two request words in a row ("big world").
+/// Request words that ask for a facet, for the picks pre-ranking.
 pub struct Wish {
     pub words: &'static [&'static str],
     /// Matches only a negated request word ("no grind", "nothing too hard"),
@@ -599,8 +586,7 @@ pub const WISHES: &[Wish] = &[
     wish(&["manag", "economy", "optimiz", "optimis"], &["skills:management"]),
 ];
 
-/// The facets a request word asks for. `prev` is the word before it, for the
-/// two-word entries; `negated` says the word follows a "no" or a "not".
+/// The facets a request word asks for.
 pub fn wished_facets(prev: Option<&str>, word: &str, negated: bool) -> Vec<&'static str> {
     let matches = |entry: &str| match entry.split_once(' ') {
         Some((first, second)) => prev == Some(first) && word.starts_with(second),
@@ -749,9 +735,6 @@ mod tests {
         assert_eq!(dropped, Dropped { unknown: 0, over_cap: 8 });
     }
 
-    /// GPT-6-Luna's Papers, Please: eight scales. The first five, the
-    /// best-supported by the prompt's rule, are kept; moods and skills
-    /// don't count against the cap.
     #[test]
     fn a_title_gets_five_scales_at_most() {
         let (tags, dropped) = reply(json!({

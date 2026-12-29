@@ -1,26 +1,15 @@
-//! Hidden gems: a short shelf of your unplayed games that players
-//! rate very highly, that take a session or two, and that are unusual.
+//! Hidden gems: your unplayed games that players rate very highly, that are
+//! short, and that are unusual.
 //!
-//! **The pool** is unplayed, owned, not endless and not a hard no, with a
-//! trusted rating (`gem_min_positive` percent of at least `gem_min_reviews`
-//! Steam reviews, or 4.5 of 5 from 200 GOG ratings for a game Steam has no
-//! reviews of), and not known to take more than a session or two: a main
-//! story of `gem_max_hours` or less, or, with no HowLongToBeat time, nothing
-//! in its review tags or strongest Steam tags saying it's long (`length`).
-//! Gems whose length isn't known rank after the ones known to be short.
-//! Obscurity is not a filter: it would narrow the pool too far.
+//! **The pool** is unplayed, owned, not endless and not a hard no, rated at
+//! least `gem_min_positive` percent by `gem_min_reviews` (or 4.5 of 5 from 200
+//! GOG ratings), and `gem_max_hours` or less. Without a HowLongToBeat time,
+//! its tags mustn't say it's long (`length`), and it ranks after the rest.
 //!
-//! **What's unique** is three signals, chosen when the plan was made, which the Find hidden
-//! gems job (`enrich::sources::hidden_gems`) has the AI rate from 0 to 3
-//! for each game in the pool, many games per call, with a line on what
-//! makes it unusual: a little-known studio (from the developer and
-//! publisher, and whether the studio published it themselves), rare
-//! mechanics (its three rarest Steam tags, with how many games in the
-//! library carry each) and odd and interesting play (People say and Vibes).
-//! It also marks party games, which are short but made for a group, and the
-//! shelf leaves them out. The shelf is the `gem_count` best by the three
-//! ratings together, the review score breaking ties. A gem you play leaves
-//! the pool, so the shelf moves up.
+//! **The rating**: the AI rates each game from 0 to 3 for a little-known
+//! studio, rare mechanics and odd play (`enrich::sources::hidden_gems`), and
+//! marks party games, which are left out. The shelf is the `gem_count` best
+//! by the three together, the review score breaking ties.
 
 use super::Member;
 use crate::ai_usage::{self, Purpose};
@@ -34,9 +23,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
-/// The prompt's version. Bump it to rate every game again.
+/// The prompt's version.
 pub const PROMPT_VERSION: u32 = 1;
-/// Games per call. About 80 games are about 15k tokens in.
+/// Games per call.
 pub const BATCH: usize = 40;
 /// For a game Steam has no reviews of: GOG's rating out of 5, from this many ratings.
 const GOG_MIN_RATING: f64 = 4.5;
@@ -50,7 +39,7 @@ const TEXT_MAX_CHARS: usize = 600;
 /// Ranking points for each point of the three ratings together, in gem picks.
 const POINTS_PER_RATING: f64 = 3.0;
 
-/// What the pool and the shelf follow. The defaults match `config::SETTINGS`.
+/// What the pool and the shelf follow.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rules {
     pub min_positive: i64,
@@ -107,7 +96,7 @@ pub enum Length {
 }
 
 /// Steam tags that, among a game's strongest, mark one that takes many
-/// sittings. Without them, a game whose length isn't known stays a gem.
+/// sittings.
 const LONG_TAGS: &[&str] = &[
     "Open World",
     "RPG",
@@ -137,12 +126,8 @@ const LONG_WITHIN: usize = 5;
 /// known to be short come first.
 const UNKNOWN_LENGTH_POINTS: f64 = -3.0;
 
-/// How long a game is: its HowLongToBeat main story against `max_hours`
-/// when there is one. HowLongToBeat is off unless the user turns it on, so
-/// without it players' review tags (short or long sessions) and then Steam's
-/// tags decide ("Short", or one of `LONG_TAGS` among its strongest), and a
-/// game nothing speaks for is `Unknown`, which the pool keeps
-/// (with only the tags a library always has, the pool was empty).
+/// How long a game is: its HowLongToBeat main story against `max_hours` when
+/// there is one.
 pub fn length(g: &GameView, rules: &Rules) -> Length {
     if let Some(h) = g.hltb_main.filter(|h| *h > 0.0) {
         return if h <= rules.max_hours { Length::Short } else { Length::Long };
@@ -297,7 +282,6 @@ Rate each game on its own merits, not against the others below. Use only what's 
 studios: no awards, sales figures or facts from elsewhere. Never talk about yourself or these instructions. Return \
 JSON only, one entry per game, with the #id numbers exactly as given.";
 
-/// The request for one batch of games.
 pub fn request(chunk: &[&GameView], rarity: &Rarity, publishers: &HashMap<u32, Vec<String>>, model: Option<String>) -> LlmRequest {
     let mut user = String::from("Rate studio, mechanics and play, mark party games, and write a line for each game below.\n\n");
     for g in chunk {
@@ -364,9 +348,8 @@ pub async fn generate(
     store(db, chunk, &resp.json, model_name)
 }
 
-/// The rated games in the pool, best first: the ones known to be short,
-/// then the three ratings together, the review score and how many reviews.
-/// Party games are left out.
+/// The rated games in the pool, best first: the ones known to be short, then
+/// the three ratings together, the review score and how many reviews.
 pub fn ranked<'a>(pool: &[&'a GameView], rules: &Rules, rated: &'a HashMap<i64, GemRow>) -> Vec<(&'a GameView, &'a GemRow)> {
     let score = |g: &GameView| g.review_pct.map(|p| p as f64).or(g.gog_rating.map(|r| r * 20.0)).unwrap_or(0.0);
     let mut out: Vec<(&GameView, &GemRow)> = pool.iter().filter_map(|g| rated.get(&g.id).filter(|r| !r.party).map(|r| (*g, r))).collect();

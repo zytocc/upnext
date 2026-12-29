@@ -1,12 +1,6 @@
-//! Discovery: ways to find something you wouldn't have picked
-//! yourself, from your own library. **New to you** picks easy, short games
-//! in genres or mechanics you've never played (`new_to_you`); **Hidden
-//! gems** are unplayed, highly rated, short games the AI rated as unusual
-//! (`gems`). Each is a pick mode: "New to me" or "A hidden gem" in a
-//! request, or `mode` on `POST /api/picks`, narrows the candidates to its
-//! games and gives the AI its rule. A third mode, **Roll the dice**
-//! (`random`), narrows them to games off your radar and draws one at
-//! random, with no AI; only `mode` asks for it.
+//! Discovery: ways to find something you wouldn't have picked yourself, from
+//! your own library. **New to you** picks easy, short games in genres or
+//! mechanics you've never played (`new_to_you`).
 
 #[cfg(test)]
 pub(crate) mod fixture;
@@ -30,8 +24,7 @@ pub enum Mode {
     NewToYou,
     /// Only hidden gems: unplayed, highly rated, a session or two.
     Gems,
-    /// Roll the dice: games off your radar, drawn at random with no
-    /// AI call. No words in a request ask for it.
+    /// Roll the dice: games off your radar, drawn at random with no AI call.
     Random,
 }
 
@@ -64,8 +57,6 @@ impl Mode {
     pub fn detect(request: &str) -> (Option<Mode>, String) {
         // The phrases are ASCII, so ASCII lowercasing finds them and keeps
         // every byte where it was: the original is cut at the same places.
-        // Full lowercasing changes byte lengths ("İ" grows, "Å" shrinks), so
-        // its places can fall inside one of the original's characters.
         let lower = request.to_ascii_lowercase();
         for (phrase, mode) in PHRASES {
             // Whole words only: "brand new to medieval games" isn't asking.
@@ -102,7 +93,6 @@ pub struct Member {
     /// haven't tried)", "unusual: …".
     pub note: String,
     /// New to you: the genres and mechanics it's a way into, as phrases.
-    /// A lineup shows each at most once.
     pub ways: Vec<String>,
     /// Gems: points in the ranking for how unusual the AI rated it.
     pub points: f64,
@@ -136,8 +126,7 @@ impl Lens {
         self.members.get(&id)
     }
 
-    /// Each game's ways in, for the lineup's one-of-each rule. Empty
-    /// outside New to you.
+    /// Each game's ways in, for the lineup's one-of-each rule.
     pub fn ways(&self) -> HashMap<i64, Vec<String>> {
         self.members.iter().filter(|(_, m)| !m.ways.is_empty()).map(|(id, m)| (*id, m.ways.clone())).collect()
     }
@@ -157,9 +146,8 @@ impl Lens {
                 "games you haven't started, or last played over a year ago, that you haven't turned down",
             ),
         };
-        // Hidden gems need a trusted rating, which Fetch details gathers
-        // from Steam's reviews; a length helps, and HowLongToBeat gives it,
-        // off until the user turns it on.
+        // Hidden gems need a trusted rating, which Fetch details gathers from
+        // Steam's reviews.
         let help = match self.mode {
             Mode::Gems => {
                 ". A game's rating comes from its Steam reviews, which Fetch details gathers; \
@@ -179,8 +167,6 @@ impl Lens {
 mod tests {
     use super::*;
 
-    /// With no hidden gems, the message says where a game's length comes
-    /// from; New to you's doesn't need it.
     #[test]
     fn too_few_gems_say_what_they_need() {
         let gems = Lens { mode: Mode::Gems, members: HashMap::new() };

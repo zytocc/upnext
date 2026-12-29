@@ -82,10 +82,8 @@ async function blocked(env: Env, keyHash: string): Promise<boolean> {
   return (row?.blocked ?? 0) !== 0;
 }
 
-// The client's counter name: an HMAC of its address, or of its IPv6 /64
-// (`clientNetwork`), under a random salt made for the day, so the address
-// itself is never stored and a counter can't be traced back once the day's
-// salt is deleted.
+// The client's counter name: an HMAC of its address (IPv6 by /64) under a salt
+// made for the day, so the address is never stored.
 async function addressName(env: Env, req: Request, day: string): Promise<string> {
   const fresh = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare("INSERT INTO salts (day, salt) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(day, fresh).run();
@@ -112,8 +110,7 @@ function bump(env: Env, day: string, name: string, cap: number): D1PreparedState
     .bind(name, day, cap);
 }
 
-// What a failed batch ran into: a counter at its cap, a unique row that a
-// parallel request wrote first, or something else, which is thrown on.
+// What a failed batch ran into.
 function conflict(e: unknown): "limit" | "duplicate" {
   const message = e instanceof Error ? e.message : String(e);
   if (message.includes("CHECK constraint failed")) return "limit";
@@ -205,9 +202,7 @@ const ADDRESS_FULL = "too many verdicts and reports from this address today";
 const NEW_FULL = `at most ${L.NEW_PER_DAY} new verdicts a day`;
 const REPLACED_FULL = `at most ${L.REPLACED_PER_DAY} changed verdicts a day`;
 
-// Write the verdict, or replace the key's earlier one about the game. When
-// a parallel send about the same game wrote its verdict first, this one is
-// tried again once, and replaces it.
+// Write the verdict, or replace the key's earlier one about the game.
 async function store(
   env: Env,
   keyHash: string,
@@ -271,9 +266,7 @@ function insert(env: Env, keyHash: string, v: Accepted, state: string, day: stri
 }
 
 // Replacing keeps a held or hidden text as it is unless the text or the
-// stopping note changed, so sending the same text again can't bring it
-// back. A changed text is shown, and the reports about the old one are
-// cleared.
+// stopping note changed, so sending the same text again can't bring it back.
 function replace(env: Env, v: Accepted, state: string, day: string, id: string): D1PreparedStatement[] {
   const same = "text IS ? AND stop_note IS ?";
   const typed = [v.text ?? null, v.stop_note ?? null];
@@ -409,10 +402,9 @@ export async function report(req: Request, env: Env): Promise<Response> {
       env.DB.prepare("INSERT INTO reports (verdict_id, key_hash, reason, day) VALUES (?, ?, ?, ?)").bind(id, keyHash, reason, day),
       bump(env, day, address, L.ADDRESS_WRITES_PER_DAY),
       bump(env, day, reportsName, L.REPORTS_PER_DAY),
-      // Three keys' reports hold the text, not the answers, until a
-      // moderator looks. Keys cost nothing to make, so only the reports of
-      // keys with a published verdict of their own count toward that, and
-      // the moderators' page lists the rest.
+      // Three keys' reports hold the text until a moderator looks. Keys cost
+      // nothing to make, so only keys with a published verdict of their own
+      // count.
       env.DB.prepare(
         `UPDATE verdicts SET text_state = 'held'
          WHERE id = ? AND text_state = 'shown' AND (text IS NOT NULL OR stop_note IS NOT NULL)

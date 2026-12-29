@@ -1,10 +1,7 @@
 //! Sync (pull libraries) and enrich (fetch what each source knows about each
-//! title) pipelines. Both report through a `ProgressSink` so the CLI can draw
-//! a progress bar and the server can expose job status.
-//!
-//! Enrichment's sources are listed in `sources.rs`, one file each. This file
-//! runs them: the passes before the lanes, then the Steam store step and one
-//! lane per rate-limited host at the same time, then the passes after.
+//! title). Both report through a `ProgressSink`. Enrich runs the passes before
+//! the lanes, then the Steam store step and one lane per rate-limited host
+//! together, then the passes after (`sources.rs`).
 
 pub mod sources;
 pub(crate) mod sync;
@@ -60,8 +57,7 @@ pub trait ProgressSink: Send + Sync {
     }
     /// Every lane's state, whenever one changes (enrich only).
     fn lanes(&self, _lanes: &[LaneProgress]) {}
-    /// Something failed for a title, or for a pass. Sinks that don't keep
-    /// failures log it.
+    /// Something failed for a title, or for a pass.
     fn failure(&self, f: &Failure) {
         self.log_at(Level::Error, failure_line(f));
     }
@@ -89,7 +85,7 @@ pub struct Clients {
     pub pcgw: PcgwClient,
     pub protondb: ProtonDbClient,
     /// Stands in for every service's host when set; clients built later (for
-    /// the current credentials) take it too. None means the real services.
+    /// the current credentials) take it too.
     pub base_url: Option<String>,
 }
 
@@ -98,8 +94,8 @@ impl Clients {
         Self::with_base_url(cfg, None)
     }
 
-    /// Clients that send every request to `base` instead of the real
-    /// services when it is set. Tests pass a local mock server.
+    /// Clients that send every request to `base` instead of the real services
+    /// when it is set.
     pub fn with_base_url(cfg: &Config, base: Option<&str>) -> Result<Self> {
         let http = crate::http::client()?;
         Ok(Self {
@@ -134,12 +130,10 @@ impl Clients {
 // Options and results
 // ---------------------------------------------------------------------------
 
-/// What an enrich run fetches. In JSON every source's option is a key of its
-/// own next to `refresh` and `limit`: `{"hltb": true, "rawg": false}`.
+/// What an enrich run fetches.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct EnrichOptions {
-    /// Sources on or off by option id (`sources::options()`). An id left out
-    /// takes its default; an unknown id is ignored.
+    /// Sources on or off by option id (`sources::options()`).
     #[serde(flatten)]
     pub sources: BTreeMap<String, bool>,
     /// Fetch again for titles that already have it.
@@ -221,9 +215,8 @@ impl EnrichSummary {
     }
 }
 
-/// "1,500 reviews", "1 second chance": a count of what a source did, named
-/// by its id. The ids are plural nouns ("second_chances") or read the same
-/// either way ("series", "wikidata"), so one drops a plural's "s".
+/// "1,500 reviews", "1 second chance": a count of what a source did, named by
+/// its id.
 fn counted(n: usize, id: &str) -> String {
     let what = id.replace('_', " ");
     match what.strip_suffix('s') {
@@ -232,8 +225,7 @@ fn counted(n: usize, id: &str) -> String {
     }
 }
 
-/// "1 game", "1,234 games": a count with its noun, singular for one. A
-/// count below zero, which none should be, reads as 0.
+/// "1 game", "1,234 games": a count with its noun, singular for one.
 pub fn plural(n: impl TryInto<usize>, one: &str, many: &str) -> String {
     let n = n.try_into().unwrap_or(0);
     format!("{} {}", thousands(n), if n == 1 { one } else { many })
@@ -404,7 +396,7 @@ impl<'a> Run<'a> {
     }
 
     /// The IGDB client for this run's credentials, set up and checked on first
-    /// use. None without credentials or when Twitch turns them down (logged).
+    /// use.
     pub async fn igdb(&self) -> Option<&IgdbClient> {
         self.igdb
             .get_or_init(|| async {
@@ -449,8 +441,7 @@ impl<'a> Run<'a> {
 /// One title as a lane sees it.
 pub struct Title<'a> {
     pub g: &'a GameView,
-    /// Its appid now. The Steam store step may have just matched one, or
-    /// dropped a bad match.
+    /// Its appid now.
     pub appid: Option<u32>,
     /// Whether the store still calls it a game (or doesn't say).
     pub still_game: bool,
@@ -485,8 +476,7 @@ fn game_like(g: &GameView) -> bool {
 // Enrich
 // ---------------------------------------------------------------------------
 
-/// `llm` is the picks' backend. Summaries go to their own when Settings
-/// names one; a run without the AI has neither.
+/// `llm` is the picks' backend.
 pub async fn run_enrich(
     db: &Db,
     cfg: &Config,
@@ -612,9 +602,7 @@ async fn run_pass(p: &dyn Pass, run: &Run<'_>) -> Result<()> {
 
 // ---- the lanes ------------------------------------------------------------
 
-/// Progress for the job and each of its lanes. It is the run's sink: sources
-/// report to it and it passes everything on, adding what each lane is doing.
-/// In the lanes phase, the job's "done" is the slowest lane still running.
+/// Progress for the job and each of its lanes.
 pub struct Tracker<'a> {
     inner: &'a dyn ProgressSink,
     state: std::sync::Mutex<TrackerState>,
@@ -656,8 +644,7 @@ impl<'a> Tracker<'a> {
         self.inner.lanes(&lanes);
     }
 
-    /// A lane starts, or starts again (the Steam art pass runs twice). Its
-    /// failures so far are kept.
+    /// A lane starts, or starts again (the Steam art pass runs twice).
     fn start(&self, name: &str, total: usize) {
         self.lane(name, |l| {
             *l = LaneProgress { name: l.name.clone(), total, failed: l.failed, ..Default::default() };
@@ -783,9 +770,8 @@ struct Handoff {
     still_game: bool,
 }
 
-/// A source's failures in a row, and whether it has given up for the rest
-/// of the run: with a service down, every request waits out its backoff,
-/// so a source that keeps failing stops instead of holding the job.
+/// A source's failures in a row, and whether it has given up for the rest of
+/// the run, so a service that is down doesn't hold the job.
 pub struct Streak {
     limit: u32,
     failures: u32,
@@ -810,7 +796,7 @@ impl Streak {
         self.failures = u32::MAX;
     }
 
-    /// Counts a failure. The limit, when this is the failure that reaches it.
+    /// Counts a failure.
     pub fn failed(&mut self) -> Option<u32> {
         self.failures = self.failures.saturating_add(1);
         (self.failures == self.limit).then_some(self.limit)
@@ -916,7 +902,7 @@ async fn run_lanes(run: &Run<'_>, work: &[GameView], store: SteamStore, sources:
 }
 
 /// The Steam store step: a name match for non-Steam copies, then the store
-/// details. It always runs; the lanes that need an appid wait on it.
+/// details.
 struct SteamStore {
     /// Appids whose store details are already stored (shared across titles).
     details_known: HashSet<u32>,

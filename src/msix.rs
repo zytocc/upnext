@@ -1,21 +1,14 @@
-//! UpNext installed from its Windows package (MSIX), the copy the
-//! Microsoft Store installs (`contrib/windows/msix/`). Windows runs it with
-//! the package's identity, which changes three things. Its programs are in a
-//! folder named for each version under `C:\Program Files\WindowsApps`, so
-//! another program (Steam's shortcut) starts it through the package's
-//! alias, `upnext-app.exe` in `%LOCALAPPDATA%\Microsoft\WindowsApps`, which
-//! stays put across updates. Its writes to `HKCU` go to a registry of the
-//! package's own, which Windows doesn't read at sign-in, so Start with
-//! Windows is the package's startup task, which the user turns on in
-//! Windows' own settings (`autostart`). And Windows moves the files it
-//! creates under `%LOCALAPPDATA%` to a folder of the package's own, deleted
-//! with it, but changes files that were already there in place: in
-//! `%LOCALAPPDATA%\upnext`, which the other copies use, the database would
-//! stay put while its journal and backups moved. So the package keeps its
-//! files in a folder no other copy uses, [`FOLDER`], all of which Windows
-//! moves; the Store copy has a library of its own, which a backup carries
-//! over. `contrib/windows/build-msix.ps1` puts `msix-package.txt` beside the
-//! programs, which is how UpNext knows.
+//! UpNext installed from its Windows package (MSIX), as the Microsoft Store
+//! does (`contrib/windows/msix/`). Three things differ:
+//! - its programs' folder changes with each version, so Steam's shortcut starts
+//!   it through the package's alias in `%LOCALAPPDATA%\Microsoft\WindowsApps`;
+//! - its `HKCU` writes go to a registry of its own, so Start with Windows is a
+//!   startup task (`autostart`);
+//! - Windows moves the files it creates under `%LOCALAPPDATA%`, but changes
+//!   files already there in place. In `%LOCALAPPDATA%\upnext` the database
+//!   would stay while its journal moved, so the package uses [`FOLDER`].
+//!
+//! `msix-package.txt` beside the programs is how UpNext knows.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

@@ -1,8 +1,7 @@
 import { useNavigate } from 'react-router'
 import { TasteQuestions } from '../components/questions/TasteQuestions'
 
-/** "Tune your profile": the first-run questions as a page of their own.
- *  The setup wizard shows them as a step too. */
+/** "Tune your profile": the first-run questions as a page of their own. */
 export function QuestionsPage() {
   const navigate = useNavigate()
   return (

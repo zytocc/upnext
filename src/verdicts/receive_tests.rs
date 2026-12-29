@@ -182,9 +182,6 @@ async fn service(manifest: Vec<u8>, summary: Vec<u8>, downloads: u64) -> MockSer
     server
 }
 
-/// The snapshot applies and matches by Steam appid and by a GOG copy's id;
-/// asked again, the manifest's ETag gets a 304 and nothing is downloaded,
-/// and a manifest of the same day downloads nothing either.
 #[tokio::test]
 async fn the_snapshot_matches_by_appid_and_gog_id_and_an_unchanged_one_downloads_nothing() {
     let (_dir, _cfg, db) = library();
@@ -212,8 +209,6 @@ async fn the_snapshot_matches_by_appid_and_gog_id_and_an_unchanged_one_downloads
     assert_eq!(db.community_snapshot().unwrap().games, 4);
 }
 
-/// A snapshot applied from a file has no ETag: the manifest is downloaded,
-/// names the same day, and nothing else is, but its ETag is kept.
 #[tokio::test]
 async fn a_manifest_of_the_same_day_downloads_nothing_more() {
     let (_dir, _cfg, db) = library();
@@ -226,8 +221,6 @@ async fn a_manifest_of_the_same_day_downloads_nothing_more() {
     assert_eq!(r.snapshot.source.as_deref(), Some("a file"));
 }
 
-/// A summary that doesn't match its manifest is refused, and the snapshot
-/// kept stays as it was.
 #[tokio::test]
 async fn a_bad_download_leaves_the_kept_snapshot() {
     let (_dir, _cfg, db) = library();
@@ -253,8 +246,6 @@ async fn a_service_with_nothing_published_yet_says_so() {
     assert_eq!(db.community_snapshot().unwrap().date, None);
 }
 
-/// Only a newer day replaces the kept snapshot: a service (or a cache in
-/// front of it) that answers with an older manifest leaves it as it was.
 #[tokio::test]
 async fn an_older_snapshot_never_replaces_a_newer_one() {
     let (_dir, _cfg, db) = library();
@@ -269,8 +260,6 @@ async fn an_older_snapshot_never_replaces_a_newer_one() {
     assert!(!receive::newer(Some("2026-10-10"), "2026-10-10") && !receive::newer(Some("2026-10-10"), "2026-10-09"));
 }
 
-/// A manifest or summary far bigger than any snapshot is refused as it
-/// downloads, whatever its Content-Length says, and nothing changes.
 #[tokio::test]
 async fn an_oversize_download_is_refused() {
     let (_dir, _cfg, db) = library();
@@ -286,8 +275,6 @@ async fn an_oversize_download_is_refused() {
     assert_eq!(db.community_snapshot().unwrap().date, None);
 }
 
-/// An address is held to `verdicts_url`'s rule, before anything is asked:
-/// plain http only to this computer.
 #[tokio::test]
 async fn apply_refuses_plain_http_to_another_computer() {
     let http = reqwest::Client::new();
@@ -297,9 +284,6 @@ async fn apply_refuses_plain_http_to_another_computer() {
     }
 }
 
-/// A plain http service saved before the https rule is ignored when the
-/// settings are read, so nothing is downloaded from it and the built-in
-/// service applies.
 #[test]
 fn a_saved_plain_http_service_is_ignored() {
     let (_dir, mut cfg, db) = library();
@@ -310,8 +294,6 @@ fn a_saved_plain_http_service_is_ignored() {
     assert_eq!(cfg.with_db(&db).unwrap().verdicts_url.as_deref(), Some("https://verdicts.example.org"));
 }
 
-/// `upnext verdicts apply` of an address: the service's, its manifest's or
-/// its summary file's.
 #[tokio::test]
 async fn apply_reads_an_address() {
     let (manifest, summary, _) = fixture();
@@ -348,8 +330,6 @@ fn verdict(i: u32, appid: u32, outcome: &str, worth: &str) -> Published {
     }
 }
 
-/// A newer snapshot replaces the kept one whole: a game whose verdicts were
-/// all taken down is gone from the library.
 #[test]
 fn a_new_snapshot_replaces_the_old_one_whole() {
     let (_dir, _cfg, db) = library();
@@ -365,7 +345,6 @@ fn a_new_snapshot_replaces_the_old_one_whole() {
     assert_eq!(db.community_verdicts_kept().unwrap(), (Some("2026-10-10".into()), None), "the old ETag goes with it");
 }
 
-/// `upnext verdicts apply` reads a folder, a manifest or a summary file.
 #[tokio::test]
 async fn apply_reads_a_folder_a_manifest_or_a_summary() {
     let http = reqwest::Client::new();
@@ -454,8 +433,6 @@ fn input<'a>(
     }
 }
 
-/// The mock snapshot reaches the games it's about: 28 of its 31 games have
-/// at least 3 verdicts, and the prompt lists a `bv` line from 5.
 #[test]
 fn the_prompt_lists_bv_lines_from_five_verdicts_and_counts_them_below_about_me() {
     let (_dir, _db, games) = mock();
@@ -475,9 +452,8 @@ fn the_prompt_lists_bv_lines_from_five_verdicts_and_counts_them_below_about_me()
     assert!(!without.prefix.contains("| bv ") && !without.system.contains("\"bv\""));
 }
 
-/// Verdicts reorder and describe the pool, never widen it: a game marked
-/// Beat it or hidden, or a hard no (Inscryption is a horror game, and the
-/// mock profile says no to horror), stays out whatever its verdicts.
+/// Verdicts reorder and describe the pool, never widen it: a game marked Beat
+/// it or hidden, or a hard no, stays out whatever its verdicts.
 #[test]
 fn games_outside_the_pool_stay_out_whatever_their_verdicts() {
     let (_dir, db, games) = mock();
@@ -515,9 +491,6 @@ fn drift(subject: &str) -> StatementRow {
     }
 }
 
-/// The request's words against what most players say, weighed by how many
-/// answered; short sessions for a short budget; and a drift pattern against
-/// a game many players stopped for the same reason.
 #[test]
 fn verdict_facets_move_the_ranking_softly() {
     let (_dir, _db, games) = mock();
@@ -577,10 +550,6 @@ fn the_switch_off_gives_the_ai_what_it_would_get_without_verdicts() {
     }
 }
 
-/// Second Chance reads the stopped players' reasons beside the reviews,
-/// with the rule about them only when a game has the line; the job takes
-/// the line off while the switch is off. A snapshot doesn't change what a
-/// "Now" was written from, so no "Now" goes out of date with one.
 #[test]
 fn second_chance_reads_what_stopped_players_stopped_for() {
     let (_dir, _db, games) = mock();
@@ -598,9 +567,6 @@ fn second_chance_reads_what_stopped_players_stopped_for() {
 
 // -- the mock library's snapshot -----------------------------------------------------
 
-/// The mock library's snapshot, committed in `tests/fixtures/verdicts/mock/`
-/// for the end to end run's stand-in service, written by
-/// `UPNEXT_UPDATE_VERDICTS=1 cargo test verdicts`.
 #[test]
 fn the_committed_mock_snapshot_is_current() {
     let dir = fixture_path("verdicts/mock");

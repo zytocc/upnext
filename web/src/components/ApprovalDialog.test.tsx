@@ -47,7 +47,7 @@ describe('the Allow dialog', () => {
     await waitFor(() => expect(answer).toHaveBeenCalledWith('r1', true, null, null))
   })
 
-  it('says where the device asked from, and the proxy it came through (B-AUTH-2)', async () => {
+  it('says where the device asked from, and the proxy it came through', async () => {
     show({ this_computer: true, other_devices: true }, { requests: [{ ...phone, from: '100.64.0.7', via: '127.0.0.1' }], players: [] })
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog.textContent).toContain('From 100.64.0.7 through the proxy at 127.0.0.1 on your network.')
@@ -108,7 +108,7 @@ describe('the Allow dialog', () => {
     await waitFor(() => expect(answer).toHaveBeenCalledWith('r2', true, null, null))
   })
 
-  it('keeps Tab inside the dialog, both ways (B-WEB-6)', async () => {
+  it('keeps Tab inside the dialog, both ways', async () => {
     const players = [
       { id: 1, name: 'Sam' },
       { id: 2, name: 'Alex' },
@@ -176,7 +176,7 @@ describe('the Allow dialog', () => {
     expect(already.hasAttribute('inert')).toBe(true)
   })
 
-  it('Escape denies (B-WEB-6)', async () => {
+  it('Escape denies', async () => {
     const { answer } = show({ this_computer: true, other_devices: true }, { requests: [phone], players: [] })
     await screen.findByRole('alertdialog')
     fireEvent.keyDown(window, { key: 'Escape' })

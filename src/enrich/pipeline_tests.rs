@@ -1,7 +1,6 @@
 //! Sync and enrich end to end: a temp database, and one local mock server
 //! standing in for every outside service, answering with the fixtures under
-//! `tests/fixtures/`. The library is Portal 2 on Steam (which the fixtures
-//! describe) and The Witcher on GOG (which only GOG knows).
+//! `tests/fixtures/`.
 
 use super::*;
 use crate::db::ImportedGame;
@@ -79,10 +78,9 @@ async fn serve(server: &MockServer, http_method: &str, at: &str, body: Value) {
     Mock::given(method(http_method)).and(path(at)).respond_with(json_response(body)).mount(server).await;
 }
 
-/// Every service, answering from the fixtures. Anything not mounted gets a 404.
+/// Every service, answering from the fixtures.
 async fn services() -> MockServer {
     let s = MockServer::start().await;
-    // Steam
     serve(&s, "GET", "/IPlayerService/GetOwnedGames/v1/", fixture_json("steam/owned_games.json")).await;
     serve(&s, "GET", "/ISteamUser/GetPlayerSummaries/v2/", fixture_json("steam/player_summary.json")).await;
     Mock::given(path("/api/appdetails"))
@@ -99,7 +97,6 @@ async fn services() -> MockServer {
         .mount(&s)
         .await;
     serve(&s, "GET", "/api/v1/reports/summaries/620.json", fixture_json("protondb/summary_620.json")).await;
-    // GOG
     serve(&s, "GET", &format!("/v2/games/{WITCHER}"), fixture_json("gog/v2_game.json")).await;
     serve(&s, "GET", &format!("/v1/products/{WITCHER}/reviews"), fixture_json("gog/reviews.json")).await;
     serve(&s, "GET", "/products/1207658930", json!({"images": {"logo2x": "//images.gog.example/portal.png"}})).await;
@@ -114,7 +111,6 @@ async fn services() -> MockServer {
         .mount(&s)
         .await;
     serve(&s, "GET", &format!("/games/{WITCHER}/users/4800/sessions"), fixture_json("gog/sessions.json")).await;
-    // IGDB and its Twitch token
     serve(&s, "POST", "/oauth2/token", json!({"access_token": "igdb-token", "expires_in": 5000000})).await;
     for (marker, fixture) in
         [("search ", "igdb/search.json"), ("fields id,videos", "igdb/trailers.json"), ("fields slug", "igdb/covers.json")]
@@ -258,8 +254,6 @@ async fn sync_reads_the_steam_api_and_the_gog_account() {
     assert_eq!(t.db.profile(PlayerId::FIRST, Some("76561198000000000")).unwrap().persona_name.as_deref(), Some("Player One"));
 }
 
-/// A game hidden in the Steam client stays out,
-/// unless `steam_include_hidden` is on.
 #[tokio::test]
 async fn sync_leaves_out_games_hidden_in_steam() {
     let mut t = setup().await;
@@ -281,8 +275,6 @@ async fn sync_leaves_out_games_hidden_in_steam() {
     assert!(names(&t).iter().any(|n| n == "Portal"), "back when hidden games are wanted");
 }
 
-/// The Epic Games Launcher's installs come in without an Epic
-/// sign-in, and a game uninstalled later stays, as not installed.
 #[tokio::test]
 async fn sync_reads_the_epic_launchers_installs_and_keeps_uninstalled_games() {
     let mut t = setup().await;
@@ -311,9 +303,6 @@ async fn sync_reads_the_epic_launchers_installs_and_keeps_uninstalled_games() {
     assert!(t.requested().await.iter().all(|p| !p.starts_with("/library/api")), "no Epic account request without a sign-in");
 }
 
-/// A cancel ends a sync before its next library, and the sync ends as
-/// canceled, not done: the libraries read from local files used to go on
-/// and the sync said "Sync complete".
 #[tokio::test]
 async fn a_cancelled_sync_stops_before_the_next_library() {
     /// Cancels once the first library is done.
@@ -344,10 +333,6 @@ async fn a_cancelled_sync_stops_before_the_next_library() {
     assert!(t.db.all_games(PlayerId::FIRST).unwrap().iter().all(|g| g.name != "Racer"), "Epic wasn't read after the cancel");
 }
 
-/// The code-health review's B-STORES-2: an Epic catalog item that keeps failing no
-/// longer fails the whole library read. The others come in, the catalog read
-/// before it is kept, and a game the library already has stays rather than
-/// being removed until the catalog answers.
 #[tokio::test]
 async fn one_failing_epic_catalog_item_leaves_the_rest_of_the_library() {
     use crate::signin::SignInStore;
@@ -414,8 +399,6 @@ async fn the_ea_apps_games_stay_owned_once_uninstalled() {
     assert_eq!(t.game("Dead Space").copies[0].launcher, "manual");
 }
 
-/// As for the EA app: Ubisoft Connect's games read before stay, uninstalled,
-/// with their launch links.
 #[tokio::test]
 async fn ubisoft_connects_games_stay_owned_once_uninstalled() {
     let t = setup().await;
@@ -430,8 +413,6 @@ async fn ubisoft_connects_games_stay_owned_once_uninstalled() {
     assert_eq!((g.installed, g.copies[0].run_url.as_str()), (false, "uplay://launch/635/0"));
 }
 
-/// As for Ubisoft Connect: the Xbox app's games read before stay,
-/// uninstalled, with their launch links, as Xbox games.
 #[tokio::test]
 async fn xbox_app_games_stay_owned_once_uninstalled() {
     let t = setup().await;
@@ -457,9 +438,6 @@ async fn xbox_app_games_stay_owned_once_uninstalled() {
     );
 }
 
-/// A job's summary counts one of something in the singular: "1 second
-/// chance", not "1 second chances", and every id still reads as before for
-/// other counts.
 #[test]
 fn a_summary_counts_one_in_the_singular() {
     let summary = |counts: &[(&'static str, usize)]| EnrichSummary { counts: counts.iter().copied().collect(), ..Default::default() };
@@ -473,9 +451,6 @@ fn a_summary_counts_one_in_the_singular() {
     assert!(counts.contains(", 1 tag,") && counts.contains(", 0 reviews,") && counts.contains(", 0 series,"), "{counts}");
 }
 
-/// The counts outside a source's id read in the singular for one too: a
-/// title, its details and an error in the job's summary, and a game in the
-/// sync's summary and its log lines.
 #[test]
 fn one_title_detail_error_and_game_read_in_the_singular() {
     let one = EnrichSummary { processed: 1, details: 1, errors: 1, ..Default::default() };
@@ -517,8 +492,6 @@ async fn sync_skips_what_is_off_or_not_ready() {
     assert!(requested.iter().all(|p| !p.contains("getFilteredProducts")), "no GOG request without a sign-in: {requested:?}");
 }
 
-/// A damaged Steam cache skips Steam with the reason
-/// in the log, and the sync goes on to the other libraries.
 #[tokio::test]
 async fn a_damaged_steam_cache_skips_steam_only() {
     let mut t = setup().await;
@@ -532,9 +505,6 @@ async fn a_damaged_steam_cache_skips_steam_only() {
     assert!(text.contains("claims 4294967295 strings"), "{text}");
 }
 
-/// The code-health review's B-STORES-6: a Web API key Steam turns down is asked once,
-/// not five times with backoff, and the sync reads the local Steam client
-/// instead, as it does with no key.
 #[tokio::test]
 async fn a_refused_steam_key_falls_back_to_the_local_client() {
     let mut t = setup().await;
@@ -556,10 +526,6 @@ async fn a_refused_steam_key_falls_back_to_the_local_client() {
     assert_eq!(asked, 1, "{text}");
 }
 
-/// A Galaxy sync lists every
-/// integration with when Galaxy last added to it, removes the copies of
-/// one the setting leaves out, and keeps the copies of one that vanished
-/// from Galaxy (its plugins can disappear).
 #[tokio::test]
 async fn a_galaxy_sync_reports_and_leaves_out_integrations() {
     let mut t = setup().await;
@@ -584,7 +550,7 @@ async fn a_galaxy_sync_reports_and_leaves_out_integrations() {
     let seen = crate::enrich::sync::galaxy::seen_integrations(&t.db);
     assert_eq!(seen.iter().map(|s| s.label.as_str()).collect::<Vec<_>>(), ["GOG", "Steam", "Epic", "EA app", "Ubisoft Connect", "Xbox"]);
 
-    // Left out in Settings: its copies go. Gone from Galaxy: they stay.
+    // Left out in Settings: its copies go.
     t.cfg.galaxy_skip = Some("origin".into());
     galaxy.execute_batch("DELETE FROM LibraryReleases WHERE releaseKey LIKE 'xboxone%';").unwrap();
     let log = Log::default();
@@ -669,9 +635,6 @@ async fn enrich_fills_every_source() {
     assert_eq!(unowned[0].cover.as_deref(), Some("https://images.gog.example/portal.png"), "its cover from GOG");
 }
 
-/// Wikidata gives next to no series game a GOG product id, so one with
-/// only its GOG store page gets the id from GOG's catalog, by the page's
-/// slug, and its cover from GOG by that id.
 #[tokio::test]
 async fn a_series_game_with_only_a_gog_store_page_gets_its_gog_cover() {
     let t = setup().await;
@@ -727,9 +690,6 @@ async fn enrich_again_fetches_nothing_new() {
     assert_eq!(new, ["/oauth2/token", "/api/genres"], "only the IGDB and RAWG key checks, which run every time");
 }
 
-/// `--only review_texts --refresh --titles` fetches the reviews again for the
-/// titles asked for, both Steam rankings, and nothing else: not the store
-/// pages, and not the other titles.
 #[tokio::test]
 async fn a_narrowed_refresh_fetches_only_what_was_asked_for() {
     let t = setup().await;
@@ -748,8 +708,6 @@ async fn a_narrowed_refresh_fetches_only_what_was_asked_for() {
     assert_eq!(new, ["/appreviews/620", "/appreviews/620"], "the last month's ranking and the all-time one, no store page");
 }
 
-/// `--with digests` rewrites summaries written with an older prompt, and
-/// leaves the current ones alone.
 #[tokio::test]
 async fn digests_rewrite_only_outdated_summaries() {
     let t = setup().await;
@@ -782,8 +740,6 @@ async fn digests_rewrite_only_outdated_summaries() {
     assert!(log.text().contains("review tags dropped: 1 outside the vocabulary, 1 over the caps"), "{}", log.text());
 }
 
-/// With a summaries backend of its own, the summaries go there, with
-/// that backend's summaries model, and the picks' backend gets no call.
 #[tokio::test]
 async fn summaries_go_to_their_own_backend() {
     let mut t = setup().await;
@@ -820,8 +776,6 @@ async fn summaries_go_to_their_own_backend() {
     assert_eq!(s.count("digests"), 0);
 }
 
-/// Inside a job, each summary call is recorded with the job and the titles
-/// it covered, the job shows its tokens, and its log says what they came to.
 #[tokio::test]
 async fn a_summary_run_records_its_calls_in_its_job() {
     let t = setup().await;
@@ -851,8 +805,6 @@ async fn a_summary_run_records_its_calls_in_its_job() {
     assert!(log.iter().any(|l| l == "1 call used 9.0k tokens in and 1.2k out"), "{log:#?}");
 }
 
-/// An OpenAI-compatible server that stops answering: a cancel ends the job
-/// in moments, not when the client's 15-minute timeout runs out.
 #[tokio::test]
 async fn a_cancel_doesnt_wait_for_a_slow_ai_server() {
     let t = setup().await;
@@ -884,8 +836,6 @@ async fn a_cancel_doesnt_wait_for_a_slow_ai_server() {
     assert!(t.game("Portal 2").digest.is_none());
 }
 
-/// A 401 from RAWG means the key was revoked: the lane stops at once instead
-/// of failing on every title until its failure limit.
 #[tokio::test]
 async fn rawg_stops_at_once_when_its_key_is_turned_down() {
     let t = setup().await;
@@ -959,8 +909,6 @@ async fn asked_ids(t: &Setup, prefix: &str) -> Vec<String> {
     ids
 }
 
-/// With ProtonDB and GOG down, each stops after three titles failed in a
-/// row instead of waiting out its backoff for every title in the library.
 #[tokio::test]
 async fn protondb_and_gog_give_up_when_they_keep_failing() {
     let t = setup().await;
@@ -990,9 +938,6 @@ async fn protondb_and_gog_give_up_when_they_keep_failing() {
     assert_eq!(stopped, ["GOG", "ProtonDB"]);
 }
 
-/// The code-health review's B-STORES-1: SteamSpy and IGDB stop after three failures in a
-/// row, as the other lanes do, instead of waiting out their backoff for every
-/// title while the service is down; the job's summary names them.
 #[tokio::test]
 async fn steamspy_gives_up_when_it_keeps_failing() {
     let t = setup().await;
@@ -1031,9 +976,6 @@ async fn igdb_gives_up_when_it_keeps_failing() {
     assert_eq!((s.errors, s.stopped.as_slice()), (3, ["IGDB"].as_slice()), "{}", log.text());
 }
 
-/// The Second Chance review fetch, with Steam down: it stops asking after
-/// five failures in a row, as the Steam reviews lane does, and with a limit
-/// it fetches for no game past it.
 #[tokio::test]
 async fn second_chances_fetch_gives_up_and_keeps_to_its_limit() {
     let t = setup().await;
@@ -1123,8 +1065,6 @@ fn job_on(t: &Setup) -> (std::sync::Arc<Db>, std::sync::Arc<crate::jobs::LiveJob
     (db, job)
 }
 
-/// Steam answers 429 twice: the Steam reviews lane says it's waiting, then
-/// the request goes through and nothing counts as failed.
 #[tokio::test]
 async fn a_lane_says_when_a_service_makes_it_wait() {
     let t = setup().await;
@@ -1152,8 +1092,6 @@ async fn a_lane_says_when_a_service_makes_it_wait() {
     assert!(!t.game("Portal 2").review_texts.is_empty(), "the reviews came after the waits");
 }
 
-/// Steam keeps saying 429 for Portal 2's reviews: the failure is listed with
-/// the title and its sources, and running it again asks for only that.
 #[tokio::test]
 async fn failures_are_listed_and_run_again_alone() {
     let t = setup().await;
@@ -1195,8 +1133,6 @@ async fn failures_are_listed_and_run_again_alone() {
     assert!(!t.game("Portal 2").review_texts.is_empty());
 }
 
-/// The UI cancels a job a terminal runs: the flag goes through the table,
-/// the terminal's heartbeat picks it up, and the run stops.
 #[tokio::test]
 async fn a_cancel_from_another_process_stops_the_run() {
     let t = setup().await;
@@ -1225,9 +1161,6 @@ async fn a_cancel_from_another_process_stops_the_run() {
     assert!(!t.requested().await.iter().any(|p| p.starts_with("/appreviews")), "no lane went on after the cancel");
 }
 
-/// `systemctl --user stop upnext` mid-enrich: the server's job stops at its
-/// next check and records itself as canceled, the database stays sound,
-/// and the next run finishes the work without fetching anything twice.
 #[tokio::test]
 async fn a_shutdown_stops_enrich_and_the_next_run_picks_up() {
     let t = setup().await;
@@ -1245,10 +1178,9 @@ async fn a_shutdown_stops_enrich_and_the_next_run_picks_up() {
     let runner = std::sync::Arc::new(crate::jobs::JobRunner::new());
     let kind = crate::jobs::JobKind::Enrich(EnrichOptions::default());
     let job = runner.start(kind, None, crate::db::JobSource::Schedule, db.clone(), t.cfg.clone(), clients, llm).unwrap().unwrap();
-    // Stop at a fixed point, not after a guessed wait: once the Steam store
-    // has handed Portal 2 on and holds The Witcher's lookup, and every other
-    // lane has stored all it can without that lookup (the lanes after the
-    // store: Portal 2; the others: everything). The held lookup is then the
+    // Stop at a fixed point, not after a guessed wait: once the Steam store has
+    // handed Portal 2 on and holds The Witcher's lookup, and every other lane
+    // has stored all it can without that lookup. The held lookup is then the
     // only request in flight, so nothing finished is lost to the stop.
     let after_store: Vec<&str> = sources::registry().titles.iter().filter(|s| s.after_steam_store()).map(|s| s.lane()).collect();
     let started = std::time::Instant::now();
@@ -1290,8 +1222,7 @@ async fn a_shutdown_stops_enrich_and_the_next_run_picks_up() {
     let asked: Vec<String> = whole().await.split_off(before.len());
     // The passes after the lanes (IGDB's trailers) hadn't run.
     assert!(asked.iter().any(|p| p.starts_with("/v4/games  fields id,videos")), "the next run did what was left: {asked:?}");
-    // Only the key checks run every time. Nothing the stopped run finished
-    // is fetched twice: Portal 2's store page least of all.
+    // Only the key checks run every time.
     assert!(before.iter().any(|p| p.starts_with("/api/appdetails appids=620")));
     let every_time = ["/oauth2/token ", "/api/genres "];
     let again = |p: &&String| !every_time.iter().any(|e| p.starts_with(e));
@@ -1299,7 +1230,6 @@ async fn a_shutdown_stops_enrich_and_the_next_run_picks_up() {
     assert!(twice.is_empty(), "fetched again: {twice:?}");
 }
 
-/// A backoff can last two minutes; a job asked to stop doesn't sit it out.
 #[tokio::test]
 async fn a_stop_cuts_a_backoff_short() {
     let t = setup().await;
@@ -1318,9 +1248,6 @@ async fn a_stop_cuts_a_backoff_short() {
     assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
 }
 
-/// A title whose summary came from shared data skips the review
-/// texts (its score is one request) and GOG's reviews, and the AI isn't
-/// asked to write its summary even once it has reviews.
 #[tokio::test]
 async fn seeded_titles_skip_the_review_fetch_and_the_ai() {
     let t = setup().await;
@@ -1428,10 +1355,6 @@ async fn each_steam_account_syncs_into_its_owners_library() {
     assert_eq!(t.db.profile(PlayerId::FIRST, None).unwrap().steam_id, "76561198000000000");
 }
 
-/// B-STORES-8: two players with an account each on one Steam client and
-/// no Web API key. Each gets its own account's games; the one not signed
-/// in to Steam gets what it played or installed, and loses nothing it had
-/// when the other account is the one signed in.
 #[tokio::test]
 async fn two_accounts_on_one_steam_client_each_sync_their_own_games() {
     use crate::steam_local::tests::{FIRST, SECOND, two_accounts};
@@ -1592,8 +1515,6 @@ async fn each_steam_account_keeps_its_own_play_diary() {
     assert_eq!(t.db.meta_family("diary_reading").unwrap().len(), 2, "one last reading per account");
 }
 
-/// One Steam account Steam turns down leaves the others synced: the
-/// failure is a log line, not the end of the sync.
 #[tokio::test]
 async fn a_failing_steam_account_leaves_the_others_synced() {
     let t = setup().await;
@@ -1620,8 +1541,6 @@ async fn a_failing_steam_account_leaves_the_others_synced() {
     );
 }
 
-/// When every Steam account fails and Steam is all the sync reads, nothing
-/// synced, so the sync fails, and its error names each account and why.
 #[tokio::test]
 async fn a_sync_where_every_account_fails_names_each_and_why() {
     let t = setup().await;
@@ -1638,9 +1557,6 @@ async fn a_sync_where_every_account_fails_names_each_and_why() {
     assert!(text.contains("Steam (Player 1) failed") && text.contains("Steam (Sam) failed"), "{text}");
 }
 
-/// When every account of one store fails, the sync carries on with the next
-/// store and ends partial, naming the store that failed, with the reason in
-/// the log.
 #[tokio::test]
 async fn a_store_whose_every_account_fails_doesnt_stop_the_next() {
     let t = setup().await;
@@ -1657,9 +1573,6 @@ async fn a_store_whose_every_account_fails_doesnt_stop_the_next() {
     assert!(text.lines().any(|l| l.contains("Steam failed: ") && l.contains("500")), "the reason is kept: {text}");
 }
 
-/// A store that read nothing (Heroic with no folder) was skipped, not
-/// synced: with Steam failing, nothing was read, so the sync fails rather
-/// than ending as a partial of 0 games.
 #[tokio::test]
 async fn a_failure_with_only_skipped_stores_besides_is_the_syncs() {
     let t = setup().await;
@@ -1670,9 +1583,6 @@ async fn a_failure_with_only_skipped_stores_besides_is_the_syncs() {
     assert!(log.text().contains("Heroic skipped"), "{}", log.text());
 }
 
-/// A GOG account whose games can't be read is a failure, as any other
-/// store's account is: the sync is partial and names it. It used to be a
-/// log line only, so the sync read as done.
 #[tokio::test]
 async fn a_gog_account_that_cant_be_read_makes_the_sync_partial() {
     let t = setup().await;
@@ -1688,7 +1598,6 @@ async fn a_gog_account_that_cant_be_read_makes_the_sync_partial() {
     assert!(!text.contains("non-fatal"), "{text}");
 }
 
-/// When every store fails, the sync still fails, and its error names each.
 #[tokio::test]
 async fn a_sync_where_every_store_fails_still_fails() {
     let t = setup().await;
@@ -1702,8 +1611,6 @@ async fn a_sync_where_every_store_fails_still_fails() {
     assert!(galaxy.starts_with("Galaxy failed: Galaxy import from "), "{err}");
 }
 
-/// A diary reading taken before the first sync made player 1's Steam
-/// connection carries on as that connection's.
 #[tokio::test]
 async fn the_diarys_first_reading_moves_onto_the_steam_account_the_sync_makes() {
     let mut t = setup().await;

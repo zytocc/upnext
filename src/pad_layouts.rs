@@ -1,23 +1,15 @@
-//! Gamepad layouts the app window adds for WebKitGTK on Linux.
-//!
-//! WebKitGTK reads gamepads through libmanette, which knows a pad's buttons
-//! and axes by its SDL GUID. A pad whose GUID it has no line for gets a
-//! guessed layout, and for an Xbox controller through Microsoft's wireless
-//! adapter (the `xone` driver, which puts it on the virtual bus) the guess
-//! moves the triggers onto stick axes and loses the D-pad. libmanette also
-//! reads lines from the user's own file, `libmanette/gamecontrollerdb` in the
-//! config folder, so the window adds the lines it knows are missing there
-//! before it opens, leaving every line already in the file as it was. Each
-//! added line comes after a `# Added by UpNext` comment, so it can be found
-//! and removed.
+//! Gamepad layouts the app window adds for WebKitGTK on Linux. WebKitGTK reads
+//! gamepads through libmanette, which guesses the layout of a pad it doesn't
+//! know. For an Xbox controller through the `xone` driver, the guess moves the
+//! triggers and loses the D-pad. libmanette also reads the user's
+//! `libmanette/gamecontrollerdb`, so the window adds the missing lines there,
+//! each after a `# Added by UpNext` comment.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// The lines added, in SDL's `gamecontrollerdb` format: SDL's layout for the
-/// Xbox Wireless Controller, under the GUID `xone` gives it (bus 6). A
-/// device test found that GUID with the wrong layout, and the same Xbox
-/// layout under it fixed every button there.
+/// Xbox Wireless Controller, under the GUID `xone` gives it (bus 6).
 const LAYOUTS: &[&str] = &[
     "060000005e040000ea02000001030000,Xbox Wireless Controller (xone),a:b0,b:b1,back:b6,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b8,leftshoulder:b4,leftstick:b9,lefttrigger:a2,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b10,righttrigger:a5,rightx:a3,righty:a4,start:b7,x:b2,y:b3,platform:Linux,",
 ];
@@ -60,10 +52,9 @@ pub(crate) fn with_layouts(file: &str) -> Option<String> {
 /// it opens without them rather than hold up the window.
 const LOCK_WAIT: Duration = Duration::from_secs(2);
 
-/// The file to write for `link`, the path libmanette reads: the path itself,
-/// or the file it points at through any links, so the links stay. A link to
-/// a file not there yet names the file to create; one into a folder that
-/// isn't there is an error, since writing at `link` would replace the link.
+/// The file to write for `link`, the path libmanette reads: the path itself, or
+/// the file it points at through any links. Writing at `link` would replace the
+/// link, so one into a missing folder is an error.
 fn target(link: &Path) -> std::io::Result<PathBuf> {
     let mut path = link.to_path_buf();
     // As the kernel does, give up on a loop after 40 links.
@@ -89,14 +80,9 @@ fn target(link: &Path) -> std::io::Result<PathBuf> {
     Err(std::io::Error::other(format!("{} is a loop of links", link.display())))
 }
 
-/// Add the missing layouts to the file in `config` (the config folder),
-/// waiting at most `wait` for another window adding them.
-/// The file is the person's, so it's never left half written: the new one
-/// is written beside it, with the old one's permissions, and renamed over
-/// it. When the file is a link (a dotfiles folder's, say), the file it
-/// points at is the one replaced, so the link stays. Two windows opening at
-/// once take turns, by a lock on the folder, so neither writes over what
-/// the other added.
+/// Add the missing layouts to the file in `config`, waiting at most `wait` for
+/// another window adding them. Two windows take turns by a lock on the folder,
+/// and the person's file is never left half written.
 fn add_to(config: &Path, wait: Duration) -> std::io::Result<bool> {
     let dir = config.join("libmanette");
     std::fs::create_dir_all(&dir)?;
@@ -145,8 +131,8 @@ fn add_to(config: &Path, wait: Duration) -> std::io::Result<bool> {
     written.map(|()| true)
 }
 
-/// Add the missing layouts to the user's file, where libmanette looks
-/// (GLib's config folder). A failure only costs the layouts, so it's logged.
+/// Add the missing layouts to the user's file, where libmanette looks (GLib's
+/// config folder).
 pub(crate) fn add() {
     let config = glib::user_config_dir();
     match add_to(&config, LOCK_WAIT) {
@@ -193,8 +179,6 @@ mod tests {
         assert_eq!(names, ["gamecontrollerdb"]);
     }
 
-    /// The added line can be found by its comment, and taking both out
-    /// leaves the person's file as it was.
     #[test]
     fn the_added_line_is_marked_for_removal() {
         let own = "# mine\n03000000de2800000512000011010000,Steam Deck,a:b3,\n";
@@ -212,7 +196,6 @@ mod tests {
         assert_eq!(kept, own);
     }
 
-    /// A file that's a link keeps being one: the file it points at gets the line.
     #[test]
     fn a_linked_file_stays_linked() {
         let config = tempfile::tempdir().unwrap();
@@ -227,7 +210,6 @@ mod tests {
         assert!(std::fs::read_to_string(&real).unwrap().starts_with("# mine\n# Added by UpNext"));
     }
 
-    /// Windows opening together each wait for the lock, so the line is added once.
     #[test]
     fn windows_opening_together_add_the_line_once() {
         let config = tempfile::tempdir().unwrap();
@@ -240,7 +222,6 @@ mod tests {
         assert_eq!(file.matches(LAYOUTS[0]).count(), 1);
     }
 
-    /// The file keeps its permissions: one only its owner may read stays so.
     #[test]
     fn the_file_keeps_its_permissions() {
         use std::os::unix::fs::PermissionsExt;
@@ -253,8 +234,6 @@ mod tests {
         assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
     }
 
-    /// A link to a file not made yet gets that file, and stays a link; one
-    /// into a folder that isn't there is left alone.
     #[test]
     fn a_link_to_nothing_yet_stays_a_link() {
         let config = tempfile::tempdir().unwrap();
@@ -273,8 +252,6 @@ mod tests {
         assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
     }
 
-    /// Whatever is at the temporary file's name, a link included, is taken
-    /// away rather than written through.
     #[test]
     fn a_link_at_the_temporary_name_isnt_followed() {
         let config = tempfile::tempdir().unwrap();

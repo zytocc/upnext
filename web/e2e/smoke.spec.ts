@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// One pass through the app on the mock library: ask for picks (the fake
-// model answers), open a picked game's sheet, and mark it as beaten.
 test('pick, open a game, mark it beaten', async ({ page, request }) => {
   await page.goto('/')
   await page.getByLabel('What are you in the mood for?').fill('A quiet hour')
@@ -42,8 +40,6 @@ test('pick, open a game, mark it beaten', async ({ page, request }) => {
   expect(body.items.map((g: { name: string }) => g.name)).toContain(marked)
 })
 
-// Every page opens from its address and from the tabs, with no script
-// errors (most of them load on first use).
 test('every page opens', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -59,10 +55,6 @@ test('every page opens', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-// A tab open across an upgrade asks for its old build's scripts, which the
-// new build doesn't have (code health B-WEB-1): it loads itself again once,
-// and when the script is still gone it says so, with Reload, rather than
-// going blank.
 test('a page open across an upgrade loads again, and says why when that isn’t enough', async ({ page }) => {
   const settingsScript = '**/assets/SettingsPage-*.js'
   let asked = 0
@@ -88,8 +80,6 @@ test('a page open across an upgrade loads again, and says why when that isn’t 
   await expect(alert).toBeHidden()
 })
 
-// Below 1024 px the top bar has no search box, so the Library has its own,
-// and / reaches it from any page; from 1024 px / finds the top bar's.
 test('search the library by name at any width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/collections')
@@ -132,8 +122,6 @@ const widener = `(() => {
 
 const PAGES = ['/', '/library', '/library?view=table', '/collections', '/history', '/lists', '/settings', '/profile', '/versus']
 
-// At a phone's width no page is wider than the screen: the top bar's tabs
-// fit, and wide tables (the library's, Jobs') scroll in their own box.
 test('every page fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   for (const path of PAGES) {
@@ -143,17 +131,12 @@ test('every page fits a phone', async ({ page }) => {
   }
 })
 
-// On a phone the request box sits above Curate, at its full height, not
-// squeezed to its text.
 test('the request box keeps its height on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   expect((await page.getByLabel('What are you in the mood for?').boundingBox())?.height).toBe(60)
 })
 
-// Nor at a tablet's or a small window's width, where the top bar gains the
-// wordmark, the sync status and then the search box: at each width where
-// one of them appears, and between, every page still fits.
 test('every page fits a tablet and a small window', async ({ page }) => {
   // Nine pages at seven widths are 63 page loads, which took most of the
   // default 30 seconds on GitHub's runner and ran out on a slower
@@ -169,8 +152,6 @@ test('every page fits a tablet and a small window', async ({ page }) => {
   }
 })
 
-// The ask box stops at the 2,000 characters the server takes, and a long
-// request with no spaces wraps on History rather than widen the page.
 test('a long request fits History', async ({ page }) => {
   await page.goto('/')
   const ask = page.getByLabel('What are you in the mood for?')
@@ -188,8 +169,6 @@ test('a long request fits History', async ({ page }) => {
   }
 })
 
-// On a wide window Versus keeps the two store headers near their own size
-// rather than blowing them up to half the window each.
 test('Versus covers stay near their size on a wide window', async ({ page, request }) => {
   const games = await (await request.get('/api/v1/games?limit=2')).json()
   const [a, b] = games.items.map((g: { id: number }) => g.id)
@@ -202,8 +181,6 @@ test('Versus covers stay near their size on a wide window', async ({ page, reque
   }
 })
 
-// The profile opens with its heading and actions, and on a wide window
-// lays its sections side by side rather than in one long column.
 test('the profile uses a wide window', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/profile')
@@ -217,9 +194,8 @@ test('the profile uses a wide window', async ({ page }) => {
   expect(Math.abs(habits.y - patterns.y)).toBeLessThan(2)
 })
 
-// The top bar with a Steam name and picture: the sync status is the whole
-// line or only its dot, never clipped, and the picture keeps its size.
-// The Steam profile is in the top bar with one player, so this test has one.
+// The top bar with a Steam name and picture: the sync status is the whole line
+// or only its dot, never clipped, and the picture keeps its size.
 test('the top bar fits with a profile name and picture', async ({ page }) => {
   await page.route('**/api/v1/players', async (route) => {
     const body = await (await route.fetch()).json()
@@ -244,8 +220,6 @@ test('the top bar fits with a profile name and picture', async ({ page }) => {
   }
 })
 
-// With two players the top bar has "Playing as" in place of the Steam
-// profile, and still fits with the sync status unclipped.
 test('the top bar fits the player menu', async ({ page }) => {
   for (const width of [1280, 1366, 1536, 1760, 1920]) {
     await page.setViewportSize({ width, height: 800 })
@@ -258,8 +232,6 @@ test('the top bar fits the player menu', async ({ page }) => {
   }
 })
 
-// Settings fits a 320 px phone whichever AI is chosen, though each shows
-// its own fields: a server's provider and address, or a key and models.
 test('Settings fits a small phone with each AI', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   for (const backend of ['openai', 'api-key', 'openai-key', 'codex-cli']) {
@@ -277,13 +249,8 @@ test('Settings fits a small phone with each AI', async ({ page }) => {
   }
 })
 
-// Settings › Accounts at the widths of the Windows retest, where Steam's
-// "Found on this computer" ran over the Steam name and left its description
-// no room: with a Steam account found on this computer and names as long as
-// Steam, GOG and Epic allow, no row's right side crosses its name, and
-// Steam's description shows whole. And at a phone's widths, where the first
-// fix kept a long row name ("Backlog verdicts from other players") from
-// wrapping, Settings is no wider than the screen.
+// Settings › Accounts at the widths of a Windows test, where Steam's "Found
+// on this computer" ran over the Steam name and left its description no room.
 test('the account rows keep their names clear at desktop widths', async ({ page }) => {
   const long = 'Sam the very patient backlogger'
   const fake = async (path: string, change: object) =>
@@ -321,9 +288,6 @@ test('the account rows keep their names clear at desktop widths', async ({ page 
   }
 })
 
-// Ratings: a pick's thumbs, with the why after Not a fit, leave
-// the lineup as it is and are kept; a game you've given a status can be
-// rated on its sheet.
 test('rate a pick, then the game', async ({ page, request }) => {
   await page.goto('/')
   await page.getByLabel('What are you in the mood for?').fill('Something to rate')
@@ -379,9 +343,6 @@ test('rate a pick, then the game', async ({ page, request }) => {
   await expect(page.getByRole('row').filter({ hasText: name })).toContainText('★ 4')
 })
 
-// Roll the dice: one game off your radar, by chance and with no AI,
-// with Another and Curate around this on its card; and a pick's art says
-// it opens the game and previews its screenshots on hover.
 test('roll the dice, then curate around it; a pick previews its screenshots', async ({ page, request }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Roll the dice' }).click()
@@ -410,8 +371,7 @@ test('roll the dice, then curate around it; a pick previews its screenshots', as
   expect(history[0].picks.map((p: { name: string }) => p.name)).not.toContain(second)
 
   // The art points, and resting the mouse on it fades through the game's
-  // screenshots inside the art's own frame. The mock library has no art,
-  // so the game gets three made-up screenshots here.
+  // screenshots inside the art's own frame.
   const art = cards.first().getByRole('button', { name: /^Open / })
   const name = (await art.getAttribute('aria-label'))!.replace(/^Open /, '')
   await expect(art).toHaveCSS('cursor', 'pointer')
@@ -460,8 +420,6 @@ test('roll the dice, then curate around it; a pick previews its screenshots', as
   await page.unroute(/\/api\/v1\/games\/\d+$/)
 })
 
-// A game from no store: added from the Library, shown with where it's
-// from, and taken out again from its sheet.
 test('add a game from no store, then remove it', async ({ page, request }) => {
   await page.goto('/library')
   await page.getByRole('button', { name: 'Add a game' }).click()

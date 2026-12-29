@@ -1,8 +1,6 @@
-//! Builds the recommendation prompt: compact candidate lines, About me from
-//! the taste profile (or, without it, the most-played games), the user's
-//! request, and the JSON schema. The modules beside it read the request's
-//! words (`words`), rank the games that become candidates (`scoring`, which
-//! picks without AI use too) and write a game's line (`lines`).
+//! Builds the recommendation prompt: compact candidate lines, About me from the
+//! taste profile (or, without it, the most-played games), the user's request,
+//! and the JSON schema.
 
 pub(crate) mod lines;
 mod scoring;
@@ -68,30 +66,20 @@ pub struct PromptInput<'a> {
     /// List each candidate's feel and aspects from the review tags.
     pub review_feel: bool,
     /// Other backlog players' verdicts in what the AI reads
-    /// (`verdicts_prompt`): their points in the ranking that chooses the
-    /// candidates, and each candidate's `bv` line with the rule that they
-    /// count below About me. Off, the AI's input is as if none were kept.
+    /// (`verdicts_prompt`).
     pub verdicts: bool,
-    /// The taste profile: About me in place of the most-played
-    /// list, hard nos out of the pool, and the profile in the ranking. None
-    /// leaves it all out, as before the profile, for comparing picks.
+    /// The taste profile: About me in place of the most-played list, hard nos
+    /// out of the pool, and the profile in the ranking.
     pub profile: Option<&'a crate::taste::Profile>,
-    /// A discovery mode: only its games are candidates, each
-    /// line says what it is to the mode, and the AI gets the mode's rule.
-    /// `request` is then the request without the words that asked for it.
+    /// A discovery mode: only its games are candidates, each line says what it
+    /// is to the mode, and the AI gets the mode's rule.
     pub lens: Option<&'a crate::discovery::Lens>,
-    /// The wishlist in picks, as `wishlist::for_picks`
-    /// gives it: wishlisted games you don't own, any of which may stand in
-    /// for one pick, and with it the rule that the AI may suggest one game
-    /// you don't own. None leaves both out: the wishlist turned off, a
-    /// discovery mode, new spares.
+    /// The wishlist in picks, as `wishlist::for_picks` gives it.
     pub wishlist: Option<&'a [crate::db::WishGame]>,
-    /// The routine chosen for this session: who with, where, on what
-    /// and for how long. The prompt gets "This session" and the ranking
-    /// reads it; its length is the time budget when the request gives none.
+    /// The routine chosen for this session: who with, where, on what and for
+    /// how long.
     pub routine: Option<&'a crate::taste::routine::Routine>,
-    /// What the request says it's played on: big screen sends
-    /// `controller`. A routine that names its own input outweighs it.
+    /// What the request says it's played on: big screen sends `controller`.
     pub asked_input: Option<crate::taste::routine::Input>,
 }
 
@@ -99,8 +87,8 @@ pub struct PromptInput<'a> {
 pub const WISHLIST_LISTED: usize = 8;
 
 /// The schema with the wishlist's parts: `suggestion` whenever the AI may
-/// suggest a game you don't own, and `wishlisted` when the wishlist lists
-/// any games. Both are optional: most lineups have neither.
+/// suggest a game you don't own, and `wishlisted` when the wishlist lists any
+/// games.
 pub fn schema_with_wishlist(count: usize, spares: usize, suggests: bool, listed: bool) -> Value {
     let mut s = schema(count, spares);
     let props = s["properties"].as_object_mut().expect("the schema has properties");
@@ -160,7 +148,7 @@ pub fn schema(count: usize, spares: usize) -> Value {
 }
 
 /// Same request, sources and day -> same candidate list, so a reroll can reuse
-/// the cached prefix. Variety between rerolls comes from the exclusions.
+/// the cached prefix.
 fn stable_seed(request: &str, sources: Option<&[String]>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -174,7 +162,7 @@ fn stable_seed(request: &str, sources: Option<&[String]>) -> u64 {
 
 impl PromptInput<'_> {
     /// The games picks may offer from the chosen stores, off-limits ones
-    /// included, and none of your hard nos. Any store you own it on counts, as in the library filter.
+    /// included, and none of your hard nos.
     pub fn pool(&self) -> Vec<&GameView> {
         let sources_ok = |g: &GameView| self.sources.is_none_or(|s| s.iter().any(|x| g.owned_on.contains(x)));
         // A hard no is never picked.
@@ -197,10 +185,8 @@ impl PromptInput<'_> {
 /// Pick ratings listed under "How recent picks landed" at most.
 const LANDED_LISTED: usize = 8;
 
-/// Rated picks from the last `PICK_RATING_DAYS`, newest first, as lines:
-/// `- Hades, for "something short": a good pick`. A request with no
-/// words is "no particular request". Lines go in the per-call part: a
-/// rating given during the day leaves the cached candidate list alone.
+/// Rated picks from the last `PICK_RATING_DAYS`, newest first, as lines: `-
+/// Hades, for "something short": a good pick`.
 fn recent_ratings(input: &PromptInput) -> Vec<String> {
     let mut rated: Vec<(&GameView, &crate::db::RatedPick)> = input
         .games
@@ -258,9 +244,7 @@ fn most_played(games: &[GameView]) -> String {
     out
 }
 
-/// The wishlisted games to list for a request, best fits first: none
-/// turned down or on screen, none a hard no, ranked by the request's words
-/// against their tags, genres and blurb, then by their reviews.
+/// The wishlisted games to list for a request, best fits first.
 fn wishlist_listed<'a>(input: &PromptInput<'a>) -> Vec<&'a crate::db::WishGame> {
     let Some(list) = input.wishlist else { return vec![] };
     let words = request_words(input.request);
@@ -289,8 +273,8 @@ fn wishlist_listed<'a>(input: &PromptInput<'a>) -> Vec<&'a crate::db::WishGame> 
 
 pub fn build(input: &PromptInput) -> BuiltPrompt {
     let off_limits = |g: &GameView| input.off_limits(g);
-    // Turned-down games stay in the list (so the list, and the cache, don't
-    // change on a reroll) but are named as off limits and rejected if picked.
+    // Turned-down games stay in the list but are named as off limits and
+    // rejected if picked.
     let pool = input.pool();
     let eligible = pool.iter().filter(|g| !off_limits(g)).count();
 
@@ -400,7 +384,6 @@ fn request_text(input: &PromptInput) -> String {
     let request = input.request.trim();
     let profile = input.profile.is_some();
     let mode = input.lens.map(|l| l.mode);
-    // A mode is already a change of pace.
     let pace = mode.is_none() && input.profile.is_some_and(|p| p.wants_change_of_pace(request, input.count));
     let pace_note = if pace { ", with one change of pace" } else { "" };
     if let Some(m) = mode {

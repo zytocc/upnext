@@ -57,8 +57,7 @@ pub fn status_help() -> String {
     format!("Comma list of statuses, or `all` (default: untouched,sampled): {}", names.join(", "))
 }
 
-/// `list --status`: the statuses named, or None for `all`. A name that isn't
-/// a status is an error rather than a filter that quietly matches less.
+/// `list --status`: the statuses named, or None for `all`.
 pub fn statuses(text: Option<&str>) -> Result<Option<Vec<Status>>> {
     match text.map(str::trim) {
         Some("all") => Ok(None),

@@ -7,7 +7,6 @@ use anyhow::Result;
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
-/// One row of the diary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DiaryRow {
     pub id: i64,
@@ -115,9 +114,8 @@ impl Db {
         })
     }
 
-    /// Delete player `p`'s diary: their launches and the readings of the
-    /// Steam accounts they own. Those accounts' last readings go too, so the
-    /// count starts afresh.
+    /// Delete player `p`'s diary: their launches and the readings of the Steam
+    /// accounts they own.
     pub fn diary_wipe(&self, p: PlayerId) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;

@@ -1,15 +1,9 @@
-//! Opening databases. `tests/fixtures/schema/vN.sql` is the schema of a
-//! database at version N (no rows), for every version from BASELINE_VERSION
-//! on: each upgrade's test starts from the version before it. A database
-//! from before BASELINE_VERSION is refused (`src/db/schema.rs` says why).
+//! Opening databases.
 
 use super::*;
 use crate::db::PlayerId;
 
-/// Rows every schema from the baseline on can hold: Portal 2 on Steam and
-/// Epic (one title) given up on, Hades on Epic marked done, with a pick and
-/// HLTB times. From v32 the copies sit in player 1's accounts and the marks
-/// and theme are player 1's; `seed` writes those parts for the version at hand.
+/// Rows every schema from the baseline on can hold.
 const SEED: &str = r#"
 INSERT INTO titles(id, key, name, appid) VALUES (1, 'appid:620', 'Portal 2', 620), (2, 'name:hades', 'Hades', NULL);
 INSERT INTO games(id, source, source_id, launcher, name, appid, steam_matched, first_seen_at, last_synced_at, title_id{ACCOUNT}) VALUES
@@ -34,7 +28,6 @@ INSERT INTO player_settings(player_id, key, value) VALUES (1, 'ai_account', '1')
 INSERT INTO settings(key, value) VALUES ('library_ai', '1');
 "#;
 
-/// SEED for a database at `version`.
 fn seed(version: i64) -> String {
     let players = version >= 32;
     let fill = |with: &'static str| if players { with } else { "" };
@@ -107,10 +100,6 @@ fn a_new_database_is_current_and_opens_again_unchanged() {
     assert!(!dir.path().join("backups").exists(), "a new database has nothing to back up");
 }
 
-/// From each version since the baseline, the upgrade ends with the tables,
-/// columns, constraints and indexes of a new database, and keeps the rows.
-/// A database already at SCHEMA_VERSION is left exactly as it is, with no
-/// backup; an older one is backed up first.
 #[test]
 fn every_supported_schema_opens_with_a_new_databases_shape_and_keeps_its_rows() {
     let fresh = fresh_shape();
@@ -137,9 +126,6 @@ fn every_supported_schema_opens_with_a_new_databases_shape_and_keeps_its_rows() 
     }
 }
 
-/// A library kept since an early development build has the current tables
-/// in another order, and an index new databases lack. It opens, and at the
-/// current version, unchanged.
 #[test]
 fn a_database_the_development_builds_upgraded_opens() {
     let (dir, path) = seeded("schema/v29-from-v4.sql");
@@ -160,10 +146,6 @@ fn a_database_the_development_builds_upgraded_opens() {
     }
 }
 
-/// A database from before the first release isn't opened, backed up or
-/// relabeled; one from a newer UpNext isn't either. The fixtures are in
-/// SQLite's rollback-journal mode, so the file staying byte for byte the
-/// same also shows it wasn't switched to WAL.
 #[test]
 fn databases_this_build_cant_open_are_left_as_they_are() {
     let refused = |version: i64| {
@@ -200,12 +182,10 @@ fn databases_this_build_cant_open_are_left_as_they_are() {
     assert_eq!(user_version(&c), BASELINE_VERSION - 1);
 }
 
-/// A database's schema in a form that doesn't depend on how it got there:
-/// one line per column or constraint of each table, sorted, and each index,
-/// with comments, spacing, quoting and the order of columns left out. A
-/// column added by `ALTER TABLE` lands at the end of its table and an old
-/// table renamed into place is quoted, so two databases with the same
-/// tables can differ in their text but never in this.
+/// A database's schema in a form that doesn't depend on how it got there. A
+/// column added by `ALTER TABLE` lands at the end of its table and an old table
+/// renamed into place is quoted, so two databases with the same tables can
+/// differ in their text but never in this.
 pub(super) fn schema_shape(c: &Connection) -> String {
     let mut stmt =
         c.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'").unwrap();
@@ -250,9 +230,8 @@ fn normalize_sql(sql: &str) -> String {
     out
 }
 
-/// With UPNEXT_UPDATE_SCHEMA_FIXTURE=1, write the current schema's fixture
-/// when there is none yet. One already written stays: it is what databases
-/// at that version look like, whatever the schema says now.
+/// With UPNEXT_UPDATE_SCHEMA_FIXTURE=1, write the current schema's fixture when
+/// there is none yet.
 #[test]
 fn write_current_fixture() {
     let path = crate::testutil::fixture_path(&format!("schema/v{SCHEMA_VERSION}.sql"));
@@ -276,8 +255,6 @@ fn write_current_fixture() {
     std::fs::write(path, out).unwrap();
 }
 
-/// v30: a v29 library gains the two rating tables, empty, and
-/// takes ratings of its picks and its games.
 #[test]
 fn v30_adds_ratings_of_picks_and_games() {
     let (_dir, path) = seeded("schema/v29.sql");
@@ -314,8 +291,6 @@ fn v30_adds_ratings_of_picks_and_games() {
     assert!(refused("INSERT INTO pick_ratings(batch_id, title_id, verdict, at) VALUES ('b1', 2, 'meh', 1)"));
 }
 
-/// v31: a v30 library gains an empty routines table, and its lineups
-/// a routine column that stays empty for the lineups it had.
 #[test]
 fn v31_adds_routines_and_the_routine_a_lineup_was_picked_for() {
     use crate::taste::routine::{Day, RoutineBody, Who};
@@ -336,10 +311,6 @@ fn v31_adds_routines_and_the_routine_a_lineup_was_picked_for() {
     assert_eq!(db.pick_batch(PlayerId::FIRST, "b2").unwrap().unwrap().routine, Some(r));
 }
 
-/// v32: an existing library becomes player 1's. Their stores,
-/// accounts and AI keys move out of the household settings into their
-/// connections and AI account, every mark and list is theirs, and nothing
-/// they see changes.
 #[test]
 fn v32_gives_the_library_to_player_one() {
     let (_dir, path) = seeded("schema/v31.sql");
@@ -436,8 +407,6 @@ fn v32_gives_the_library_to_player_one() {
     assert!(q("SELECT 'broken: ' || \"table\" FROM pragma_foreign_key_check").is_empty());
 }
 
-/// v33: a v32 library gains an empty table of the player's own
-/// backlog verdicts, which keeps a verdict and refuses an unknown state.
 #[test]
 fn v33_adds_the_players_own_backlog_verdicts() {
     use crate::verdicts::verdict::Verdict;
@@ -496,9 +465,6 @@ fn v34_moves_the_heroic_folder_and_the_diary_reading_onto_player_ones_connection
     assert!(q("SELECT 'broken: ' || \"table\" FROM pragma_foreign_key_check").is_empty());
 }
 
-/// v35: a v34 library gains an empty table of other players'
-/// verdicts, and the job that downloads them is daily from the upgrade on,
-/// so it isn't due the moment the server starts.
 #[test]
 fn v35_adds_other_players_verdicts_and_their_job() {
     let (_dir, path) = seeded("schema/v34.sql");
@@ -511,9 +477,6 @@ fn v35_adds_other_players_verdicts_and_their_job() {
     assert!(v["since"].as_i64().unwrap() >= before, "{schedule}");
 }
 
-/// v36: a v35 library gains the two empty snapshot tables, and a title
-/// merged after the upgrade gets its status and note back when its copy is
-/// split out again.
 #[test]
 fn v36_keeps_what_a_merge_folds_away_for_a_split() {
     let (_dir, path) = seeded("schema/v35.sql");
@@ -532,9 +495,6 @@ fn v36_keeps_what_a_merge_folds_away_for_a_split() {
     assert_eq!(count("SELECT COUNT(*) FROM pragma_foreign_key_check"), 0);
 }
 
-/// v37: players gain the identity provider's account,
-/// one player per account, and a token can be a browser signed in through
-/// it. The tokens a v36 database has are kept as they were.
 #[test]
 fn v37_links_identities_and_keeps_the_tokens() {
     let (_dir, path) = seeded("schema/v36.sql");
@@ -562,9 +522,6 @@ fn v37_links_identities_and_keeps_the_tokens() {
     assert_eq!(count("SELECT COUNT(*) FROM pragma_foreign_key_check"), 0);
 }
 
-/// v38: a v37 library keeps its rows, and while v38 is the newest, its
-/// tables' text exactly as it was, since the step changes no table. Only a
-/// new database gets the reworded comments.
 #[test]
 fn v38_leaves_a_v37_librarys_tables_as_they_were() {
     let (_dir, path) = seeded("schema/v37.sql");
@@ -577,9 +534,6 @@ fn v38_leaves_a_v37_librarys_tables_as_they_were() {
     }
 }
 
-/// v39: a copy gains where a game added by hand is from and whether it's
-/// looked up by name, and libretro's box art names get a table. Every copy a
-/// v38 library has is looked up, as before.
 #[test]
 fn v39_adds_games_from_no_store_and_keeps_every_copy_looked_up() {
     let (_dir, path) = seeded("schema/v38.sql");

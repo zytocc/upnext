@@ -1,10 +1,5 @@
-//! `verdicts contract|draft|check|list|send|withdraw|refresh`: backlog
-//! verdicts from the terminal. `contract`, `draft` and `check`
-//! send nothing and change nothing: they print the contract the service
-//! checks against, the verdict UpNext would pre-fill for a game, and what a
-//! downloaded snapshot holds. `send` sends one verdict after showing it and
-//! the consent text, `withdraw` takes one or all down, `list` shows what
-//! this computer keeps and `refresh` asks the service what it has.
+//! `verdicts contract|draft|check|list|send|withdraw|refresh`: backlog verdicts
+//! from the terminal. Only `send`, `withdraw` and `refresh` call the service.
 
 use super::format::{bold, dim, green};
 use super::open_db;
@@ -83,10 +78,9 @@ fn source_words(s: draft::Source) -> &'static str {
     }
 }
 
-/// Read a snapshot from disk and say what it holds: a folder or a manifest
-/// (`verdicts.json`) with its files beside it, or one data file. With the
-/// full file beside the manifest, the summary must be what the full file
-/// sums up to, which checks the service's daily run. Nothing is applied.
+/// Read a snapshot from disk (a folder, a manifest or one data file) and say
+/// what it holds. With the full file beside the manifest, the summary must
+/// match it. Nothing is applied.
 pub fn check(from: &Path) -> Result<()> {
     let read = |p: &Path| std::fs::read(p).with_context(|| format!("couldn't read {}", p.display()));
     let joined;

@@ -128,8 +128,6 @@ async fn keys_are_reported_as_set_never_their_values() {
     }
 }
 
-/// Opening the setup page with a damaged Steam
-/// cache reports it and leaves the server running.
 #[tokio::test]
 async fn a_damaged_steam_cache_is_reported() {
     let app = empty_app().await;
@@ -179,9 +177,6 @@ async fn another_device_is_not_this_computer() {
     assert_eq!(v["environment"]["client_local"], false);
 }
 
-/// The first player of a new install is "Player 1" until somebody names
-/// them: setup offers their Steam name, then this computer's user name to
-/// someone at this computer only, and nothing once they have a name.
 #[tokio::test]
 async fn setup_offers_a_name_for_the_first_player_while_theirs_is_made_up() {
     let app = empty_app().await;
@@ -218,9 +213,6 @@ async fn setup_offers_a_name_for_the_first_player_while_theirs_is_made_up() {
     assert_eq!((v["you"]["placeholder"].as_bool(), v["you"]["suggested"].clone()), (Some(true), Value::Null), "{v}");
 }
 
-/// Other users' Steam and Heroic folders are named only to someone at
-/// this computer: not to a token, even from here, nor to a paired device,
-/// nor in a container.
 #[tokio::test]
 async fn other_users_folders_are_named_only_to_this_computer() {
     let users = tempfile::tempdir().unwrap();
@@ -266,10 +258,6 @@ async fn other_users_folders_are_named_only_to_this_computer() {
     assert_eq!((status, others(&v)), (StatusCode::OK, none), "in a container: {v}");
 }
 
-/// "That's mine" on another user's Heroic folder is taken through the real
-/// connection routes, as are the other settings a connection holds: the
-/// folders a connection alone holds (`heroic_dir`, `epic_manifests`) were
-/// refused as unknown settings (found in a device test).
 #[tokio::test]
 async fn another_users_folder_is_taken_on_a_connection() {
     let users = tempfile::tempdir().unwrap();
@@ -438,12 +426,6 @@ impl Device<'_> {
     }
 }
 
-/// Setup from another device, through a pairing.
-/// The phone pairs, then the wizard reads and records its steps, and Steam's
-/// sign-in comes back to it: Steam's redirect arrives from Steam's site,
-/// without the paired browser's `SameSite=Strict` cookie, and the sign-in's
-/// state, with the `SameSite=Lax` cookie that ties it to this browser, is
-/// what lets it in.
 #[tokio::test]
 async fn a_paired_device_runs_setup_and_signs_in_to_steam() {
     let steam = super::fake_steam(true, 1).await;
@@ -515,9 +497,6 @@ async fn a_paired_device_runs_setup_and_signs_in_to_steam() {
     assert_eq!(dashboard.send(&app, "PUT", "/api/v1/setup", Some(json!({ "step": "ai" }))).await.0, StatusCode::FORBIDDEN);
 }
 
-/// GOG's sign-in through the "Send to UpNext" bookmark, from
-/// a container's host browser. The state is issued to the device that asked,
-/// works once and only for it, and the code is exchanged as the window's is.
 #[tokio::test]
 async fn gog_signs_in_through_the_bookmark_with_a_state_of_its_own() {
     let gog = MockServer::start().await;
@@ -575,9 +554,8 @@ async fn gog_signs_in_through_the_bookmark_with_a_state_of_its_own() {
     let (_, _, start) = browser.send(&app, "POST", "/api/v1/gog/browser", None).await;
     let state = start["state"].as_str().unwrap().to_string();
     let url = "https://embed.gog.com/on_login_success?origin=client&code=gog-code-1";
-    // Another page sending the browser to /gog/callback has no key (or a
-    // bookmark from before the key): refused, unlogged, and the sign-in
-    // still waits for the real one (security review L10).
+    // Another page sending the browser to /gog/callback has no key: refused,
+    // unlogged, and the sign-in still waits for the real one.
     {
         use tracing_subscriber::layer::SubscriberExt;
         let _log = tracing::subscriber::set_default(tracing_subscriber::registry().with(crate::log_layer()));
@@ -599,7 +577,6 @@ async fn gog_signs_in_through_the_bookmark_with_a_state_of_its_own() {
     assert_eq!(browser.send(&app, "POST", "/api/v1/gog/window", None).await.0, StatusCode::FORBIDDEN);
 }
 
-/// "Test API key" with Steam down: one try, and the error at once.
 #[tokio::test]
 async fn steams_test_connection_tries_once() {
     let steam = MockServer::start().await;
@@ -614,8 +591,6 @@ async fn steams_test_connection_tries_once() {
     assert_eq!(steam.received_requests().await.unwrap().len(), 1, "tried once");
 }
 
-/// "Restart setup" clears only what was ticked, after a
-/// backup, and only from this computer.
 #[tokio::test]
 async fn restarting_setup_clears_what_was_chosen_after_a_backup() {
     let app = test_app().await;
@@ -641,9 +616,8 @@ async fn restarting_setup_clears_what_was_chosen_after_a_backup() {
     let (status, v) = app.call("POST", "/api/v1/setup/reset", Some(json!({}))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "nothing ticked: {v}");
 
-    // Sign-ins, keys and the AI: the library, your statuses and the
-    // settings for how UpNext runs stay.
-    // The GOG and Epic sign-ins are kept on player 1's connections.
+    // Sign-ins, keys and the AI: the library, your statuses and the settings
+    // for how UpNext runs stay.
     use crate::signin::{DbSignIn, SignInStore};
     for kind in ["gog", "epic"] {
         DbSignIn::own(app.state.cfg().db_path.clone(), kind, crate::db::PlayerId::FIRST, None).save("{}").unwrap();
@@ -716,7 +690,6 @@ fn sign_in(app: &TestApp, kind: &str) -> Option<String> {
         .flatten()
 }
 
-/// A clear that fails leaves the GOG sign-in too, not only the database.
 #[tokio::test]
 async fn a_failed_clear_keeps_the_gog_sign_in() {
     let app = test_app().await;

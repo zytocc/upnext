@@ -1,15 +1,9 @@
-//! Whether the computer UpNext runs on has a desktop a window can open on:
-//! GOG's sign-in window (`upnext gog-window`), which the server starts as a
-//! child process, and what the setup wizard says.
-//!
-//! The variables alone aren't enough. A systemd user service starts with
-//! whatever the user manager had at login, often before the desktop, so it
-//! may have no `WAYLAND_DISPLAY` while the session's socket sits in its own
-//! runtime folder; and a variable can outlive the session it named. On Linux
-//! the sockets are checked, and a service that lacks the variable is given
-//! the session's Wayland socket for the window. A socket counts when it
-//! takes a connection, so one a crashed compositor left behind doesn't. A
-//! Windows service runs in session 0, which has no desktop the user sees.
+//! Whether the computer has a desktop a window can open on, for GOG's sign-in
+//! window. The variables alone aren't enough: a systemd user service may start
+//! before the desktop and lack `WAYLAND_DISPLAY`, and a variable can outlive
+//! its session. So on Linux the sockets are checked, and one counts when it
+//! takes a connection. A Windows service runs in session 0, which has no
+//! desktop.
 
 use std::ffi::OsString;
 
@@ -31,9 +25,7 @@ impl Desktop {
 
 /// The desktop of the computer UpNext runs on, for a server in `mode`
 /// (`Config::run_mode`). Never in a container; always inside `upnext app`,
-/// whose own window is open. None when the check was given up: it took
-/// longer than `DETECT_WAIT`, or an earlier one that did still hasn't
-/// returned.
+/// whose own window is open.
 pub fn detect(container: bool, mode: &str) -> Option<Desktop> {
     if container {
         return Some(Desktop::default());
@@ -64,9 +56,8 @@ pub fn detect(container: bool, mode: &str) -> Option<Desktop> {
 /// and each check may take up to `DETECT_WAIT`.
 const KEEP: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// How long a check that was given up is kept as "no desktop": long enough
-/// that a page polling every two seconds doesn't wait on each, short enough
-/// that a desktop that has just appeared is found soon after.
+/// How long a check that was given up counts as "no desktop": longer than a
+/// page's two-second poll, and short enough to find a new desktop soon.
 const KEEP_GIVEN_UP: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// The server's detections, for `detected`.
@@ -100,8 +91,7 @@ impl Detections {
         Detections { checking: tokio::sync::Mutex::const_new(()), last: std::sync::Mutex::new(None) }
     }
 
-    /// The kept detection, or a new one by `check`. Requests that miss
-    /// together wait for the one check rather than each starting their own.
+    /// The kept detection, or a new one by `check`.
     async fn get(&self, container: bool, mode: &str, check: fn(bool, &str) -> Option<Desktop>) -> Desktop {
         let _one = self.checking.lock().await;
         if let Some(kept) = fresh(&self.last.lock().unwrap_or_else(|e| e.into_inner()), std::time::Instant::now(), container, mode) {
@@ -124,9 +114,8 @@ fn fresh(kept: &Option<Kept>, now: std::time::Instant, container: bool, mode: &s
         .map(|k| k.desktop.clone())
 }
 
-/// `work`'s answer by `within`, or None when it took longer than `wait` or
-/// the work `still` marks from an earlier call hasn't returned yet. So work
-/// that hangs leaves one thread behind, not one per call.
+/// `work`'s answer by `within`, or None when it took longer than `wait` or the
+/// work `still` marks from an earlier call hasn't returned yet.
 #[cfg(target_os = "linux")]
 fn bounded<T: Send + 'static>(
     still: &'static std::sync::atomic::AtomicBool,
@@ -144,10 +133,9 @@ fn bounded<T: Send + 'static>(
     })
 }
 
-/// `work`'s answer, run on a thread of its own, or `otherwise` when it takes
-/// longer than `wait`. Work that hangs leaves its thread behind until it
-/// returns: a blocking connect or `read_dir` can't be stopped without a
-/// socket crate or `unsafe`, and the check must not hold up `GET /api/setup`.
+/// `work`'s answer from a thread of its own, or `otherwise` after `wait`. Hung
+/// work leaves its thread behind: a blocking connect can't be stopped without
+/// `unsafe`, and it mustn't hold up `GET /api/setup`.
 #[cfg(target_os = "linux")]
 fn within<T: Send + 'static>(wait: std::time::Duration, otherwise: T, work: impl FnOnce() -> T + Send + 'static) -> T {
     let (tx, rx) = std::sync::mpsc::channel();
@@ -161,17 +149,13 @@ fn within<T: Send + 'static>(wait: std::time::Duration, otherwise: T, work: impl
 const DETECT_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// At most this many entries of the runtime folder are looked at for a
-/// `wayland-N` socket. A session's folder holds a few dozen; the bound keeps
-/// a folder full of something else from making the check read it all.
+/// `wayland-N` socket.
 #[cfg(target_os = "linux")]
 const RUNTIME_ENTRIES: usize = 4096;
 
-/// Linux: a Wayland socket `WAYLAND_DISPLAY` names (in `XDG_RUNTIME_DIR`
-/// unless it's a path), else the X server `DISPLAY` names, else the
-/// session's own `wayland-N` socket in `XDG_RUNTIME_DIR`. That folder is the
-/// user's own (mode 700), so a socket in it is this user's desktop. An X
-/// server is never guessed: it needs `XAUTHORITY` as well, which only the
-/// session knows.
+/// Linux: the Wayland socket `WAYLAND_DISPLAY` names, else the X server
+/// `DISPLAY` names, else a `wayland-N` socket in `XDG_RUNTIME_DIR`. An X server
+/// is never guessed: it needs `XAUTHORITY`, which only the session knows.
 #[cfg(target_os = "linux")]
 fn linux(var: &dyn Fn(&str) -> Option<OsString>, x11_sockets: &std::path::Path) -> Desktop {
     use std::path::PathBuf;
@@ -192,9 +176,7 @@ fn linux(var: &dyn Fn(&str) -> Option<OsString>, x11_sockets: &std::path::Path) 
     }
 }
 
-/// An X display: `:0`, `:1.0` or `unix:0` is a socket in `/tmp/.X11-unix`;
-/// one with a host (`localhost:10.0`, from `ssh -X`) is over the network,
-/// and taken as there.
+/// An X display: `:0`, `:1.0` or `unix:0` is a socket in `/tmp/.X11-unix`.
 #[cfg(target_os = "linux")]
 fn x11_reachable(display: &str, sockets: &std::path::Path) -> bool {
     let Some((host, rest)) = display.rsplit_once(':') else { return false };
@@ -222,12 +204,9 @@ fn wayland_socket_in(dir: &std::path::Path) -> Option<OsString> {
         .map(|(_, name)| name)
 }
 
-/// A socket something listens on: a compositor or X server that died
-/// leaves its socket file behind. The connect runs on a thread of its own
-/// and counts as no for anything slower than `CONNECT_WAIT`: a listener
-/// whose queue is full, or a runtime folder on a hung mount, would block it
-/// and with it `GET /api/setup`. A connect that hangs leaves its thread
-/// behind until it returns.
+/// A socket something listens on: a compositor that died leaves its socket file
+/// behind. The connect runs on its own thread and counts as no after
+/// `CONNECT_WAIT`, since a full queue or a hung mount would block it.
 #[cfg(target_os = "linux")]
 fn is_socket(path: &std::path::Path) -> bool {
     let path = path.to_path_buf();
@@ -238,11 +217,9 @@ fn is_socket(path: &std::path::Path) -> bool {
 #[cfg(target_os = "linux")]
 const CONNECT_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 
-/// Windows: no desktop for a service account (LocalSystem, LocalService,
-/// NetworkService: a `NAME$` user, or a profile under `systemprofile` or
-/// `ServiceProfiles`), nor for a service (`UPNEXT_MODE=service`) running
-/// outside a sign-in: session 0 has no `SESSIONNAME`, which every
-/// interactive session has ("Console", "RDP-Tcp#3").
+/// Windows: no desktop for a service account, nor for a service
+/// (`UPNEXT_MODE=service`) running outside a sign-in. Session 0 has no
+/// `SESSIONNAME`.
 #[cfg(any(windows, test))]
 fn windows(var: &dyn Fn(&str) -> Option<OsString>, mode: &str) -> bool {
     let lower = |k: &str| var(k).map(|v| v.to_string_lossy().to_lowercase());
@@ -328,8 +305,6 @@ mod tests {
         assert!(took >= CONNECT_WAIT && took < CONNECT_WAIT * 4, "{took:?}");
     }
 
-    /// A detection is kept for `KEEP`, for the same server only, and one
-    /// that was given up only for `KEEP_GIVEN_UP`.
     #[test]
     fn a_detection_is_kept_for_half_a_minute() {
         let at = std::time::Instant::now();
@@ -343,8 +318,6 @@ mod tests {
         assert_eq!(fresh(&given_up, at + KEEP_GIVEN_UP, false, "serve"), None, "a desktop that appears is found soon");
     }
 
-    /// Requests that miss the kept detection together share one check, and
-    /// a check that was given up is tried again a few seconds later.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn requests_that_miss_together_share_one_check() {
         static CHECKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);

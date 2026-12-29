@@ -14,15 +14,13 @@ export function launcherName(launcher: string): string {
   }
 }
 
-/** A copy added one at a time from no store (source `other`), which the
- *  sheet can change or remove. Lists of titles for a store are `manual`. */
+/** A copy added one at a time from no store (source `other`), which the sheet
+ * can change or remove. */
 export function isAdded(c: { source: string }): boolean {
   return c.source === 'other'
 }
 
-/** "GOG via Heroic", or just "Steam" when the store is its own launcher;
- *  "EA app, added by hand" for a game on a list typed in, and "RPCS3, added
- *  by hand" for one added from no store. */
+/** "GOG via Heroic", or just "Steam" when the store is its own launcher. */
 export function storeVia(c: { source: string; launcher: string; from?: string | null }): string {
   if (isAdded(c)) return c.from ? `${c.from}, added by hand` : 'Added by hand'
   if (c.launcher === 'manual') return `${storeName(c.source)}, added by hand`
@@ -30,9 +28,7 @@ export function storeVia(c: { source: string; launcher: string; from?: string | 
 }
 
 /** The title's editions for the sheet's header, as "2 editions: Original,
- *  Remastered", or the one edition every copy is ("Remastered"). Null when
- *  every copy is the plain release. A remaster is an edition of the same
- *  title, so it says so here rather than only in the copies list. */
+ * Remastered", or the one edition every copy is ("Remastered"). */
 export function editionsText(game: Pick<GameView, 'copies' | 'editions'>): string | null {
   const named = game.editions ?? []
   if (!named.length) return null

@@ -1,6 +1,5 @@
-//! Discovery (docs/api/discovery.md): the Hidden gems shelf,
-//! and a game's ways in for New to you. Picks in either mode go through
-//! `POST /api/picks`.
+//! Discovery (docs/api/discovery.md): the Hidden gems shelf, and a game's ways
+//! in for New to you.
 
 use super::jobs::task_json;
 use super::players::Me;

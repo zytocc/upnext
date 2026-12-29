@@ -11,9 +11,7 @@ const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', 
 /** A line that reads, writes or invalidates a query. */
 const QUERY_LINE = /queryKey|QueryData|(?:invalidate|refetch|remove|cancel)Queries/
 
-/** The shared keys a line writes out in an array, in either kind of quotes:
- *  `queryKey: ['settings']`, `setQueryData(["gog"], …)`, or a loop over
- *  `['profile', 'settings']` that invalidates each. */
+/** The shared keys a line writes out in an array, in either kind of quotes. */
 function writtenOut(line: string): string[] {
   if (!QUERY_LINE.test(line)) return []
   const names = Object.values(keys).flatMap((k) => (k.length === 1 ? [k[0]] : []))
@@ -22,7 +20,7 @@ function writtenOut(line: string): string[] {
   )
 }
 
-describe('the shared query keys (R-WEB-4)', () => {
+describe('the shared query keys', () => {
   it('are written out only in lib/queries.ts', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(100)
     const found = Object.entries(sources).flatMap(([file, text]) =>

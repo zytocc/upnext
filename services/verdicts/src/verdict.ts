@@ -1,7 +1,5 @@
-// One verdict as it is sent, read strictly and checked the way UpNext's
-// `Verdict::check` checks it (`src/verdicts/verdict.rs`), with the same
-// problems in the same order and the same words, so the form and the service
-// say the same thing about the same mistake.
+// One verdict as it is sent, checked the way UpNext's `Verdict::check` does,
+// with the same words in the same order.
 
 import {
   ANSWERS,
@@ -91,9 +89,8 @@ function quoted(s: string): string {
   return JSON.stringify(s);
 }
 
-// Read a body as a verdict. A body that isn't one (an unknown field, a value
-// of the wrong type) comes back as problems with no verdict; one that reads
-// comes back with everything `check` finds wrong with it.
+// Read a body as a verdict. One with an unknown field or a wrong type comes
+// back as problems with no verdict.
 export function readVerdict(body: unknown): { verdict?: Verdict; problems: Problem[] } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { problems: [{ field: "body", why: "isn't a verdict: a JSON object" }] };
@@ -131,7 +128,7 @@ export function readVerdict(body: unknown): { verdict?: Verdict; problems: Probl
 }
 
 // Everything wrong with a verdict, the answers first; empty when it can be
-// accepted. The same checks, in the same order, as `Verdict::check`.
+// accepted.
 export function check(v: Verdict): Problem[] {
   const out: Problem[] = [];
   const bad = (field: string, why: string) => out.push({ field, why });

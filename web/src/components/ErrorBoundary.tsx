@@ -14,8 +14,7 @@ interface State {
 }
 
 /** What shows when a page fails to render or to load, in place of a blank
- *  window (code health B-WEB-1): a plain sentence and Reload. A page whose
- *  script is gone after an upgrade loads itself again once first. */
+ * window: a plain sentence and Reload. */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null, key: this.props.resetKey }
 

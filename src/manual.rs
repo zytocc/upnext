@@ -1,14 +1,7 @@
-//! Games added by hand: a list of titles for a store whose owned library
-//! UpNext can't read without the person's password. The EA app and
-//! Ubisoft Connect have no sign-in a program of ours may use, and neither
-//! do Battle.net or the Xbox app, so a list typed or pasted in is the clean
-//! way to have their games picked. GOG Galaxy reads them too, where it's
-//! installed and linked to them.
-//!
-//! A list is the store's copies with the launcher `manual`: saving one
-//! replaces the list before, and a game left off it leaves the library as a
-//! game a sync no longer sees does. The copies are named only; enrich finds
-//! their details on Steam by name, as it does for any store's.
+//! Games added by hand: a list of titles for a store whose library UpNext can't
+//! read (the EA app, Ubisoft Connect, Battle.net, the Xbox app). Saving a list
+//! replaces the one before, and a game left off it leaves the library. Enrich
+//! finds the details on Steam by name.
 
 use crate::db::PlayerId;
 use crate::db::{Db, ImportedGame, SyncSummary, name_key};
@@ -18,8 +11,7 @@ use std::collections::{BTreeMap, HashSet};
 /// The launcher a list's copies carry.
 pub const LAUNCHER: &str = "manual";
 
-/// The stores a list can be kept for, by their source ids (Galaxy's names,
-/// so a game listed here and one read through Galaxy are the same store).
+/// The stores a list can be kept for, by their source ids.
 pub const STORES: [&str; 4] = ["origin", "uplay", "battlenet", "xboxone"];
 
 /// The most titles a list keeps, far past any library, so a pasted file of
@@ -61,8 +53,7 @@ fn copy(store: &str, title: &str) -> ImportedGame {
 }
 
 /// Replace `owner`'s list for `store` with `titles` (as `titles_from_lines`
-/// reads them). Each player's lists are their own: the copies go
-/// into their account for the store.
+/// reads them).
 pub fn save(db: &Db, owner: PlayerId, store: &str, titles: &[String]) -> Result<SyncSummary> {
     if !STORES.contains(&store) {
         bail!("games can be added by hand for {} only", STORES.map(crate::galaxy::platform_label).join(", "));

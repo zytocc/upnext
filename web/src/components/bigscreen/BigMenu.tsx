@@ -15,8 +15,8 @@ export interface MenuOption {
   onSelect: () => void
 }
 
-/** A sheet over the page that holds the focus until it closes, then hands
- *  it back to what opened it. Back closes it first. */
+/** A sheet over the page that holds the focus until it closes, then hands it
+ * back to what opened it. */
 export function BigSheet({
   title,
   onClose,

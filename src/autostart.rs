@@ -1,23 +1,10 @@
 //! Start with Windows: the `UpNext` value under
 //! `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, which starts
-//! `upnext-app.exe --background` at sign-in, so the server runs with only its
-//! tray icon until the window is opened. Windows has no user services, so this
-//! is its counterpart of the systemd user service on Linux.
-//!
-//! The `start_with_windows` setting decides it. `PUT /api/settings` writes or
-//! deletes the value before it saves the setting, and the app sets it again
-//! from the setting each time it starts its own server, so a value naming a
-//! program that moved (an install in another folder) is put right. There is
-//! one value for every copy of UpNext on the computer, so a copy changes it
-//! only as [`change`] says: a second copy (a scratch or development build
-//! with a data folder of its own) never takes the installed copy's value
-//! just by starting. Elsewhere the setting is kept but does nothing.
-//!
-//! The Microsoft Store's copy (`msix`) can't use the Run value: Windows
-//! keeps that copy's `HKCU` writes in a registry of the package's own, which
-//! it doesn't read at sign-in. Its package declares a startup task, which
-//! starts the same `upnext-app.exe --background`, and which the user turns
-//! on or off in Windows' own settings (see [`in_package`]).
+//! `upnext-app.exe --background` at sign-in. The `start_with_windows` setting
+//! decides it, and the app writes it again each time it starts its own server.
+//! Every copy of UpNext shares the one value, so a copy changes it only as
+//! [`change`] says. The Microsoft Store's copy has a startup task in its
+//! package instead (see [`in_package`]).
 
 // Off Windows only the tests build the value; the app reads the flag.
 #![cfg_attr(not(windows), allow(dead_code))]
@@ -38,15 +25,10 @@ pub(crate) const VALUE: &str = "UpNext";
 /// server, and no window until one is asked for.
 pub(crate) const BACKGROUND_FLAG: &str = "--background";
 
-/// What `upnext-app` (and `upnext app`) take to open full screen in big
-/// screen: the Start menu's big-screen entry and the
-/// shortcut "Add to Steam" writes (`steam_shortcut`) both pass it.
+/// What `upnext-app` (and `upnext app`) take to open full screen in big screen.
 pub(crate) const BIG_SCREEN_FLAG: &str = "--big-screen";
 
-/// The program the value starts: `upnext-app.exe`, which has no console. It
-/// is `exe` itself when that is `upnext-app.exe`, else the one beside it, as
-/// the installer and `cargo build --bins` both put them (`upnext serve` and
-/// `upnext app` run from `upnext.exe`).
+/// The program the value starts: `upnext-app.exe`, which has no console.
 pub(crate) fn app_exe(exe: &Path) -> PathBuf {
     let is_app = exe.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case("upnext-app.exe"));
     if is_app { exe.to_path_buf() } else { exe.with_file_name("upnext-app.exe") }
@@ -88,17 +70,10 @@ fn program(value: &str) -> Option<&str> {
     path.filter(|p| !p.is_empty())
 }
 
-/// What to do with the value, `current` as it is now, so that it follows
-/// `on` for the copy whose `upnext-app.exe` is `app`. `exists` says whether
-/// a program is there.
-///
-/// A value naming another program that is still there belongs to another
-/// copy of UpNext, often the installed one while a scratch build runs.
-/// Starting never writes over it or deletes it, whatever this copy's own
-/// setting says; turning the setting on is the user's choice and takes the
-/// value over, and turning it off leaves the other copy's alone. A value
-/// naming a program that is gone (an install that moved) is put right or
-/// cleared either way.
+/// What to do with the value, `current` as it is now, so it follows `on` for
+/// the copy at `app`. `exists` says whether a program is there. A value naming
+/// another copy that still exists changes only when the user turns the setting
+/// on. One naming a program that is gone is put right or cleared.
 pub(crate) fn change(on: bool, why: Why, current: Option<&str>, app: &Path, exists: impl Fn(&Path) -> bool) -> Change {
     let Some(current) = current else {
         return if on { Change::Write } else { Change::Leave };
@@ -116,9 +91,7 @@ pub(crate) fn change(on: bool, why: Why, current: Option<&str>, app: &Path, exis
     }
 }
 
-/// Make the Run value follow `on` for this program, as [`change`] says:
-/// write it, naming the `upnext-app.exe` that goes with this program, delete
-/// it, or leave it as it is. Doing any of them twice changes nothing.
+/// Make the Run value follow `on` for this program, as [`change`] says.
 #[cfg(windows)]
 pub(crate) fn set(on: bool, why: Why) -> anyhow::Result<()> {
     if crate::msix::get().is_some() {
@@ -139,12 +112,9 @@ pub(crate) fn set(on: bool, why: Why) -> anyhow::Result<()> {
     }
 }
 
-/// What turning the setting on or off does in the Microsoft Store's copy,
-/// whose Start with Windows is the package's startup task. UpNext can't turn
-/// that on itself without the Windows Runtime, so turning the setting on
-/// says where to do it; turning it off, or starting, changes nothing, so a
-/// setting carried over from another copy's library can still be turned
-/// off.
+/// Turning the setting on in the Microsoft Store's copy says where to do it:
+/// UpNext can't start the package's startup task itself without the Windows
+/// Runtime.
 pub(crate) fn in_package(on: bool, why: Why) -> anyhow::Result<()> {
     if on && why == Why::Asked {
         anyhow::bail!(
@@ -174,7 +144,7 @@ fn run_key() -> String {
 }
 
 /// Write `command` as `key`'s `UpNext` value, or delete the value when it's
-/// `None`. A value that is already right isn't written again.
+/// `None`.
 #[cfg(windows)]
 fn write(key: &str, command: Option<&str>) -> std::io::Result<()> {
     use std::io::ErrorKind::NotFound;

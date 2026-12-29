@@ -1,13 +1,9 @@
-//! The taste profile: what UpNext knows about you as a player.
-//! Favorites, likes, dislikes, hard nos and habits are what you said; the
-//! patterns are counted from how you play and react, never guessed.
-//!
-//! A pattern compares the games you stuck with (favorites, staples, beaten,
-//! played through, still played, chosen from picks and played) with the ones
-//! you left (shelved, abandoned, not for you, turned down in picks), by what
-//! they're like: review-tag values, genre and theme tags, and length. Old
-//! evidence counts less (`TasteRules::half_life_days`), and a pattern needs
-//! `TasteRules::min_games` games and a clear difference before it shows.
+//! The taste profile: what UpNext knows about you as a player. Favorites,
+//! likes, dislikes, hard nos and habits are what you said; the patterns are
+//! counted. A pattern compares the games you stuck with to the ones you left by
+//! review tags, genre and theme tags, and length. Old evidence counts less
+//! (`TasteRules::half_life_days`), and a pattern needs `TasteRules::min_games`
+//! games.
 
 pub mod about;
 pub mod diary;
@@ -29,7 +25,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 const DAY: f64 = 86_400.0;
 
-/// The settings patterns follow. The defaults match `config::SETTINGS`.
+/// The settings patterns follow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TasteRules {
     pub half_life_days: i64,
@@ -45,16 +41,15 @@ impl Default for TasteRules {
 /// What the prior is worth, in games at your usual share, so one or two
 /// games can't swing a share far.
 const PRIOR_GAMES: f64 = 2.0;
-/// How far a pattern's odds of sticking with a game have to be from your
-/// usual odds: twice them, or half. Odds rather than a share, so "stick"
-/// and "drift" are as hard to reach whatever your usual share is.
+/// How far a pattern's odds of sticking with a game have to be from your usual
+/// odds: twice them, or half.
 const CLEAR_RATIO: f64 = 2.0;
 /// The odds that the difference is real, below which a pattern isn't shown,
 /// and above which it's "sure" rather than "fairly sure".
 const MIN_CONFIDENCE: f64 = 0.8;
 pub const SURE: f64 = 0.95;
-/// A game counting at least this much (two half-lives) is recent enough to
-/// be one of the games a pattern needs; older ones only add their weight.
+/// A game counting at least this much (two half-lives) is recent enough to be
+/// one of the games a pattern needs.
 const RECENT: f64 = 0.25;
 /// Patterns the same way whose smaller set of games is mostly inside the
 /// other's ("real-time strategy games" inside "strategy games") show once.
@@ -67,8 +62,7 @@ const TOP_TAGS: usize = 10;
 // Which way a game counts
 // ---------------------------------------------------------------------------
 
-/// What a game says about your taste. The first six are games you stuck
-/// with, the rest games you left.
+/// What a game says about your taste.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Outcome {
@@ -127,10 +121,8 @@ fn game_reasons(g: &GameView) -> Vec<&'static str> {
     REASONS.iter().filter(|x| x.group == ReasonGroup::Game && r.codes.iter().any(|c| c == x.code)).map(|x| x.code).collect()
 }
 
-/// Which way a game counts, and from when (a mark from when you set it,
-/// anything else from when you last played it), or None when it says nothing
-/// about your taste. What you said wins: a favorite counts as kept, and a
-/// game you marked Abandoned counts as left even if it's a staple.
+/// Which way a game counts, and from when, or None when it says nothing about
+/// your taste.
 pub fn judge(g: &GameView, favourite: bool) -> Option<(Outcome, Option<i64>)> {
     if g.status == Status::NotGame {
         return None;
@@ -176,8 +168,7 @@ pub fn judge(g: &GameView, favourite: bool) -> Option<(Outcome, Option<i64>)> {
     None
 }
 
-/// How much a game's evidence counts now: half per half-life since `at`. A
-/// favorite always counts fully; a game with no date counts a half.
+/// How much a game's evidence counts now: half per half-life since `at`.
 pub fn weight(outcome: Outcome, at: Option<i64>, rules: &TasteRules, now: i64) -> f64 {
     if outcome == Outcome::Favourite {
         return 1.0;
@@ -231,8 +222,7 @@ pub fn features(g: &GameView) -> Vec<Subject> {
     out
 }
 
-/// Whether a game is about a subject, for the counts beside likes and
-/// dislikes. Your own words match nothing here; only the AI reads them.
+/// Whether a game is about a subject, for the counts beside likes and dislikes.
 pub fn matches(subject: &Subject, g: &GameView) -> bool {
     match subject {
         Subject::Facet(f) => g.review_tags.as_ref().is_some_and(|t| t.has(f)),
@@ -241,16 +231,12 @@ pub fn matches(subject: &Subject, g: &GameView) -> bool {
     }
 }
 
-/// How far down a game's tags a hard no on a tag reaches (decided
-/// 2026-10-02). At ten, a Horror hard no left out many
-/// games that are only horror-adjacent; at five, a little over half as many.
+/// How far down a game's tags a hard no on a tag reaches.
 pub const HARD_NO_TAGS: usize = 5;
 
-/// The tags a hard no reads, strongest first: the store's own, Steam's or a
-/// GOG copy's. RAWG's, IGDB's and PCGamingWiki's are matched to a game by
-/// name, sometimes to the wrong one (Football Manager 2022 and Dispatch had
-/// Horror from RAWG), and a hard no hides a game for good, so they don't
-/// count here; likes, dislikes and patterns still read them.
+/// The tags a hard no reads, strongest first: the store's own, Steam's or a GOG
+/// copy's. Other sources match by name, sometimes the wrong game, and a hard no
+/// hides a game for good.
 fn own_store_tags(g: &GameView) -> &[String] {
     ["steam", "gog"].iter().find_map(|s| g.tags_by_source.get(*s).filter(|t| !t.is_empty())).map(Vec::as_slice).unwrap_or(&[])
 }
@@ -266,8 +252,7 @@ pub fn hard_no_matches(subject: &Subject, g: &GameView) -> bool {
 
 /// Whether a hard no is about a game you don't own, from the store's tags
 /// (strongest first) and genres alone: the same five-tag reach as
-/// `hard_no_matches`. Such a game has no review tags or length of its own
-/// in the library, so only a hard no on a tag can reach it.
+/// `hard_no_matches`.
 pub fn hard_no_matches_store(subject: &Subject, tags: &[String], genres: &[String]) -> bool {
     match subject {
         Subject::Tag(t) => tags.iter().take(HARD_NO_TAGS).chain(genres).any(|x| vocab::known_tag(x) == Some(t.as_str())),
@@ -363,9 +348,7 @@ struct Counted<'a> {
     features: Vec<Subject>,
 }
 
-/// Find the patterns in a library. `stated` holds the subjects you've
-/// already said something about: a stated line wins over a derived one, so
-/// those aren't patterns.
+/// Find the patterns in a library.
 pub fn find_patterns(
     games: &[GameView],
     favourites: &HashSet<i64>,
@@ -474,9 +457,8 @@ pub fn find_patterns(
     (kept.into_iter().map(|(f, ..)| f).collect(), judged)
 }
 
-/// "4 abandoned, 1 shelved, 3 of them for the grind; 1 played through (and
-/// 6 older ones)": the recent games, the pattern's side first, the commonest
-/// outcome first, then how many older ones count little.
+/// "4 abandoned, 1 shelved, 3 of them for the grind; 1 played through (and 6
+/// older ones)".
 fn summary(with: &[&Counted], sense: Sense, subject: &Subject) -> String {
     let older = with.iter().filter(|c| c.weight < RECENT).count();
     let with: Vec<&Counted> = with.iter().copied().filter(|c| c.weight >= RECENT).collect();
@@ -510,9 +492,8 @@ fn summary(with: &[&Counted], sense: Sense, subject: &Subject) -> String {
     text
 }
 
-/// The regularized incomplete beta function I_x(a, b): the chance that a
-/// share drawn from Beta(a, b) is below x. Continued fraction, as in
-/// Numerical Recipes.
+/// The regularized incomplete beta function I_x(a, b): the chance that a share
+/// drawn from Beta(a, b) is below x.
 pub fn beta_cdf(x: f64, a: f64, b: f64) -> f64 {
     if x <= 0.0 {
         return 0.0;
@@ -602,8 +583,7 @@ pub struct Update {
     pub changes: PatternChanges,
 }
 
-/// Count the patterns again and store them. Runs after each sync (the
-/// profile job) and after every change to the profile.
+/// Count the patterns again and store them.
 pub fn update(db: &Db, p: PlayerId, rules: &TasteRules) -> Result<Update> {
     let games = db.all_games_shared(p)?;
     let rows = db.taste_statements(p)?;
@@ -757,7 +737,7 @@ fn check_habit(about: &str, value: Option<&Value>) -> Result<Option<Value>> {
     }
 }
 
-/// Check a new statement. Patterns can't be stated: the job finds them.
+/// Check a new statement.
 pub fn check_statement(db: &Db, p: PlayerId, b: &StatementBody) -> Result<NewStatement> {
     let kind = b.kind.as_deref().unwrap_or_default();
     let note = clean_note(b.note.as_deref())?;
@@ -861,7 +841,7 @@ pub fn edit(db: &Db, p: PlayerId, rules: &TasteRules, id: i64, b: &EditBody) -> 
     db.taste_statement(p, id)
 }
 
-/// Delete something you said. Patterns aren't deleted: "Not really" hides one.
+/// Delete something you said.
 pub fn delete(db: &Db, p: PlayerId, rules: &TasteRules, id: i64) -> Result<Option<()>> {
     let Some(row) = db.taste_statement(p, id)? else { return Ok(None) };
     if row.kind == "pattern" {
@@ -1286,9 +1266,8 @@ fn wishlist_source(db: &Db, cfg: &crate::config::Config) -> Result<WishlistSourc
     })
 }
 
-/// The rows behind a source, for "See it": reactions, the play diary or
-/// your ratings of games, newest first; the others have pages of their own
-/// (Library, Lists) or are this page.
+/// The rows behind a source, for "See it": reactions, the play diary or your
+/// ratings of games, newest first.
 pub fn source_rows(db: &Db, p: PlayerId, source: &str) -> Result<Option<Value>> {
     Ok(match source {
         "reactions" => Some(serde_json::to_value(db.taste_reactions(p)?)?),
@@ -1302,8 +1281,7 @@ pub fn source_rows(db: &Db, p: PlayerId, source: &str) -> Result<Option<Value>> 
     })
 }
 
-/// Delete one source. Returns how many rows went, or an error saying why
-/// it can't be deleted here.
+/// Delete one source.
 pub fn delete_source(db: &Db, p: PlayerId, rules: &TasteRules, source: &str) -> Result<usize> {
     let n = match source {
         "library" => bail!("your library comes from your stores at each sync; disconnect a store in Settings › Accounts to remove it"),

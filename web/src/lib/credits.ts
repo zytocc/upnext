@@ -1,9 +1,4 @@
-/**
- * Where UpNext's game data comes from, for Settings › About. A source whose
- * terms ask for attribution says so in `note`, with the license or terms
- * linked; docs/THIRD_PARTY.md has every service's terms. Keep the two in
- * step when a source is added.
- */
+/** Where UpNext's game data comes from, for Settings › About. */
 export type Credit = {
   name: string
   url: string

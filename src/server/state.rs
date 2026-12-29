@@ -1,6 +1,4 @@
-//! What every handler is given: the server's state, with the settings as
-//! the household and each player have them, and what serving other devices
-//! keeps while the server runs.
+//! What every handler is given.
 
 use super::steam::SteamSignIn;
 use super::{approval, limits, listen, network, oidc, pairing, players, setup_sync};
@@ -76,8 +74,7 @@ impl AppState {
         self.base_cfg.clone().for_library(&self.db).unwrap_or_else(|_| self.base_cfg.clone())
     }
 
-    /// Player `p`'s GOG client: their own sign-in. Player 1's is
-    /// the one the jobs and `Clients` have always used.
+    /// Player `p`'s GOG client: their own sign-in.
     pub fn gog_for(&self, p: PlayerId) -> Arc<crate::gog::GogClient> {
         if p == PlayerId::FIRST {
             return self.clients.gog.clone();
@@ -110,8 +107,7 @@ impl AppState {
         Arc::from(crate::llm::backend_from_config(&self.library_cfg()))
     }
 
-    /// Player `p`'s AI, for their picks. Built per call so a backend or key
-    /// changed in Settings applies at once.
+    /// Player `p`'s AI, for their picks.
     pub fn llm_for(&self, p: PlayerId) -> Arc<dyn LlmBackend> {
         Arc::from(crate::llm::backend_from_config(&self.cfg_for(p)))
     }

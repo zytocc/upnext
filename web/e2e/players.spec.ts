@@ -26,8 +26,6 @@ test("a new browser asks who's playing, and Sam's library leaves out what the fi
   await expect(page.getByRole('button', { name: /^Hidden by me/ })).toBeVisible()
 })
 
-// A household from before the wizard asked for a name, whose
-// first player is still "Player 1", is told once where to change it.
 test('the made-up "Player 1" is pointed to Settings › Players once', async ({ page }) => {
   await page.goto('/library')
   const picker = page.getByRole('dialog', { name: 'Who’s playing?' })

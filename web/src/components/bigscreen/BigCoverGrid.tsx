@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router'
 import type { GameView } from '../../types'
 import { Cover } from '../Cover'
 
-/** Covers in a grid that the focus moves through like a shelf; each opens
- *  its game page. The grid remembers the cover last focused in it. */
+/** Covers in a grid that the focus moves through like a shelf; each opens its
+ * game page. */
 export function BigCoverGrid({ games, label, after }: { games: GameView[]; label: string; after?: ReactNode }) {
   const navigate = useNavigate()
   return (

@@ -6,9 +6,7 @@ import { TextButton } from '../settings/parts'
 import { errorText } from '../../lib/errors'
 
 /** GOG's sign-in where no window can open on the computer UpNext runs on
- *  (Docker, another device): the "Send to UpNext" bookmark.
- *  `back` is the page the sign-in returns to. `onPaste` shows the paste form,
- *  for a browser where the bookmark can't run. */
+ * (Docker, another device): the "Send to UpNext" bookmark. */
 export function GogBookmark({ back, onPaste }: { back: string; onPaste?: () => void }) {
   const link = useRef<HTMLAnchorElement>(null)
   const [copied, setCopied] = useState<boolean | null>(null)

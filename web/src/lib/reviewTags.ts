@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import type { ReviewTagGroup, ReviewVocabulary, Verdict } from '../types'
 
-/** The review-tag vocabulary (GET /api/review-tags). It changes only with a
- *  new enrich, so one fetch serves the whole session. */
+/** The review-tag vocabulary (GET /api/review-tags). */
 export function useReviewVocabulary() {
   return useQuery({ queryKey: ['review-tags'], queryFn: api.reviewTags, staleTime: 600_000 })
 }

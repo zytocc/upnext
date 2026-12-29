@@ -1,24 +1,17 @@
-//! The mock library's backlog verdicts from other players:
-//! a made-up snapshot about 31 of its games, for the tests, the end to
-//! end run and the A/B of the picks prompt. Three games have too few
-//! verdicts to show, one has only counts, two are split down the middle, and
-//! some carry texts.
-//!
-//! The answers are worked out from each game's own made-up details (its
-//! review-tag scales, its length and its score), with a little variety by
-//! verdict, so they read like what players of that game would say. Nothing
-//! in them comes from anyone.
+//! The mock library's backlog verdicts from other players: a made-up snapshot
+//! about 31 of its games. Some have too few verdicts to show, some are split,
+//! some carry texts. The answers are worked out from each game's own made-up
+//! details.
 
 use super::Game;
 use crate::verdicts::format::Published;
 use crate::verdicts::vocab::{self, VOCAB};
 use anyhow::{Context, Result};
 
-/// The snapshot's day. Its months run up to this one.
+/// The snapshot's day.
 pub const DATE: &str = "2026-10-01";
 
-/// The games with verdicts, by name, with how many. `split` games get
-/// answers that disagree, so nothing about them has a majority.
+/// The games with verdicts, by name, with how many.
 const GAMES: &[(&str, u32, bool)] = &[
     ("Hades", 23, false),
     ("Balatro", 18, false),

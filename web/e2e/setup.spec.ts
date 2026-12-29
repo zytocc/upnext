@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// The setup wizard: leaving the store steps (the second is Epic, EA
-// and Ubisoft) starts the sync in the background, the First sync step shows it without holding Next, and going
-// back and on again with the same accounts doesn't sync twice. The mock
-// library has no Steam or Heroic folder here, so the sync reads nothing and
-// its games stay; every game has its details, so none are fetched.
+// The setup wizard: leaving the store steps starts the sync in the background,
+// the First sync step shows it without holding Next, and going back and on
+// again with the same accounts doesn't sync twice.
 
 type JobRow = { task: string | null; source: string; status: string }
 

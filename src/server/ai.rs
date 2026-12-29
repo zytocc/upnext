@@ -125,7 +125,6 @@ pub struct LlmTestQuery {
     purpose: Option<String>,
 }
 
-/// Tiny round trip through the configured AI backend (Settings "Test").
 #[utoipa::path(post, path = "/llm/test", tag = "ai",
     description = "A tiny round trip through the configured AI backend (Settings' Test): the picks' one, or with \
         `purpose=summaries` the summaries' one and its model. It's recorded as AI usage.",
@@ -221,8 +220,6 @@ async fn ai_prices_get(State(state): State<AppState>, Me(me): Me) -> ApiResult<P
     Ok(Json(prices_view(&state, me)))
 }
 
-/// Read them again now. A failure is in `prices.error`, and the prices in
-/// use stay as they were.
 #[utoipa::path(post, path = "/ai/prices/refresh", tag = "ai",
     description = "Read the prices again now. A failure is in `prices.error`, and the prices in use stay as they were.",
     responses((status = 200, body = PricesView)))]

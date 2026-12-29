@@ -5,15 +5,9 @@ import { monthYear, plural } from '../../lib/format'
 import { useToast } from '../useToast'
 import { errorText } from '../../lib/errors'
 
-/** The first-sync step's "Use UpNext's game data": on by default,
- *  applied by the server when the first sync ends, so the data has games to
- *  match, whichever step is open by then; the box only says whether.
- *  It isn't offered when the library had games before the sync (not a first
- *  sync), when shared data is already kept, since each sync applies that
- *  again, or when the newest data's manifest can't be read (none is
- *  published yet, or the data server can't be reached), since there's nothing to
- *  apply; Settings › Library data offers it any time. `empty`: the library
- *  has no games yet. */
+/** The first-sync step's "Use UpNext's game data": on by default, applied by
+ * the server when the first sync ends, so the data has games to match,
+ * whichever step is open by then. */
 export function SharedDataOption({ seed, empty }: { seed: SeedProgress; empty: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()
