@@ -27,6 +27,7 @@ ignore = [
   # wry moves off GTK 3.
   { id = "RUSTSEC-2024-0429", reason = "glib 0.18's VariantStrIter, through wry and tao; not called by UpNext" },
   { id = "RUSTSEC-2024-0370", reason = "proc-macro-error, a build-time dependency of gtk-rs 0.18's macros" },
+  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, with no known vulnerability; UpNext uses it for local dates" },
 ]
 
 [licenses]

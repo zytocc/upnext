@@ -560,7 +560,7 @@ pub fn move_ratio(readings: &[PlanReading], of: &str, per: &str) -> Option<f64> 
             moved_per += points(b1) - points(b0);
         }
     }
-    (moved_per >= MIN_WEEK_MOVES).then(|| moved_of as f64 / moved_per as f64)
+    (moved_per >= MIN_WEEK_MOVES).then_some(moved_of as f64 / moved_per as f64)
 }
 
 // -- what the API shows ------------------------------------------------------------
@@ -707,7 +707,7 @@ fn measured(db: &Db, cfg: &Config, backend: &str, account: Option<i64>, plan: &O
     let estimates = crate::ai_usage::estimates(db, cfg)?;
     let usd_per_token = {
         let (usd, tokens) = usable.iter().fold((0.0, 0u64), |(u, t), s| (u + s.api_usd.unwrap_or(0.0), t + s.usage.total()));
-        (tokens > 0).then(|| usd / tokens as f64)
+        (tokens > 0).then_some(usd / tokens as f64)
     };
     let size = |rate: &crate::ai_usage::Rate| -> Option<f64> {
         let tokens = (rate.input_tokens + rate.output_tokens) as f64;
