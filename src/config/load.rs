@@ -303,6 +303,13 @@ impl Config {
                 self.sources.insert(s.key, Source::App);
             }
         }
+        // Another account signing in to the Steam client doesn't change whose
+        // library this is.
+        if self.sources.get("steam_id") == Some(&Source::SteamClient)
+            && let Some(id) = db.synced_steam_id(reader)?
+        {
+            self.steam_id = Some(id);
+        }
         self.player = player;
         self.ai_account = view.ai_account;
         self.no_ai_account = view.ai_account.is_none();
@@ -346,6 +353,28 @@ mod tests {
         assert_eq!((unread.steam_id, unread.anthropic_api_key), (None, None), "player 1's Steam account and AI key stay theirs");
         let first = cfg.unread_for(&db, PlayerId::FIRST);
         assert_eq!(first.steam_id.as_deref(), Some("76561190000000001"), "player 1 keeps the environment's");
+    }
+
+    #[test]
+    fn a_found_steam_id_stays_the_account_synced_first() {
+        let (synced, switched) = ("76561190000000001", "76561190000000002");
+        let dir = tempfile::tempdir().unwrap();
+        let mut found = crate::testutil::offline_config(dir.path());
+        found.steam_id = Some(switched.into());
+        found.sources.insert("steam_id", Source::SteamClient);
+        let db = crate::db::Db::open(&found.db_path, 120).unwrap();
+        let steam_id = || found.clone().with_db(&db).unwrap().steam_id;
+        assert_eq!(steam_id().as_deref(), Some(switched), "nothing synced yet: the client's account");
+
+        db.sync_source(PlayerId::FIRST, "steam", "steam", &[]).unwrap();
+        let conn = db.own_sync_connection(PlayerId::FIRST, "steam").unwrap();
+        db.set_account_external_id(&conn, "steam", synced).unwrap();
+        assert_eq!(steam_id().as_deref(), Some(synced));
+
+        db.setting_set(PlayerId::FIRST, "steam_id", Some("76561190000000003")).unwrap();
+        assert_eq!(steam_id().as_deref(), Some("76561190000000003"), "the one chosen in Settings wins");
+        db.setting_set(PlayerId::FIRST, "steam_id", None).unwrap();
+        assert_eq!(steam_id().as_deref(), Some(switched), "cleared: found again");
     }
 
     #[test]

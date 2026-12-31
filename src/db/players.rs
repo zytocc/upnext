@@ -467,6 +467,9 @@ pub fn setting_set_in(c: &Connection, p: PlayerId, key: &str, value: Option<&str
             let text: String = c.query_row("SELECT settings FROM store_connections WHERE id=?1", params![id], |r| r.get(0))?;
             let new = set_json(Some(text), value).unwrap_or_else(|| "{}".into());
             c.execute("UPDATE store_connections SET settings=?2 WHERE id=?1", params![id, new])?;
+            if key == "steam_id" {
+                c.execute("UPDATE store_accounts SET external_id=?2 WHERE connection_id=?1 AND store='steam'", params![id, value])?;
+            }
         }
         Home::AiBackend => {
             if value.is_none() && ai_account_in_use(c, p)?.is_none() {

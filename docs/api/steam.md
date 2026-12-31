@@ -1,6 +1,6 @@
 # Steam
 
-The Steam Web API key (`steam_api_key`, write-only) and the SteamID (`steam_id`, 17 digits) are [settings](settings.md). Without a SteamID set, UpNext reads the one most recently signed in to the local Steam client (`steam_id_source` is then `steam client`). A SteamID belongs to whoever linked it: one another player's Steam connection has already is a `400`, naming whose it is ([Accounts](accounts.md)).
+The Steam Web API key (`steam_api_key`, write-only) and the SteamID (`steam_id`, 17 digits) are [settings](settings.md). Without a SteamID set, UpNext uses the account most recently signed in to the local Steam client (`steam_id_source` is then `steam client`) and keeps it after the first sync. Clearing `steam_id` finds the account again. A SteamID belongs to whoever linked it: one another player's Steam connection has already is a `400`, naming whose it is ([Accounts](accounts.md)).
 
 ## POST /api/steam/test
 

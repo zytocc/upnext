@@ -185,6 +185,21 @@ impl Db {
         })
     }
 
+    /// The SteamID `owner`'s own Steam connection last synced.
+    pub fn synced_steam_id(&self, owner: PlayerId) -> Result<Option<String>> {
+        self.with(|c| {
+            let Some(id) = own_connection(c, owner, "steam")? else { return Ok(None) };
+            let external: Option<Option<String>> = c
+                .query_row(
+                    "SELECT external_id FROM store_accounts WHERE connection_id=?1 AND store='steam' ORDER BY id LIMIT 1",
+                    params![id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(external.flatten())
+        })
+    }
+
     /// Upsert one launcher's view of one source into `owner`'s connection
     /// of kind `launcher` (their first, made when they have none); see
     /// [`Db::sync_into`].
