@@ -4,6 +4,8 @@ All notable changes to UpNext are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Added
 
 - On Windows, the games the Xbox app installed come in by themselves, Game Pass games included, and Play starts them through Windows. Owned games you haven't installed, and playtime, still come from GOG Galaxy or a list typed in. Sync option: `xbox`.
@@ -15,6 +17,15 @@ All notable changes to UpNext are listed here. The format follows [Keep a Change
 - The documentation is shorter and simpler, with fewer pages.
 - Text in the app is shorter and in American English, and errors say which action failed.
 - The Windows programs carry the Visual C++ runtime inside them, so they no longer need the Visual C++ Redistributable installed.
+
+### Fixed
+
+- Another person signing in to Steam on the computer no longer replaces your library with theirs. UpNext keeps the Steam account it synced first until you choose another in Settings.
+- The Pick page, Big screen and History open when a game in a lineup has left your library.
+
+### Security
+
+- Updated SQLite, serde_json, url and cookie for RUSTSEC-2026-0459, -0592, -0594, -0649, -0650 and -0659.
 
 ## [0.1.2] - 2026-10-26
 
