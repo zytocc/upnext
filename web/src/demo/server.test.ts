@@ -72,7 +72,7 @@ describe('the online demo', () => {
     const batch = body<PickBatch>(demo().answer('POST', '/api/v1/picks', { prompt: '', count: 3, mode: 'random' }))
     expect(batch.mode).toBe('random')
     expect(batch.picks).toHaveLength(3)
-    for (const p of batch.picks) expect(['untouched', 'sampled']).toContain(p.owned !== false && p.game.status)
+    for (const p of batch.picks) expect(['untouched', 'sampled']).toContain(p.game?.status)
   })
 
   it('keeps a status, a rating and Play later in the tab', () => {

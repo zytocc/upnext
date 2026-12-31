@@ -5,7 +5,7 @@ import { cx, loadJson, saveJson, upperFirst } from '../../lib/format'
 import { GROUPS, REQUEST_KEY, requestText, type Request } from '../../components/bigscreen/request'
 import { focusElement } from '../../lib/focus/engine'
 import { useCurate } from '../../components/pick/useCurate'
-import { wishCover } from '../../components/pick/text'
+import { GONE, wishCover } from '../../components/pick/text'
 import { Cover } from '../../components/Cover'
 import { BigPickCard } from '../../components/bigscreen/BigPickCard'
 import { BigTextField } from '../../components/bigscreen/BigKeyboard'
@@ -186,6 +186,11 @@ export function BigCuratePage() {
                       Switch with {p.alternate.name}
                     </button>
                   )}
+                </article>
+              ) : p.game === null ? (
+                <article key={p.id} className="flex min-w-0 flex-col gap-[0.75rem]">
+                  <h2 className="m-0 font-display text-[1.4rem] font-bold">{p.name}</h2>
+                  <p className="m-0 text-[1rem] text-muted">{GONE}</p>
                 </article>
               ) : (
                 <BigPickCard

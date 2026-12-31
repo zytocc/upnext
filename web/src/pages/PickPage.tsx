@@ -8,7 +8,7 @@ import { useToast } from '../components/useToast'
 import { SOURCES, cx, loadJson, saveJson, upperFirst } from '../lib/format'
 import { shortcutBlocked } from '../lib/keys'
 import { PlayLaterShelf } from '../components/pick/PlayLaterShelf'
-import { EmptySlot, LineupColumn } from '../components/pick/LineupColumn'
+import { EmptySlot, GoneColumn, LineupColumn } from '../components/pick/LineupColumn'
 import { RollingState } from '../components/pick/RollingState'
 import { patchGame } from '../components/pick/useGameActions'
 import { useCurate } from '../components/pick/useCurate'
@@ -147,7 +147,7 @@ export function PickPage() {
   const picks = batch?.picks ?? []
   // The lineup's slots in order; an empty one waits for new spares.
   const slots = batch ? Array.from({ length: Math.max(batch.shown ?? 0, picks.length) }, (_, i) => picks.find((p, j) => (p.slot ?? j) === i) ?? null) : []
-  const compared = selected.map((id) => picks.find((p) => p.id === id)).filter((p): p is OwnedPick => p != null && p.owned !== false)
+  const compared = selected.map((id) => picks.find((p) => p.id === id)).filter((p): p is OwnedPick => p?.game != null)
   const acting = lineup.act.isPending || lineup.too.isPending || lineup.swap.isPending
   // The dice are instant: the lineup on screen stays until the draw is back.
   const dicing = m.isPending && m.variables?.random === true
@@ -231,6 +231,8 @@ export function PickPage() {
                     className={columnClass(i, slots.length)}
                     style={{ animationDelay: `${i * 70}ms` }}
                   />
+                ) : p?.game === null ? (
+                  <GoneColumn key={`${batch.batch_id}-${p.id}`} pick={p} number={i + 1} className={columnClass(i, slots.length)} />
                 ) : p ? (
                   <LineupColumn
                     key={`${batch.batch_id}-${p.id}`}

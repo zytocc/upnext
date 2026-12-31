@@ -76,3 +76,6 @@ export function storesLabel(sources: Source[]): string {
   if (names.length === 1) return `From ${names[0]}`
   return `From ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
+
+/** Said of a pick whose game has left your library. */
+export const GONE = 'No longer in your library.'

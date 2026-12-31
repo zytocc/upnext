@@ -21,7 +21,7 @@ export function BigDecidePage() {
 
   const seen = new Set<number>()
   const games: GameView[] = []
-  for (const g of [...(last.data?.picks ?? []).flatMap((p) => (p.owned === false ? [] : [p.game])), ...(later.data ?? [])]) {
+  for (const g of [...(last.data?.picks ?? []).flatMap((p) => (p.game ? [p.game] : [])), ...(later.data ?? [])]) {
     if (!seen.has(g.id)) {
       seen.add(g.id)
       games.push(g)

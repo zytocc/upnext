@@ -3,6 +3,7 @@ import type {
   FeedbackAction,
   GameKind,
   GameView,
+  GonePick,
   MissReason,
   OverrideStatus,
   OwnedPick,
@@ -19,7 +20,7 @@ import {
   PlayIcon,
   TrailerIcon,
 } from "./icons";
-import { historyLine, linuxShown, metaLine } from "./text";
+import { GONE, historyLine, linuxShown, metaLine } from "./text";
 import { playUrl } from "../library/sheetText";
 import { api } from "../../api";
 import { useGameActions } from "./useGameActions";
@@ -412,5 +413,18 @@ export function EmptySlot({
         </div>
       )}
     </div>
+  );
+}
+
+/** A pick whose game has left your library since. */
+export function GoneColumn({ pick, number, className }: { pick: GonePick; number: number; className?: string }) {
+  return (
+    <article className={cx("flex min-w-0 flex-col gap-3", className)}>
+      <div className="font-display text-[44px] leading-[0.9] font-extrabold text-accent" aria-hidden="true">
+        {number}
+      </div>
+      <h2 className="font-display text-[25px] leading-[1.15] font-bold tracking-[-0.015em]">{pick.name}</h2>
+      <p className="m-0 text-[15px] text-muted">{GONE}</p>
+    </article>
   );
 }

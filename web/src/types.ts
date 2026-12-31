@@ -584,6 +584,12 @@ export interface OwnedPick extends PickBase {
   game: GameView
 }
 
+/** A pick whose game has left your library since. */
+export interface GonePick extends PickBase {
+  owned?: true
+  game: null
+}
+
 /** A game you don't own, as picks show it: a wishlisted pick, or a lineup's suggestion. */
 export interface WishGame {
   /** Its wishlist entry (`/api/wishlist/{id}`). */
@@ -614,7 +620,7 @@ export interface WishlistedPick extends PickBase {
   alternate?: { id: number; name: string; reason: string; game: GameView | null } | null
 }
 
-export type Pick = OwnedPick | WishlistedPick
+export type Pick = OwnedPick | WishlistedPick | GonePick
 
 /** A game you don't own that the AI suggested with a lineup, checked against Steam's store and your library. */
 export interface Suggestion {

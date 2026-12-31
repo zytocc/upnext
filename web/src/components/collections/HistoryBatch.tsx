@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { GameView, MissReason, OverrideStatus, OwnedPick, Pick, PickBatch, PickVerdict, WishlistedPick } from '../../types'
 import { Cover } from '../Cover'
-import { wishCover, wishMeta } from '../pick/text'
+import { GONE, wishCover, wishMeta } from '../pick/text'
 import { PlayLink, TrailerLink } from './GameActions'
 import { absoluteTime, cx, hoursToText, relativeTime, storeName } from '../../lib/format'
 import { yearOf } from '../../lib/gameText'
@@ -181,6 +181,11 @@ export function HistoryBatch({
           {batch.picks.map((p) =>
             p.owned === false ? (
               <WishRow key={p.id} pick={p} />
+            ) : p.game === null ? (
+              <li key={p.id} className="border-t border-line-soft py-5 first:border-t-0">
+                <div className="font-display text-[19px] leading-[1.2] font-bold tracking-[-0.01em]">{p.name}</div>
+                <p className="m-0 mt-1.5 text-[15px] text-muted">{GONE}</p>
+              </li>
             ) : (
               <PickRow key={p.id} pick={p} onOpen={onOpen} rating={rating === p.id} onRate={onRate} />
             ),
@@ -196,6 +201,10 @@ export function HistoryBatch({
               {p.owned === false ? (
                 <>
                   <span className="text-muted">{p.name}</span> (switched for an owned game)
+                </>
+              ) : p.game === null ? (
+                <>
+                  <span className="text-muted">{p.name}</span> ({takenOffText(p)})
                 </>
               ) : (
                 <>
